@@ -9,5 +9,3 @@ __pycache__/
 # (the calibration used by the package is committed under src/rsgar/severity/)
 data/
 
-# experiment outputs: rebuild with scripts/run_rq_experiments.py + generate_report_assets.py
-results/
