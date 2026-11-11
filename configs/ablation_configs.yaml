@@ -1,0 +1,40 @@
+# Ablation presets (merged over default_config.yaml with rsgar.config.load_config(..., overrides=...)).
+# RQ3 iterates over all 2^5-1 family subsets automatically (scripts/run_rq_experiments.py::rq3_configs);
+# the presets below reproduce the named variants and can also be passed to scripts/run_pipeline.py flags.
+
+feature_families:
+  spatial_only:      {severity: {families: [spatial]}}
+  edge_only:         {severity: {families: [edge]}}
+  contrast_only:     {severity: {families: [contrast]}}
+  frequency_only:    {severity: {families: [frequency]}}
+  color_only:        {severity: {families: [color]}}
+  spatial_frequency_contrast: {severity: {families: [spatial, contrast, frequency]}}   # the RQ3 triple
+  all5:              {severity: {families: [spatial, edge, contrast, frequency, color]}}
+
+components:
+  no_sky_gate:       {severity: {use_gate: false}}
+  no_guided_filter:  {severity: {use_guided_filter: false}}
+  all5_no_gate_no_gf: {severity: {use_gate: false, use_guided_filter: false}}
+  entropy_fusion:    {severity: {fusion: entropy}}
+  logistic_fusion:   {severity: {fusion_model: logistic}}   # force the L1-logistic learner
+  hgb_fusion:        {severity: {fusion_model: hgb}}        # gradient boosting when calibrated (else logistic)
+  adaptive_thresholds: {severity: {regimes: {adaptive: true}}}
+  sigmoid_transitions: {severity: {regimes: {transition: sigmoid}}}
+
+restoration:
+  veil_only:         {restoration: {track_mix: 0.0, medium: {kappa: 0.0}, high: {kappa: 0.0}}}
+  no_variational:    {restoration: {track_mix: 0.0}}
+  variational_only:  {restoration: {track_mix: 1.0}}
+  no_pyramid:        {restoration: {pyramid_levels: 1}}
+  no_dead_zone:      {restoration: {severity_floor: 0.0}}
+
+uniform_baseline_sweep:          # Deliverable 5 strength levels (RQ2)
+  lambda_low:  {baseline: {lam: 0.002}}
+  lambda_med:  {baseline: {lam: 0.005}}
+  lambda_high: {baseline: {lam: 0.012}}
+  l0_prior:    {baseline: {prior: l0, lam: 0.005}}
+
+published_baseline:              # Li & Brown, CVPR 2014 (RQ2 method "Li & Brown 2014")
+  li_brown_released: {li_brown: {}}                         # the authors' released code (the default)
+  li_brown_eq7:      {li_brown: {threshold: eq7}}           # gradient threshold exactly as printed in the paper
+  li_brown_legacy:   {li_brown: {lam: 100.0, iters: 4, threshold: magnitude, domain: linear, normalization: eq9}}  # earlier paper-based reconstruction
