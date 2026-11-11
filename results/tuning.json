@@ -1,0 +1,2286 @@
+{
+  "rule": "max mean global PSNR subject to, in every one of 3 source-grouped folds of the calibration split (worst fold), a mean low-severity PSNR loss <= 1 dB and a share of images losing more than 1 dB in low-severity regions <= 0.1; if no setting qualifies, the setting with the smallest summed relative excess over the two limits",
+  "rule_id": "worst_fold_tail",
+  "max_low_loss_db": 1.0,
+  "tail_loss_db": 1.0,
+  "max_tail_share": 0.1,
+  "n_folds": 3,
+  "folds": [
+    {
+      "fold": 0,
+      "n_images": 20,
+      "sources": [
+        "astronaut",
+        "chelsea",
+        "kodim01",
+        "kodim06",
+        "kodim08"
+      ],
+      "input_PSNR": 21.10660815189946,
+      "input_PSNR_low": 35.149110428359066
+    },
+    {
+      "fold": 1,
+      "n_images": 20,
+      "sources": [
+        "dead_leaves",
+        "kodim02",
+        "kodim04",
+        "kodim07",
+        "kodim10",
+        "smooth_procedural"
+      ],
+      "input_PSNR": 20.10578310886001,
+      "input_PSNR_low": 35.555168451101274
+    },
+    {
+      "fold": 2,
+      "n_images": 20,
+      "sources": [
+        "kodim03",
+        "kodim05",
+        "kodim09",
+        "kodim11",
+        "kodim12"
+      ],
+      "input_PSNR": 21.054652828357003,
+      "input_PSNR_low": 35.10389174929601
+    }
+  ],
+  "any_admissible": true,
+  "fallback_used": false,
+  "selection": "admissible_max_psnr",
+  "search": {
+    "severity_floor": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4
+    ],
+    "dcp_power": [
+      1.0,
+      2.0
+    ],
+    "high_operator": [
+      "native",
+      "li_brown"
+    ],
+    "li_brown_medium_mix": [
+      0.0,
+      0.5,
+      1.0
+    ]
+  },
+  "input": {
+    "n": 60,
+    "PSNR": 20.75568136303883,
+    "PSNR_std": 5.309745848456482,
+    "PSNR_low": 35.26939020958545,
+    "PSNR_low_std": 3.118126032963537,
+    "PSNR_med": 22.815205307088156,
+    "PSNR_med_std": 0.3110771030740031,
+    "PSNR_high": 13.771911987506583,
+    "PSNR_high_std": 2.28242549337357
+  },
+  "grid": [
+    {
+      "index": 0,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.715485477414866,
+      "PSNR_low": 34.687556838098196,
+      "PSNR_med": 23.882737724719792,
+      "PSNR_high": 16.054313517847596,
+      "low_loss_vs_input": 0.5818333714872566,
+      "tail_share": 0.25,
+      "fold_PSNR": [
+        22.658844789077616,
+        22.711045190671122,
+        22.776566452495853
+      ],
+      "fold_low_loss": [
+        0.289006532226786,
+        1.0470911369827058,
+        0.4094024452522708
+      ],
+      "fold_tail_share": [
+        0.3,
+        0.3,
+        0.15
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        6,
+        6,
+        3
+      ],
+      "worst_fold_low_loss": 1.0470911369827058,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.0470911369827056
+    },
+    {
+      "index": 1,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.423100119861598,
+      "PSNR_low": 34.96485227718215,
+      "PSNR_med": 23.629098784617653,
+      "PSNR_high": 15.651123517123574,
+      "low_loss_vs_input": 0.3045379324032993,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.323900296020305,
+        22.42005389578985,
+        22.52534616777463
+      ],
+      "fold_low_loss": [
+        0.07327609753573813,
+        0.7119827622316282,
+        0.1283549374425018
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.25,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        5,
+        2
+      ],
+      "worst_fold_low_loss": 0.7119827622316282,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.4999999999999998
+    },
+    {
+      "index": 2,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.493286388505627,
+      "PSNR_low": 34.875111553055866,
+      "PSNR_med": 23.620546337837585,
+      "PSNR_high": 15.766898822944054,
+      "low_loss_vs_input": 0.39427865652958616,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.37964889554624,
+        22.50260433976086,
+        22.597605930209784
+      ],
+      "fold_low_loss": [
+        0.14363018410198586,
+        0.7720157983192492,
+        0.2671899871675036
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.25,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        5,
+        2
+      ],
+      "worst_fold_low_loss": 0.7720157983192492,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.4999999999999998
+    },
+    {
+      "index": 3,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.23015757670025,
+      "PSNR_low": 35.1026106846009,
+      "PSNR_med": 23.448619679872408,
+      "PSNR_high": 15.413080972057012,
+      "low_loss_vs_input": 0.1667795249845554,
+      "tail_share": 0.13333333333333333,
+      "fold_PSNR": [
+        22.108606200249334,
+        22.212150538851795,
+        22.369715990999623
+      ],
+      "fold_low_loss": [
+        0.010986508633441616,
+        0.4666365332889944,
+        0.02271553303122058
+      ],
+      "fold_tail_share": [
+        0.1,
+        0.25,
+        0.05
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        2,
+        5,
+        1
+      ],
+      "worst_fold_low_loss": 0.4666365332889944,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.4999999999999998
+    },
+    {
+      "index": 4,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.26560133255509,
+      "PSNR_low": 35.03817374287478,
+      "PSNR_med": 23.41615814915792,
+      "PSNR_high": 15.476920840022418,
+      "low_loss_vs_input": 0.23121646671066998,
+      "tail_share": 0.15,
+      "fold_PSNR": [
+        22.138321413940805,
+        22.24757409950287,
+        22.41090848422159
+      ],
+      "fold_low_loss": [
+        0.08121072880730847,
+        0.5157053840853653,
+        0.0967332872392996
+      ],
+      "fold_tail_share": [
+        0.1,
+        0.25,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        2,
+        5,
+        2
+      ],
+      "worst_fold_low_loss": 0.5157053840853653,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.4999999999999998
+    },
+    {
+      "index": 5,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.029932399162792,
+      "PSNR_low": 35.20450309379948,
+      "PSNR_med": 23.296888217478966,
+      "PSNR_high": 15.172852232683068,
+      "low_loss_vs_input": 0.06488711578597162,
+      "tail_share": 0.06666666666666667,
+      "fold_PSNR": [
+        21.919504618318463,
+        21.972390090213846,
+        22.197902488956068
+      ],
+      "fold_low_loss": [
+        -0.007021666924861059,
+        0.28393423984454513,
+        -0.08225122556176583
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.15,
+        0.05
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        3,
+        1
+      ],
+      "worst_fold_low_loss": 0.28393423984454513,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 6,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "native",
+      "PSNR": 22.03971513019478,
+      "PSNR_low": 35.17501517058212,
+      "PSNR_med": 23.267697771454912,
+      "PSNR_high": 15.200784583345781,
+      "low_loss_vs_input": 0.09437503900333155,
+      "tail_share": 0.08333333333333333,
+      "fold_PSNR": [
+        21.94018337618155,
+        21.980201752220886,
+        22.1987602621819
+      ],
+      "fold_low_loss": [
+        0.005287959653658625,
+        0.29569798552900706,
+        -0.017860828172664968
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.2,
+        0.05
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        4,
+        1
+      ],
+      "worst_fold_low_loss": 0.29569798552900706,
+      "worst_fold_tail_share": 0.2,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.0
+    },
+    {
+      "index": 7,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "native",
+      "PSNR": 21.829097109811524,
+      "PSNR_low": 35.27950658976626,
+      "PSNR_med": 23.17221590302315,
+      "PSNR_high": 14.942584675505936,
+      "low_loss_vs_input": -0.010116380180804185,
+      "tail_share": 0.05,
+      "fold_PSNR": [
+        21.765315267544178,
+        21.726959814268135,
+        21.995016247622253
+      ],
+      "fold_low_loss": [
+        -0.04185984295093217,
+        0.13537200326400517,
+        -0.12386130085549744
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        3,
+        0
+      ],
+      "worst_fold_low_loss": 0.13537200326400517,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 8,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "native",
+      "PSNR": 21.811880416242552,
+      "PSNR_low": 35.27825305628607,
+      "PSNR_med": 23.144483510815938,
+      "PSNR_high": 14.932219187939214,
+      "low_loss_vs_input": -0.00886284670061599,
+      "tail_share": 0.016666666666666666,
+      "fold_PSNR": [
+        21.76337865378361,
+        21.702630974057726,
+        21.969631620886314
+      ],
+      "fold_low_loss": [
+        -0.053186319876942535,
+        0.11717094043097234,
+        -0.09057316065586533
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        1,
+        0
+      ],
+      "worst_fold_low_loss": 0.11717094043097234,
+      "worst_fold_tail_share": 0.05,
+      "admissible_mean_loss": true,
+      "admissible_tail": true,
+      "admissible": true,
+      "violation": 0.0
+    },
+    {
+      "index": 9,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "native",
+      "PSNR": 21.629803275181743,
+      "PSNR_low": 35.32392964156949,
+      "PSNR_med": 23.065527101904948,
+      "PSNR_high": 14.7203990286092,
+      "low_loss_vs_input": -0.054539431984039766,
+      "tail_share": 0.0,
+      "fold_PSNR": [
+        21.63001606259364,
+        21.474932944543575,
+        21.784460818408007
+      ],
+      "fold_low_loss": [
+        -0.06346925906956749,
+        0.018065583613470614,
+        -0.11821462049600644
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        0,
+        0
+      ],
+      "worst_fold_low_loss": 0.018065583613470614,
+      "worst_fold_tail_share": 0.0,
+      "admissible_mean_loss": true,
+      "admissible_tail": true,
+      "admissible": true,
+      "violation": 0.0
+    },
+    {
+      "index": 10,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 22.659830032249758,
+      "PSNR_low": 34.432726489682835,
+      "PSNR_med": 23.791785723093184,
+      "PSNR_high": 15.988914899337354,
+      "low_loss_vs_input": 0.8366637199026172,
+      "tail_share": 0.23333333333333334,
+      "fold_PSNR": [
+        22.89833313539264,
+        22.257801073483776,
+        22.823355887872864
+      ],
+      "fold_low_loss": [
+        0.5858439870709798,
+        1.4003609197129046,
+        0.5237862529239626
+      ],
+      "fold_tail_share": [
+        0.25,
+        0.3,
+        0.15
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        5,
+        6,
+        3
+      ],
+      "worst_fold_low_loss": 1.4003609197129046,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.400360919712904
+    },
+    {
+      "index": 11,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 22.5172792222257,
+      "PSNR_low": 34.56236842702075,
+      "PSNR_med": 23.572920433705043,
+      "PSNR_high": 15.790682814202892,
+      "low_loss_vs_input": 0.707021782564702,
+      "tail_share": 0.18333333333333332,
+      "fold_PSNR": [
+        22.72378596138193,
+        22.14379103165585,
+        22.684260673639308
+      ],
+      "fold_low_loss": [
+        0.45416869961728457,
+        1.2368622394914996,
+        0.43003440858530195
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.3,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        6,
+        2
+      ],
+      "worst_fold_low_loss": 1.2368622394914996,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.2368622394914994
+    },
+    {
+      "index": 12,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 22.43384557103154,
+      "PSNR_low": 34.64482074095771,
+      "PSNR_med": 23.552913710581773,
+      "PSNR_high": 15.689666865543591,
+      "low_loss_vs_input": 0.6245694686277403,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.588665037844898,
+        22.09349500218718,
+        22.619376673062547
+      ],
+      "fold_low_loss": [
+        0.36850888647842106,
+        1.1009696864221883,
+        0.4042298329825959
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.25,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        5,
+        2
+      ],
+      "worst_fold_low_loss": 1.1009696864221883,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.600969686422188
+    },
+    {
+      "index": 13,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 22.304582521043265,
+      "PSNR_low": 34.749689503278766,
+      "PSNR_med": 23.403884210428263,
+      "PSNR_high": 15.521111335080716,
+      "low_loss_vs_input": 0.5197007063066863,
+      "tail_share": 0.15,
+      "fold_PSNR": [
+        22.4549365447706,
+        21.970670069018727,
+        22.488140949340476
+      ],
+      "fold_low_loss": [
+        0.2928449513113268,
+        0.9431501053507112,
+        0.3231070622580091
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.2,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        4,
+        2
+      ],
+      "worst_fold_low_loss": 0.9431501053507112,
+      "worst_fold_tail_share": 0.2,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.0
+    },
+    {
+      "index": 14,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 22.203753944854537,
+      "PSNR_low": 34.833242688590055,
+      "PSNR_med": 23.36341842046954,
+      "PSNR_high": 15.401662789908135,
+      "low_loss_vs_input": 0.436147520995398,
+      "tail_share": 0.15,
+      "fold_PSNR": [
+        22.327020952267805,
+        21.883261051079376,
+        22.400979831216436
+      ],
+      "fold_low_loss": [
+        0.2108678071088967,
+        0.8317770381086872,
+        0.2657977177685938
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.2,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        4,
+        2
+      ],
+      "worst_fold_low_loss": 0.8317770381086872,
+      "worst_fold_tail_share": 0.2,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.0
+    },
+    {
+      "index": 15,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 22.091366461793914,
+      "PSNR_low": 34.91534420321557,
+      "PSNR_med": 23.267446567428788,
+      "PSNR_high": 15.259082337241978,
+      "low_loss_vs_input": 0.3540460063698845,
+      "tail_share": 0.11666666666666667,
+      "fold_PSNR": [
+        22.21897762705867,
+        21.77169450309966,
+        22.28342725522341
+      ],
+      "fold_low_loss": [
+        0.14929227216168445,
+        0.7158212933915434,
+        0.19702445355643067
+      ],
+      "fold_tail_share": [
+        0.1,
+        0.15,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        2,
+        3,
+        2
+      ],
+      "worst_fold_low_loss": 0.7158212933915434,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 16,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 21.975134221102127,
+      "PSNR_low": 35.005485672148474,
+      "PSNR_med": 23.248245859431144,
+      "PSNR_high": 15.127137772917923,
+      "low_loss_vs_input": 0.2639045374369786,
+      "tail_share": 0.1,
+      "fold_PSNR": [
+        22.094013208498115,
+        21.665187323859527,
+        22.166202130948758
+      ],
+      "fold_low_loss": [
+        0.04919363567185222,
+        0.6018229044161212,
+        0.14069707222294295
+      ],
+      "fold_tail_share": [
+        0.05,
+        0.15,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        1,
+        3,
+        2
+      ],
+      "worst_fold_low_loss": 0.6018229044161212,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 17,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 21.87440873538388,
+      "PSNR_low": 35.07550553702815,
+      "PSNR_med": 23.18306519355702,
+      "PSNR_high": 15.000312188933636,
+      "low_loss_vs_input": 0.1938846725573029,
+      "tail_share": 0.06666666666666667,
+      "fold_PSNR": [
+        21.99964203713673,
+        21.569152730325044,
+        22.054431438689864
+      ],
+      "fold_low_loss": [
+        0.003703412349528179,
+        0.5189313688903658,
+        0.05901923643202345
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.15,
+        0.05
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        3,
+        1
+      ],
+      "worst_fold_low_loss": 0.5189313688903658,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 18,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 21.74484187596983,
+      "PSNR_low": 35.17450100790066,
+      "PSNR_med": 23.16303006493484,
+      "PSNR_high": 14.855067943737085,
+      "low_loss_vs_input": 0.09488920168479353,
+      "tail_share": 0.05,
+      "fold_PSNR": [
+        21.86978011977414,
+        21.43514191476304,
+        21.92960359337233
+      ],
+      "fold_low_loss": [
+        -0.05385850326588955,
+        0.35482684979825424,
+        -0.016300741477994228
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        3,
+        0
+      ],
+      "worst_fold_low_loss": 0.35482684979825424,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 19,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "PSNR": 21.651640981834397,
+      "PSNR_low": 35.225378718230644,
+      "PSNR_med": 23.110975770148404,
+      "PSNR_high": 14.743684302456364,
+      "low_loss_vs_input": 0.04401149135480864,
+      "tail_share": 0.03333333333333333,
+      "fold_PSNR": [
+        21.79097749684372,
+        21.349534364418695,
+        21.814411084240778
+      ],
+      "fold_low_loss": [
+        -0.06739253121321873,
+        0.2842243300572001,
+        -0.08479732477955401
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.1,
+        0.0
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        2,
+        0
+      ],
+      "worst_fold_low_loss": 0.2842243300572001,
+      "worst_fold_tail_share": 0.1,
+      "admissible_mean_loss": true,
+      "admissible_tail": true,
+      "admissible": true,
+      "violation": 0.0
+    },
+    {
+      "index": 20,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 23.29580790958703,
+      "PSNR_low": 33.39620550857754,
+      "PSNR_med": 24.778046791182817,
+      "PSNR_high": 17.09546793379314,
+      "low_loss_vs_input": 1.873184701007915,
+      "tail_share": 0.4,
+      "fold_PSNR": [
+        23.990111607510038,
+        22.66387899858764,
+        23.233433122663403
+      ],
+      "fold_low_loss": [
+        1.1294193324614408,
+        2.708807411645109,
+        1.7813273589171874
+      ],
+      "fold_tail_share": [
+        0.4,
+        0.35,
+        0.45
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        8,
+        7,
+        9
+      ],
+      "worst_fold_low_loss": 2.708807411645109,
+      "worst_fold_tail_share": 0.45,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 5.208807411645108
+    },
+    {
+      "index": 21,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 23.27083086282678,
+      "PSNR_low": 33.586949600943946,
+      "PSNR_med": 24.818185671723445,
+      "PSNR_high": 16.99750677401913,
+      "low_loss_vs_input": 1.6824406086415067,
+      "tail_share": 0.38333333333333336,
+      "fold_PSNR": [
+        23.908662617544543,
+        22.6501201358895,
+        23.253709835046326
+      ],
+      "fold_low_loss": [
+        0.9525102351056862,
+        2.512967843902672,
+        1.581843746916141
+      ],
+      "fold_tail_share": [
+        0.35,
+        0.35,
+        0.45
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        7,
+        7,
+        9
+      ],
+      "worst_fold_low_loss": 2.512967843902672,
+      "worst_fold_tail_share": 0.45,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 5.012967843902672
+    },
+    {
+      "index": 22,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 23.0222340271252,
+      "PSNR_low": 34.121783897791694,
+      "PSNR_med": 24.289312733006422,
+      "PSNR_high": 16.611325310905695,
+      "low_loss_vs_input": 1.1476063117937585,
+      "tail_share": 0.2833333333333333,
+      "fold_PSNR": [
+        23.387918084466797,
+        22.5415144143874,
+        23.1372695825214
+      ],
+      "fold_low_loss": [
+        0.6722866775536286,
+        1.7608840347857604,
+        1.0096482230418906
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.35
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        7
+      ],
+      "worst_fold_low_loss": 1.7608840347857604,
+      "worst_fold_tail_share": 0.35,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 3.26088403478576
+    },
+    {
+      "index": 23,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.994775257261367,
+      "PSNR_low": 34.23416587110735,
+      "PSNR_med": 24.304428910813172,
+      "PSNR_high": 16.52816817892512,
+      "low_loss_vs_input": 1.035224338478102,
+      "tail_share": 0.26666666666666666,
+      "fold_PSNR": [
+        23.323177121824898,
+        22.5244719833677,
+        23.136676666591505
+      ],
+      "fold_low_loss": [
+        0.5908667984251839,
+        1.6375614291711997,
+        0.8772447878379326
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.3
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        6
+      ],
+      "worst_fold_low_loss": 1.6375614291711997,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.6375614291711997
+    },
+    {
+      "index": 24,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.71772686984402,
+      "PSNR_low": 34.41866257833387,
+      "PSNR_med": 23.83908318611508,
+      "PSNR_high": 16.105390534833795,
+      "low_loss_vs_input": 0.8507276312515799,
+      "tail_share": 0.21666666666666667,
+      "fold_PSNR": [
+        22.888860040888954,
+        22.31673021950393,
+        22.947590349139183
+      ],
+      "fold_low_loss": [
+        0.6597176243390127,
+        1.3694199506924716,
+        0.5230453187232488
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.15
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        3
+      ],
+      "worst_fold_low_loss": 1.3694199506924716,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.369419950692471
+    },
+    {
+      "index": 25,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.688992979122915,
+      "PSNR_low": 34.504549955481785,
+      "PSNR_med": 23.848576064915495,
+      "PSNR_high": 16.0378073865477,
+      "low_loss_vs_input": 0.7648402541036674,
+      "tail_share": 0.2,
+      "fold_PSNR": [
+        22.83681026844133,
+        22.29748608647695,
+        22.932682582450447
+      ],
+      "fold_low_loss": [
+        0.6009744500117945,
+        1.2697621931590137,
+        0.42378411914019926
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.25,
+        0.15
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        5,
+        3
+      ],
+      "worst_fold_low_loss": 1.2697621931590137,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.7697621931590135
+    },
+    {
+      "index": 26,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.423577657490522,
+      "PSNR_low": 34.706649523439665,
+      "PSNR_med": 23.577207189737013,
+      "PSNR_high": 15.67984407040439,
+      "low_loss_vs_input": 0.5627406861457871,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.541661548285415,
+        22.056817790465566,
+        22.672253633720583
+      ],
+      "fold_low_loss": [
+        0.4467600159575612,
+        0.9881572047721402,
+        0.25330483770764617
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.2,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        4,
+        2
+      ],
+      "worst_fold_low_loss": 0.9881572047721402,
+      "worst_fold_tail_share": 0.2,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.0
+    },
+    {
+      "index": 27,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.39221532819574,
+      "PSNR_low": 34.77963186810298,
+      "PSNR_med": 23.58523948854556,
+      "PSNR_high": 15.621877071223418,
+      "low_loss_vs_input": 0.4897583414824709,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.49413829731227,
+        22.032448798471215,
+        22.65005888880374
+      ],
+      "fold_low_loss": [
+        0.39348302342993335,
+        0.9024861750452683,
+        0.17330582597221814
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.2,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        4,
+        2
+      ],
+      "worst_fold_low_loss": 0.9024861750452683,
+      "worst_fold_tail_share": 0.2,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.0
+    },
+    {
+      "index": 28,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.136542398965222,
+      "PSNR_low": 34.96802130665064,
+      "PSNR_med": 23.4154748674553,
+      "PSNR_high": 15.315049783420147,
+      "low_loss_vs_input": 0.30136890293481144,
+      "tail_share": 0.13333333333333333,
+      "fold_PSNR": [
+        22.23649411117743,
+        21.791790014396216,
+        22.381343071322014
+      ],
+      "fold_low_loss": [
+        0.128996381558483,
+        0.6532632106323772,
+        0.1218471166135517
+      ],
+      "fold_tail_share": [
+        0.1,
+        0.2,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        2,
+        4,
+        2
+      ],
+      "worst_fold_low_loss": 0.6532632106323772,
+      "worst_fold_tail_share": 0.2,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.0
+    },
+    {
+      "index": 29,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.5,
+      "PSNR": 22.10412079407753,
+      "PSNR_low": 35.0262298997889,
+      "PSNR_med": 23.421481502472137,
+      "PSNR_high": 15.264160671682564,
+      "low_loss_vs_input": 0.24316030979655068,
+      "tail_share": 0.1,
+      "fold_PSNR": [
+        22.19453299771868,
+        21.76313442267611,
+        22.354694961837804
+      ],
+      "fold_low_loss": [
+        0.09114089471846114,
+        0.5881613935356931,
+        0.050178641135487465
+      ],
+      "fold_tail_share": [
+        0.1,
+        0.15,
+        0.05
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        2,
+        3,
+        1
+      ],
+      "worst_fold_low_loss": 0.5881613935356931,
+      "worst_fold_tail_share": 0.15,
+      "admissible_mean_loss": true,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 0.4999999999999999
+    },
+    {
+      "index": 30,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 23.08368623741587,
+      "PSNR_low": 30.800626991055665,
+      "PSNR_med": 23.55260297072935,
+      "PSNR_high": 17.764122845509544,
+      "low_loss_vs_input": 4.468763218529787,
+      "tail_share": 0.6166666666666667,
+      "fold_PSNR": [
+        24.31567349141841,
+        22.35115425275555,
+        22.584230968073662
+      ],
+      "fold_low_loss": [
+        3.5871568407719274,
+        5.455536654009642,
+        4.363596160807776
+      ],
+      "fold_tail_share": [
+        0.55,
+        0.7,
+        0.6
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        11,
+        14,
+        12
+      ],
+      "worst_fold_low_loss": 5.455536654009642,
+      "worst_fold_tail_share": 0.7,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 10.455536654009641
+    },
+    {
+      "index": 31,
+      "severity_floor": 0.0,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 23.08368623741587,
+      "PSNR_low": 30.800626991055665,
+      "PSNR_med": 23.55260297072935,
+      "PSNR_high": 17.764122845509544,
+      "low_loss_vs_input": 4.468763218529787,
+      "tail_share": 0.6166666666666667,
+      "fold_PSNR": [
+        24.31567349141841,
+        22.35115425275555,
+        22.584230968073662
+      ],
+      "fold_low_loss": [
+        3.5871568407719274,
+        5.455536654009642,
+        4.363596160807776
+      ],
+      "fold_tail_share": [
+        0.55,
+        0.7,
+        0.6
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        11,
+        14,
+        12
+      ],
+      "worst_fold_low_loss": 5.455536654009642,
+      "worst_fold_tail_share": 0.7,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 10.455536654009641
+    },
+    {
+      "index": 32,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 23.102891077315988,
+      "PSNR_low": 32.75678369240507,
+      "PSNR_med": 23.698109741429935,
+      "PSNR_high": 17.213897836084094,
+      "low_loss_vs_input": 2.51260651718038,
+      "tail_share": 0.4166666666666667,
+      "fold_PSNR": [
+        23.955225198404,
+        22.538711638857052,
+        22.814736394686914
+      ],
+      "fold_low_loss": [
+        1.5985372824618778,
+        3.32709482012872,
+        2.6121874489505483
+      ],
+      "fold_tail_share": [
+        0.3,
+        0.45,
+        0.5
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        6,
+        9,
+        10
+      ],
+      "worst_fold_low_loss": 3.32709482012872,
+      "worst_fold_tail_share": 0.5,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 6.327094820128719
+    },
+    {
+      "index": 33,
+      "severity_floor": 0.1,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 23.102891077315988,
+      "PSNR_low": 32.75678369240507,
+      "PSNR_med": 23.698109741429935,
+      "PSNR_high": 17.213897836084094,
+      "low_loss_vs_input": 2.51260651718038,
+      "tail_share": 0.4166666666666667,
+      "fold_PSNR": [
+        23.955225198404,
+        22.538711638857052,
+        22.814736394686914
+      ],
+      "fold_low_loss": [
+        1.5985372824618778,
+        3.32709482012872,
+        2.6121874489505483
+      ],
+      "fold_tail_share": [
+        0.3,
+        0.45,
+        0.5
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        6,
+        9,
+        10
+      ],
+      "worst_fold_low_loss": 3.32709482012872,
+      "worst_fold_tail_share": 0.5,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 6.327094820128719
+    },
+    {
+      "index": 34,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 22.887253788237352,
+      "PSNR_low": 33.55338835646921,
+      "PSNR_med": 23.50898296868829,
+      "PSNR_high": 16.633795134662613,
+      "low_loss_vs_input": 1.7160018531162393,
+      "tail_share": 0.2833333333333333,
+      "fold_PSNR": [
+        23.31105260085737,
+        22.383515721170667,
+        22.967193042684027
+      ],
+      "fold_low_loss": [
+        1.4133430652739822,
+        2.3009008034977585,
+        1.4337616905769717
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.35
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        7
+      ],
+      "worst_fold_low_loss": 2.3009008034977585,
+      "worst_fold_tail_share": 0.35,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 3.800900803497758
+    },
+    {
+      "index": 35,
+      "severity_floor": 0.2,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 22.887253788237352,
+      "PSNR_low": 33.55338835646921,
+      "PSNR_med": 23.50898296868829,
+      "PSNR_high": 16.633795134662613,
+      "low_loss_vs_input": 1.7160018531162393,
+      "tail_share": 0.2833333333333333,
+      "fold_PSNR": [
+        23.31105260085737,
+        22.383515721170667,
+        22.967193042684027
+      ],
+      "fold_low_loss": [
+        1.4133430652739822,
+        2.3009008034977585,
+        1.4337616905769717
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.35
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        7
+      ],
+      "worst_fold_low_loss": 2.3009008034977585,
+      "worst_fold_tail_share": 0.35,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 3.800900803497758
+    },
+    {
+      "index": 36,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 22.633056176668628,
+      "PSNR_low": 34.052110664666834,
+      "PSNR_med": 23.340370077025334,
+      "PSNR_high": 16.11152973323,
+      "low_loss_vs_input": 1.2172795449186182,
+      "tail_share": 0.21666666666666667,
+      "fold_PSNR": [
+        22.913895733161436,
+        22.12001983447356,
+        22.86525296237088
+      ],
+      "fold_low_loss": [
+        1.1638235230910774,
+        1.7766947883487432,
+        0.7113203233160394
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.15
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        3
+      ],
+      "worst_fold_low_loss": 1.7766947883487432,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.7766947883487427
+    },
+    {
+      "index": 37,
+      "severity_floor": 0.3,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 22.633056176668628,
+      "PSNR_low": 34.052110664666834,
+      "PSNR_med": 23.340370077025334,
+      "PSNR_high": 16.11152973323,
+      "low_loss_vs_input": 1.2172795449186182,
+      "tail_share": 0.21666666666666667,
+      "fold_PSNR": [
+        22.913895733161436,
+        22.12001983447356,
+        22.86525296237088
+      ],
+      "fold_low_loss": [
+        1.1638235230910774,
+        1.7766947883487432,
+        0.7113203233160394
+      ],
+      "fold_tail_share": [
+        0.2,
+        0.3,
+        0.15
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        4,
+        6,
+        3
+      ],
+      "worst_fold_low_loss": 1.7766947883487432,
+      "worst_fold_tail_share": 0.3,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 2.7766947883487427
+    },
+    {
+      "index": 38,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 22.37683367686231,
+      "PSNR_low": 34.493592643264165,
+      "PSNR_med": 23.279419438451992,
+      "PSNR_high": 15.67679389405925,
+      "low_loss_vs_input": 0.7757975663212875,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.58674304797163,
+        21.93639987511845,
+        22.60735810749685
+      ],
+      "fold_low_loss": [
+        0.5679466519402574,
+        1.2970951745622359,
+        0.4623508724613538
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.25,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        5,
+        2
+      ],
+      "worst_fold_low_loss": 1.2970951745622359,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.7970951745622357
+    },
+    {
+      "index": 39,
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 2.0
+      },
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 1.0,
+      "PSNR": 22.37683367686231,
+      "PSNR_low": 34.493592643264165,
+      "PSNR_med": 23.279419438451992,
+      "PSNR_high": 15.67679389405925,
+      "low_loss_vs_input": 0.7757975663212875,
+      "tail_share": 0.16666666666666666,
+      "fold_PSNR": [
+        22.58674304797163,
+        21.93639987511845,
+        22.60735810749685
+      ],
+      "fold_low_loss": [
+        0.5679466519402574,
+        1.2970951745622359,
+        0.4623508724613538
+      ],
+      "fold_tail_share": [
+        0.15,
+        0.25,
+        0.1
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        3,
+        5,
+        2
+      ],
+      "worst_fold_low_loss": 1.2970951745622359,
+      "worst_fold_tail_share": 0.25,
+      "admissible_mean_loss": false,
+      "admissible_tail": false,
+      "admissible": false,
+      "violation": 1.7970951745622357
+    }
+  ],
+  "selected": {
+    "index": 8,
+    "severity_floor": 0.4,
+    "veil": {
+      "dcp_power": 1.0
+    },
+    "high_operator": "native",
+    "PSNR": 21.811880416242552,
+    "PSNR_low": 35.27825305628607,
+    "PSNR_med": 23.144483510815938,
+    "PSNR_high": 14.932219187939214,
+    "low_loss_vs_input": -0.00886284670061599,
+    "tail_share": 0.016666666666666666,
+    "fold_PSNR": [
+      21.76337865378361,
+      21.702630974057726,
+      21.969631620886314
+    ],
+    "fold_low_loss": [
+      -0.053186319876942535,
+      0.11717094043097234,
+      -0.09057316065586533
+    ],
+    "fold_tail_share": [
+      0.0,
+      0.05,
+      0.0
+    ],
+    "fold_n_low": [
+      20,
+      20,
+      20
+    ],
+    "fold_n_tail": [
+      0,
+      1,
+      0
+    ],
+    "worst_fold_low_loss": 0.11717094043097234,
+    "worst_fold_tail_share": 0.05,
+    "admissible_mean_loss": true,
+    "admissible_tail": true,
+    "admissible": true,
+    "violation": 0.0
+  },
+  "selected_index": 8,
+  "selected_high_operator": "native",
+  "n_images": 60,
+  "n_sources": 16,
+  "simplification": {
+    "chosen": "no_variational",
+    "reason": "simplest_qualifying_variant",
+    "fallback_used": false,
+    "reference": "full",
+    "simplicity_order": [
+      "no_variational_per_pixel_blend",
+      "no_variational",
+      "per_pixel_blend",
+      "full"
+    ],
+    "best_variant": "per_pixel_blend",
+    "best_PSNR": 21.816539337912943,
+    "skipped": [
+      {
+        "variant": "no_variational_per_pixel_blend",
+        "rejected_because": [
+          "tail_share"
+        ]
+      }
+    ],
+    "variants": {
+      "full": {
+        "PSNR": 21.811880416242552,
+        "low_loss": -0.008862846700611845,
+        "tail_share": 0.016666666666666666,
+        "fold_PSNR": [
+          21.76337865378361,
+          21.702630974057726,
+          21.969631620886314
+        ],
+        "fold_low_loss": [
+          -0.053186319876942535,
+          0.11717094043097234,
+          -0.09057316065586533
+        ],
+        "fold_tail_share": [
+          0.0,
+          0.05,
+          0.0
+        ],
+        "fold_n_low": [
+          20,
+          20,
+          20
+        ],
+        "fold_n_tail": [
+          0,
+          1,
+          0
+        ],
+        "worst_fold_low_loss": 0.11717094043097234,
+        "worst_fold_tail_share": 0.05,
+        "admissible_mean_loss": true,
+        "admissible_tail": true,
+        "admissible": true,
+        "violation": 0.0,
+        "PSNR_minus_best": -0.0046589216703907255,
+        "PSNR_minus_reference": 0.0,
+        "within_tol": true,
+        "rejected_because": [],
+        "qualifies": true,
+        "candidate": true,
+        "label": "full pipeline",
+        "override": {},
+        "PSNR_low": 35.27825305628607,
+        "PSNR_med": 23.144483510815938,
+        "PSNR_high": 14.932219187939214
+      },
+      "no_variational": {
+        "PSNR": 21.79139969547283,
+        "low_loss": -0.021493602987275533,
+        "tail_share": 0.0,
+        "fold_PSNR": [
+          21.745356404232187,
+          21.68108676206366,
+          21.94775592012264
+        ],
+        "fold_low_loss": [
+          -0.060321748557396936,
+          0.09815147758173418,
+          -0.10231053798616382
+        ],
+        "fold_tail_share": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fold_n_low": [
+          20,
+          20,
+          20
+        ],
+        "fold_n_tail": [
+          0,
+          0,
+          0
+        ],
+        "worst_fold_low_loss": 0.09815147758173418,
+        "worst_fold_tail_share": 0.0,
+        "admissible_mean_loss": true,
+        "admissible_tail": true,
+        "admissible": true,
+        "violation": 0.0,
+        "PSNR_minus_best": -0.025139642440112908,
+        "PSNR_minus_reference": -0.020480720769722183,
+        "within_tol": true,
+        "rejected_because": [],
+        "qualifies": true,
+        "candidate": true,
+        "label": "no variational track (track_mix = 0)",
+        "override": {
+          "track_mix": 0.0
+        },
+        "PSNR_low": 35.29088381257272,
+        "PSNR_med": 23.135218606501326,
+        "PSNR_high": 14.907953793312613
+      },
+      "per_pixel_blend": {
+        "PSNR": 21.816539337912943,
+        "low_loss": 0.05528819485234096,
+        "tail_share": 0.05,
+        "fold_PSNR": [
+          21.765379896504285,
+          21.713358500646258,
+          21.970879616588295
+        ],
+        "fold_low_loss": [
+          -0.02278079087382636,
+          0.20173107410856125,
+          -0.01308569867771201
+        ],
+        "fold_tail_share": [
+          0.0,
+          0.15,
+          0.0
+        ],
+        "fold_n_low": [
+          20,
+          20,
+          20
+        ],
+        "fold_n_tail": [
+          0,
+          3,
+          0
+        ],
+        "worst_fold_low_loss": 0.20173107410856125,
+        "worst_fold_tail_share": 0.15,
+        "admissible_mean_loss": true,
+        "admissible_tail": false,
+        "admissible": false,
+        "violation": 0.4999999999999999,
+        "PSNR_minus_best": 0.0,
+        "PSNR_minus_reference": 0.0046589216703907255,
+        "within_tol": true,
+        "rejected_because": [
+          "tail_share"
+        ],
+        "qualifies": false,
+        "candidate": true,
+        "label": "per-pixel blending instead of the Laplacian pyramid (pyramid_levels = 1)",
+        "override": {
+          "pyramid_levels": 1
+        },
+        "PSNR_low": 35.214102014733115,
+        "PSNR_med": 23.07420645097378,
+        "PSNR_high": 14.951914074269272
+      },
+      "no_variational_per_pixel_blend": {
+        "PSNR": 21.7965171672755,
+        "low_loss": 0.03568332709503868,
+        "tail_share": 0.05,
+        "fold_PSNR": [
+          21.747260065714304,
+          21.692667319568034,
+          21.949624116544165
+        ],
+        "fold_low_loss": [
+          -0.0328311565063613,
+          0.16898351711496656,
+          -0.029102379323489202
+        ],
+        "fold_tail_share": [
+          0.0,
+          0.15,
+          0.0
+        ],
+        "fold_n_low": [
+          20,
+          20,
+          20
+        ],
+        "fold_n_tail": [
+          0,
+          3,
+          0
+        ],
+        "worst_fold_low_loss": 0.16898351711496656,
+        "worst_fold_tail_share": 0.15,
+        "admissible_mean_loss": true,
+        "admissible_tail": false,
+        "admissible": false,
+        "violation": 0.4999999999999999,
+        "PSNR_minus_best": -0.020022170637442827,
+        "PSNR_minus_reference": -0.015363248967052101,
+        "within_tol": true,
+        "rejected_because": [
+          "tail_share"
+        ],
+        "qualifies": false,
+        "candidate": true,
+        "label": "no variational track and per-pixel blending",
+        "override": {
+          "track_mix": 0.0,
+          "pyramid_levels": 1
+        },
+        "PSNR_low": 35.23370688249041,
+        "PSNR_med": 23.064965931183394,
+        "PSNR_high": 14.92833491201251
+      }
+    },
+    "chosen_stats": {
+      "PSNR": 21.79139969547283,
+      "low_loss": -0.021493602987275533,
+      "tail_share": 0.0,
+      "fold_PSNR": [
+        21.745356404232187,
+        21.68108676206366,
+        21.94775592012264
+      ],
+      "fold_low_loss": [
+        -0.060321748557396936,
+        0.09815147758173418,
+        -0.10231053798616382
+      ],
+      "fold_tail_share": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fold_n_low": [
+        20,
+        20,
+        20
+      ],
+      "fold_n_tail": [
+        0,
+        0,
+        0
+      ],
+      "worst_fold_low_loss": 0.09815147758173418,
+      "worst_fold_tail_share": 0.0,
+      "admissible_mean_loss": true,
+      "admissible_tail": true,
+      "admissible": true,
+      "violation": 0.0,
+      "PSNR_minus_best": -0.025139642440112908,
+      "PSNR_minus_reference": -0.020480720769722183,
+      "within_tol": true,
+      "rejected_because": [],
+      "qualifies": true,
+      "candidate": true,
+      "label": "no variational track (track_mix = 0)",
+      "override": {
+        "track_mix": 0.0
+      },
+      "PSNR_low": 35.29088381257272,
+      "PSNR_med": 23.135218606501326,
+      "PSNR_high": 14.907953793312613
+    },
+    "tol_db": 0.05,
+    "max_low_loss_db": 1.0,
+    "tail_loss_db": 1.0,
+    "max_tail_share": 0.1,
+    "n_folds": 3,
+    "fold_sizes": [
+      20,
+      20,
+      20
+    ],
+    "n_images": 60,
+    "rule": "first variant in simplicity order whose mean global PSNR is within 0.05 dB of the best variant and which, in every one of 3 source-grouped folds, has a mean low-severity PSNR loss <= 1 dB and a share of images losing more than 1 dB <= 0.1; if none qualifies, the reference variant 'full'",
+    "chosen_label": "no variational track (track_mix = 0)",
+    "adopted_override": {
+      "track_mix": 0.0
+    },
+    "input": {
+      "n": 60,
+      "PSNR": 20.75568136303883,
+      "PSNR_std": 5.309745848456482,
+      "PSNR_low": 35.26939020958545,
+      "PSNR_low_std": 3.118126032963537,
+      "PSNR_med": 22.815205307088156,
+      "PSNR_med_std": 0.3110771030740031,
+      "PSNR_high": 13.771911987506583,
+      "PSNR_high_std": 2.28242549337357
+    },
+    "operating_point": {
+      "severity_floor": 0.4,
+      "veil": {
+        "dcp_power": 1.0
+      },
+      "high_operator": "native"
+    },
+    "reference_check": {
+      "full_variant_PSNR": 21.811880416242552,
+      "operating_point_PSNR": 21.811880416242552,
+      "abs_diff": 0.0
+    }
+  },
+  "tuned_restoration": {
+    "severity_floor": 0.4,
+    "dcp_power": 1.0,
+    "high_operator": "native",
+    "li_brown_medium_mix": 0.0,
+    "track_mix": 0.0,
+    "pyramid_levels": 5
+  }
+}

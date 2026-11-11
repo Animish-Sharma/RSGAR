@@ -186,39 +186,49 @@ LaTeX tables and `results/figures/` for the figures.
 
 ## Results at a glance
 
-> From the full run of 2026-11-11 with gradient-boosted severity fusion, the
-> worst-fold tuning rule and source-level statistics. That run predates the
-> Li & Brown high-severity operator, the tail-share tuning rule and the switch
-> of the Li & Brown baseline to the authors' released settings (it used the
-> earlier paper-based reconstruction). Re-run steps 2–3 above to refresh;
-> `results/EXPERIMENT_REPORT.md` is regenerated from the result files and is
-> the reference.
+From the full run of 2026-11-11 with the code in this repository. The setup:
+- **Severity fusion:** gradient-boosted, chosen over L1-logistic on the calibration split.
+- **Tuning:** the worst-fold + tail-share rule, which selected severity floor 0.4, veil DCP power 1, RSGAR's native high-severity operator, and no variational track.
+- **Li & Brown:** the authors' released settings.
+- **RQ4:** 48 images per condition.
+
+`results/EXPERIMENT_REPORT.md` holds every number, test and figure.
 
 Synthetic test split: 120 images at 256×256 px, crops of 18 source photos never
-used in calibration. Operating point chosen on the calibration split (severity
-floor 0.1, veil DCP power 1).
+used in calibration.
 
 | Method | PSNR (dB) | SSIM | PSNR low-severity | PSNR high-severity |
 |---|---|---|---|---|
-| Input (no processing) | 20.39 | 0.870 | 35.43 | 13.31 |
-| Uniform classical (λ_med) | 19.15 | 0.838 | 26.05 | 14.11 |
-| Li & Brown 2014 (paper-based reconstruction) | 19.16 | 0.801 | 20.02 | 18.46 |
-| RSGAR operators, constant S ≡ 0.5 | 20.92 | 0.871 | 30.56 | 14.71 |
-| **RSGAR (estimated severity)** | **21.53** | **0.875** | 34.10 | 14.88 |
-| RSGAR with oracle severity (upper bound) | 24.72 | 0.889 | 36.18 | 18.36 |
+| Input (no processing) | 20.39 | 0.8697 | 35.43 | 13.31 |
+| Uniform classical (λ_med) | 19.15 | 0.8381 | 26.05 | 14.11 |
+| Li & Brown 2014 (authors' released settings) | 18.53 | 0.8220 | 20.09 | 17.68 |
+| RSGAR operators, constant S ≡ 0.5 | 20.93 | 0.8711 | 30.99 | 14.60 |
+| **RSGAR (estimated severity)** | **21.13** | **0.8735** | 34.73 | 14.30 |
+| RSGAR + Li & Brown high-severity operator | 21.03 | 0.8744 | 34.50 | 14.26 |
+| RSGAR with oracle severity (upper bound) | 24.71 | 0.8894 | 36.16 | 18.36 |
 
-* RSGAR vs the input: +1.14 dB (source-level bootstrap CI [0.67, 1.59] dB,
-  source-level Wilcoxon p = 0.085).
-* RSGAR vs the same operators at constant strength: +0.60 dB, not significant
-  (image-level p = 0.19, source-level p = 0.69, source-level CI [0.10, 1.13]
-  dB); clean regions +3.5 dB.
-* RSGAR vs Li & Brown: +2.4 dB overall and +14 dB in clean regions, −3.6 dB in
-  high-severity regions.
-* Gradient-boosted fusion halves the clean-pixel false-positive rate against
-  L1-logistic fusion (29 % vs 50 %, source-level p = 0.002); per-image PLCC
-  0.55 vs 0.53 (not significant).
-* 79 % of reflection-free images come back unchanged (PSNR > 42 dB against the
-  input); the worst drops to 28 dB.
+* **RSGAR vs the input:** +0.75 dB (source-level bootstrap CI [0.41, 1.12] dB,
+  source-level Wilcoxon p = 0.075). In clean regions it loses 0.71 dB, which
+  is within the 1 dB limit and not significant.
+* **RSGAR vs the same operators at constant strength:** +0.20 dB overall, not
+  significant (source-level CI [−0.25, 0.71] dB). It is +3.7 dB in clean
+  regions (source-level p = 0.015) and −0.3 dB in high-severity regions.
+* **RSGAR vs Li & Brown:** +2.6 dB overall and +14.6 dB in clean regions, but
+  −3.4 dB in high-severity regions.
+* **Li & Brown as RSGAR's high-severity operator** gives no measurable gain
+  with the estimated severity map. Even with the oracle map, RSGAR's native
+  operator is better there (18.4 vs 17.4 dB).
+* **Clean images:** 92 % of reflection-free images come back unchanged (PSNR
+  > 42 dB against the input); the worst drops to 30.2 dB.
+* **Severity fusion:** gradient boosting halves the clean-pixel false-positive
+  rate against L1-logistic fusion (29 % vs 50 %). Per-image PLCC is 0.55 vs
+  0.53, which is not significant.
+* **RQ4** (8 conditions, 48 images each): RSGAR beats the uniform baseline and
+  the input in 8/8 conditions, but the constant-S control in only 1/8. 3 of
+  the 4 factor contrasts are significant.
+* **Tuning trade-off:** the tail rule made tuning conservative. The previous
+  run, tuned without it, reached 21.53 dB overall but lost 1.34 dB in clean
+  regions and left only 79 % of clean images unchanged.
 
 ## Limitations
 
