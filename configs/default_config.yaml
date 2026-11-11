@@ -1,0 +1,81 @@
+# RSGAR default configuration.
+# Values tagged "tuned" are re-selected on the *calibration* split by
+# `scripts/run_rq_experiments.py --tune` and written to results/tuned_config.yaml;
+# test splits are never used for tuning.
+seed: 0
+
+severity:
+  fusion: supervised                 # supervised | entropy | individual:<family>
+  fusion_model: auto                 # learner of the supervised fusion: logistic | hgb | auto
+                                     #   auto = what calibration selected (logistic when no HGB model exists)
+  families: [spatial, edge, contrast, frequency, color]
+  use_gate: true                     # homogeneous-region (sky/wall) false-positive gate
+  use_guided_filter: true            # multi-scale guided-filter edge alignment
+  gated_families: [contrast, frequency, color]
+  context_sigmas: [8.0, 24.0]        # context scales of the supervised feature vector
+  guided_radii: [4, 8, 16]
+  guided_eps: 1.0e-3
+  gate: {beta: 0.9, tau_f: 2.5e-5, tau_m: 1.0e-5, tau_c: 4.0, rho: 6.0}
+  regimes:
+    tau1: 0.25
+    tau2: 0.60
+    delta: 0.08                      # half-width of the raised-cosine transitions
+    transition: raised_cosine        # raised_cosine | sigmoid
+    adaptive: false                  # multi-Otsu adaptation of tau1/tau2 (clamped)
+  cv_Cs: [0.003, 0.01, 0.03, 0.1]    # L1 strengths for grouped cross-validation
+  cv_folds: 3
+  cv_jobs: 4                         # parallel CV fits (each holds a copy of the design matrix)
+  pixels_per_image: 1500
+  hgb:                               # gradient-boosted fusion (full five-family models only)
+    enabled: true                    # false: calibrate logistic models only
+    max_leaf_nodes: [4, 7, 15]       # grid, chosen by source-grouped CV on the calibration split
+    learning_rate: [0.1]
+    max_iter: [25, 50, 100, 200, 400]  # evaluated from one fit per fold (staged predictions)
+    min_samples_leaf: [100]
+    l2_regularization: [1.0]
+    clean_weight: [1, 2, 4, 8]       # sample weight of clean pixels (oracle severity < 0.1)
+    fp_weight: 1.0                   # selection score = log-loss + fp_weight * clean-pixel FP rate
+    logloss_tolerance: 0.05          # the score only decides among grid points within 5 % of the best log-loss
+    cv_folds: 3
+  preprocess: {denoise: true}
+
+restoration:
+  severity_floor: 0.2                # tuned: restoration dead-zone on S
+  veil: {radius: 7, base_sigma: 40.0, clean_power: 2.0, gate_power: 1.0, dcp_mix: 1.0, dcp_power: 2.0}
+  low: {eta_max: 0.99, eta_min: 0.6, sigma_thr: 0.012}
+  medium: {omega: 0.8, kappa: 0.5}
+  high: {omega: 1.0, kappa: 0.7, mu: 0.05, ghost_weight: 1.0}
+  variational: {alpha: 0.9, lam_T: 0.004, p: 1.0, lam_R: 2.0, gamma0: 1.0, gamma_min: 0.05,
+                beta_gamma: 0.8, zeta: 0.8, rho: 0.02, admm_iters: 10, cg_iters: 20}
+  track_mix: 0.3                     # weight of Track-1 (variational) output in medium/high regimes
+  high_operator: native              # native | li_brown.  li_brown: the Li & Brown 2014 background layer (computed
+                                     #   once per image with the top-level `li_brown` settings) is the High-regime
+                                     #   branch, without track_mix; the Low regime is identical to native
+  li_brown_medium_mix: 0.0           # in [0,1], only with high_operator: li_brown.  Medium-regime branch =
+                                     #   (1 - mix) * native medium + mix * Li & Brown output
+  pyramid_levels: 5
+  ghost_conf_thr: 6.0
+
+tuning:                              # stage `tune` of scripts/run_rq_experiments.py (calibration split only)
+  max_tail_share: 0.10               # a setting is admissible only if, in every source-grouped fold, at most this
+                                     #   share of images loses more than 1 dB PSNR in low-severity regions
+
+baseline:                            # conventional spatially-uniform SIRR (Deliverable 5)
+  lam: 0.005
+  beta: 1.0
+  eps: 1.0e-3
+  prior: l1                          # l1 (ADMM) | l0 (HQS, Arvanitopoulos-style)
+  rho: 0.05
+  iters: 40
+  domain: linear
+  sweep: {low: 0.002, med: 0.005, high: 0.012}
+
+li_brown:                            # published baseline: Li & Brown, CVPR 2014 (relative smoothness), settings of the
+                                     #   authors' released code (li_cvpr14_layer.zip: demo.m, septRelSmo.m)
+  lam: 50.0                          # demo.m L17: septRelSmo(I2, 50, ...)
+  beta0: 20.0                        # septRelSmo.m: beta = 2^(i-1)/thr, thr = 0.05
+  eta: 2.0
+  iters: 3                           # septRelSmo.m: for i = 1:3
+  threshold: released                # released (sum_c |g_c| < 1/beta zeroes all channels) | magnitude | eq7 (as printed)
+  domain: srgb                       # demo.m works on im2double(imread(...)), i.e. sRGB values
+  normalization: released            # released (septRelSmo.m loop) | eq9 (exact minimiser of the paper's Eq. 9)

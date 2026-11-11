@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+
+# generated data: rebuild with scripts/generate_benchmark_data.py
+# (the calibration used by the package is committed under src/rsgar/severity/)
+data/
+
+# experiment outputs: rebuild with scripts/run_rq_experiments.py + generate_report_assets.py
+results/
