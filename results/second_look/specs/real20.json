@@ -1,0 +1,10 @@
+{
+ "split": "SECOND LOOK (not confirmatory): real20",
+ "real": {
+  "rep": "results/second_look/replication/real20",
+  "gate": "results/second_look/gates/gate_applied_real20.csv",
+  "fusion": "results/second_look/fusion/zhu2024__apply_real20/per_image.csv",
+  "fusion_variant": "iso2d",
+  "fused_gate": "results/second_look/gates/gate_applied_real20__zhu2024_iso2d.csv"
+ }
+}

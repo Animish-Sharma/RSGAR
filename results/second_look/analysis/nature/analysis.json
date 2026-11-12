@@ -1,0 +1,230 @@
+{
+ "record": {
+  "created": "2026-11-13T03:15:28",
+  "script_sha256": "f4677e4f78db0e11298a6801435362185c2d5a132356fe4483385dca68008d64",
+  "spec": {
+   "split": "SECOND LOOK (not confirmatory): nature",
+   "real": {
+    "rep": "results/second_look/replication/nature",
+    "gate": "results/second_look/gates/gate_applied_nature.csv",
+    "fusion": "results/second_look/fusion/zhu2024__apply_nature/per_image.csv",
+    "fusion_variant": "iso2d",
+    "fused_gate": "results/second_look/gates/gate_applied_nature__zhu2024_iso2d.csv"
+   }
+  },
+  "spec_sha256": "deea4b5a7f66705baeff832ecb1f8c1d258b67935892776fc3b7dda450d91d1d",
+  "alpha_family": 0.01
+ },
+ "results": [
+  {
+   "id": "P1",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.5, masked PSNR",
+   "kind": "sup",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "P2",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.5, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "P3",
+   "family": "P",
+   "hypothesis": "RSGAR > input, masked PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "P4",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.25 (constant chosen by the tuning rule), masked PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "P5",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.75, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "S1",
+   "family": "S",
+   "hypothesis": "harm rate of gated RSGAR < 0.075",
+   "kind": "cert",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "S2",
+   "family": "S",
+   "hypothesis": "gated RSGAR > input, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "S3",
+   "family": "S",
+   "hypothesis": "harm rate gated RSGAR < ungated RSGAR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "S4",
+   "family": "S",
+   "hypothesis": "harm rate gated RSGAR < uniform S\u22610.5",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "F1",
+   "family": "F",
+   "hypothesis": "guided fusion > constant-weight fusion, full-image PSNR (composites + hard negatives)",
+   "kind": "sup",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "F2",
+   "family": "F",
+   "hypothesis": "harm rate guided fusion < raw network",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "F3",
+   "family": "F",
+   "hypothesis": "guided fusion > raw network, PSNR outside the reflection mask (all images)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "F4",
+   "family": "F",
+   "hypothesis": "guided fusion > raw network, full-image PSNR (all images)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "G1",
+   "family": "G",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.075",
+   "kind": "cert",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "G2",
+   "family": "G",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "G3",
+   "family": "G",
+   "hypothesis": "gated deep pipeline > gated RSGAR, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R1",
+   "family": "R",
+   "hypothesis": "RSGAR > uniform S\u22610.5, full-image PSNR (openrr_test)",
+   "kind": "sup",
+   "n_images": 20,
+   "n_units": 20,
+   "estimate": 0.01922766869358252,
+   "se": 0.22835892691807458,
+   "t": 0.08419933020827597,
+   "df": 19,
+   "p": 0.46688939664385487,
+   "lower_bound": -0.5606859876437938,
+   "ci95": [
+    -0.45873305838481665,
+    0.49718839577198165
+   ],
+   "reject": false,
+   "win_rate_units": 0.45,
+   "sens_sign_flip_p_greater": 0.46669578552246094,
+   "sens_wilcoxon_p_greater": 0.5072822570800781,
+   "sens_cluster_bootstrap_ci95": [
+    -0.4172870361293719,
+    0.4507580386759166
+   ],
+   "sens_image_level_p": 0.46688939664385487,
+   "image_mean": 0.01922766869358252,
+   "tested": true
+  },
+  {
+   "id": "R2",
+   "family": "R",
+   "hypothesis": "harm rate of gated RSGAR < 0.15 (openrr_test)",
+   "kind": "cert",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R3",
+   "family": "R",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.15 (openrr_test)",
+   "kind": "cert",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R4",
+   "family": "R",
+   "hypothesis": "harm rate guided fusion < raw network (openrr_test)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R5",
+   "family": "R",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR (openrr_test)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  }
+ ],
+ "descriptive": {}
+}

@@ -1,0 +1,100 @@
+[deep] input: loaded in 0.0 s (0.0 M parameters)
+[deep] input synthetic: 40/750
+[deep] input synthetic: 80/750
+[deep] input synthetic: 120/750
+[deep] input synthetic: 160/750
+[deep] input synthetic: 200/750
+[deep] input synthetic: 240/750
+[deep] input synthetic: 280/750
+[deep] input synthetic: 320/750
+[deep] input synthetic: 360/750
+[deep] input synthetic: 400/750
+[deep] input synthetic: 440/750
+[deep] input synthetic: 480/750
+[deep] input synthetic: 520/750
+[deep] input synthetic: 560/750
+[deep] input synthetic: 600/750
+[deep] input synthetic: 640/750
+[deep] input synthetic: 680/750
+[deep] input synthetic: 720/750
+[deep] input synthetic: 750/750
+[deep] input synthetic: 750 ok, 0 failed, 259 s, peak VRAM 2.1 MB
+[deep] dsrnet: loaded in 5.4 s (135.4 M parameters)
+[deep] dsrnet synthetic: 40/750
+[deep] dsrnet synthetic: 80/750
+[deep] dsrnet synthetic: 120/750
+[deep] dsrnet synthetic: 160/750
+[deep] dsrnet synthetic: 200/750
+[deep] dsrnet synthetic: 240/750
+[deep] dsrnet synthetic: 280/750
+[deep] dsrnet synthetic: 320/750
+[deep] dsrnet synthetic: 360/750
+[deep] dsrnet synthetic: 400/750
+[deep] dsrnet synthetic: 440/750
+[deep] dsrnet synthetic: 480/750
+[deep] dsrnet synthetic: 520/750
+[deep] dsrnet synthetic: 560/750
+[deep] dsrnet synthetic: 600/750
+[deep] dsrnet synthetic: 640/750
+[deep] dsrnet synthetic: 680/750
+[deep] dsrnet synthetic: 720/750
+[deep] dsrnet synthetic: 750/750
+[deep] dsrnet synthetic: 750 ok, 0 failed, 397 s, peak VRAM 583.3 MB
+# Deep reference baselines
+
+Created 2026-11-13T01:55:00; torch 2.11.0+cu128 on NVIDIA GeForce RTX 3060 Laptop GPU; longer side at most 512 px (area downscale, `rsgar.real_data`).
+
+Evaluation only: released networks with their published weights, nothing trained or tuned. Means over the images of a group; masked values over the images with a non-empty mask `|I - T| > 5/255`. `d` columns: mean paired difference to the unchanged input (same images). LMSE: lower is better.
+
+## Methods
+
+| Method | Description | Precision (images fp16 / fp32) | Pad multiple | Parameters (M) | Runtime per real image (s, mean) | Peak VRAM allocated / reserved (MB) | Maps |
+|---|---|---|---:|---:|---:|---:|---|
+| input | Input (mixture unchanged) | 0 / 750 | 32 | n/a | n/a | 2 / 4 | - |
+| dsrnet | DSRNet (ICCV 2023, XReflection) | 750 / 0 | 32 | 135.4 | n/a | 583 / 682 | reflection |
+| zhu2024 | Zhu et al. (CVPR 2024, RRW) | 0 / 750 | 32 | 28.0 | n/a | 186 / 252 | location |
+
+## synthetic_confirm
+
+750 image(s); mean mask fraction 0.499.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 750 | 17.81 | +0.00 | 30.73 | +0.00 | 0.7857 | 0.8711 | +0.0000 | 0.9339 | 0.8715 | 0.0117 | 50.03 | 0 |
+| dsrnet | 750 | 22.34 | +4.54 | 24.34 | -6.39 | 0.8601 | 0.8979 | +0.0268 | 0.9488 | 0.9267 | 0.0078 | 33.32 | 0 |
+| zhu2024 | 750 | 22.26 | +4.45 | 25.14 | -5.59 | 0.8487 | 0.8957 | +0.0246 | 0.9456 | 0.9261 | 0.0080 | 35.55 | 0 |
+
+Medians: input: PSNR_masked 16.65, PSNR 20.22, SSIM 0.8953; dsrnet: PSNR_masked 22.44, PSNR 24.57, SSIM 0.9292; zhu2024: PSNR_masked 22.84, PSNR 25.71, SSIM 0.9250.
+
+Severity strata (legacy oracle `severity_abs`; thresholds 0.25 / 0.60):
+
+| Method | PSNR_low | PSNR_med | PSNR_high | SSIM_low | SSIM_med | SSIM_high |
+|---|---:|---:|---:|---:|---:|---:|
+| input | 43.99 | 22.79 | 12.51 | 0.9617 | 0.8673 | 0.6289 |
+| dsrnet | 32.15 | 27.10 | 18.70 | 0.9498 | 0.9151 | 0.7747 |
+| zhu2024 | 33.31 | 26.18 | 18.70 | 0.9529 | 0.9112 | 0.7552 |
+
+Severity strata (pair target; thresholds 0.25 / 0.60):
+
+| Method | PSNR_low_pair | PSNR_med_pair | PSNR_high_pair | SSIM_low_pair | SSIM_med_pair | SSIM_high_pair |
+|---|---:|---:|---:|---:|---:|---:|
+| input | 41.67 | 21.10 | 12.21 | 0.9587 | 0.8452 | 0.6108 |
+| dsrnet | 31.30 | 25.89 | 18.57 | 0.9485 | 0.9036 | 0.7652 |
+| zhu2024 | 32.23 | 25.09 | 18.58 | 0.9513 | 0.8988 | 0.7453 |
+
+## Maps against the oracle severity (synthetic test split)
+
+`severity_metrics(map, s_rel, s_abs)`; means over the images where the value is defined. PLCC, SROCC and AUROC do not depend on the scale of the map; RMSE, IoU and FP_clean compare an uncalibrated network output with an absolute severity and are listed for completeness only.
+
+| Map | Oracle | n | PLCC | SROCC | AUROC_high | RMSE | mIoU | FP_clean | map mean |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| dsrnet (reflection) | legacy | 600 | +0.443 | +0.553 | 0.863 | 0.364 | 0.283 | 0.026 | 0.058 |
+| dsrnet (reflection) | pair | 613 | +0.417 | +0.550 | 0.860 | 0.346 | 0.297 | 0.026 | 0.058 |
+| zhu2024 (location) | legacy | 600 | +0.260 | +0.171 | 0.625 | 0.365 | 0.269 | 0.029 | 0.061 |
+| zhu2024 (location) | pair | 613 | +0.259 | +0.175 | 0.628 | 0.348 | 0.283 | 0.031 | 0.061 |
+
+## Failures
+
+0 failed image(s).
+
+[deep] wrote data/deep_outputs/confirm/ (real_per_image.csv, synthetic_per_image.csv, map_metrics_synthetic.csv, map_metrics_sir2.csv, summary.json, summary.md)

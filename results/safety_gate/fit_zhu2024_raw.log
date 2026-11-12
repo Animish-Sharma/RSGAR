@@ -1,0 +1,15 @@
+{
+ "scorer": "quantile",
+ "tau": 4.820184306998013,
+ "cal_split_in_sample": {
+  "n": 750,
+  "coverage": 0.6946666666666667,
+  "harmful_restored": 32,
+  "harm_rate_gated": 0.042666666666666665,
+  "harm_rate_gated_cp95": 0.056888120774443086,
+  "harm_rate_ungated": 0.16933333333333334,
+  "harm_rate_ungated_cp95": 0.1934840118347084,
+  "coverage_positives": 0.77,
+  "coverage_negatives": 0.3933333333333333
+ }
+}

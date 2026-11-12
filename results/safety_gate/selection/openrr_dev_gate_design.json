@@ -1,0 +1,75 @@
+{
+ "argv": [
+  "--folders",
+  "openrr_dev",
+  "openrr_dev__dong2021_colour_iso_oof",
+  "openrr_dev__dong2021_raw_oof",
+  "openrr_dev__zhu2024_iso2d_oof",
+  "openrr_dev__zhu2024_raw_oof",
+  "--deep-methods",
+  "dsrnet",
+  "--gate",
+  "models/safety_gate_zhu2024_raw_v1.joblib",
+  "--real-root",
+  "data/real_train",
+  "--repeats",
+  "200",
+  "--out",
+  "results/safety_gate/selection/openrr_dev_gate_design.json"
+ ],
+ "gate": "models/safety_gate_zhu2024_raw_v1.joblib",
+ "alpha": 0.05,
+ "repeats": 200,
+ "results": {
+  "openrr_dev | second opinion: dsrnet": {
+   "coverage": 1.0,
+   "harm_restored": 0.0092,
+   "harm_ungated": 0.0092,
+   "gain_pos": 0.06248297887135243,
+   "gain_pos_ungated": 0.06248297887135243,
+   "gain_all": 0.06248297887135243,
+   "augrc": 0.0026939999999999998,
+   "harm_restored_q90": 0.02
+  },
+  "openrr_dev__dong2021_colour_iso_oof | second opinion: dsrnet": {
+   "coverage": 0.8595,
+   "harm_restored": 0.0332,
+   "harm_ungated": 0.04050000000000001,
+   "gain_pos": 1.557907215287247,
+   "gain_pos_ungated": 1.8756896511932144,
+   "gain_all": 1.557907215287247,
+   "augrc": 0.013651,
+   "harm_restored_q90": 0.06
+  },
+  "openrr_dev__dong2021_raw_oof | second opinion: dsrnet": {
+   "coverage": 0.6193,
+   "harm_restored": 0.0386,
+   "harm_ungated": 0.11020000000000003,
+   "gain_pos": 1.5833523384567139,
+   "gain_pos_ungated": 1.665478545958826,
+   "gain_all": 1.5833523384567139,
+   "augrc": 0.028936000000000003,
+   "harm_restored_q90": 0.08
+  },
+  "openrr_dev__zhu2024_iso2d_oof | second opinion: dsrnet": {
+   "coverage": 0.9374000000000001,
+   "harm_restored": 0.0255,
+   "harm_ungated": 0.028499999999999998,
+   "gain_pos": 1.6119973360457802,
+   "gain_pos_ungated": 1.7529064399480838,
+   "gain_all": 1.6119973360457802,
+   "augrc": 0.005538999999999999,
+   "harm_restored_q90": 0.04
+  },
+  "openrr_dev__zhu2024_raw_oof | second opinion: dsrnet": {
+   "coverage": 0.5476000000000001,
+   "harm_restored": 0.037200000000000004,
+   "harm_ungated": 0.1467,
+   "gain_pos": 0.9194719230849319,
+   "gain_pos_ungated": 0.4674417693660879,
+   "gain_all": 0.9194719230849319,
+   "augrc": 0.038273,
+   "harm_restored_q90": 0.08
+  }
+ }
+}

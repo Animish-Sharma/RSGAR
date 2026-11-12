@@ -1,0 +1,4 @@
+[fusion] fit dong2021 S=maps+dong2021_reflection: 100 images, 100 groups, 5 folds, 14 variants, 7 statistic sets; missing 0; colour tau 0.0020 (q0.2), asym tau 0.0020 (q0.2)
+[fusion] pass 1 done in 22 s
+[fusion] pass 2 done in 209 s (2000 rows)
+[fusion] wrote /home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/deep_fusion/dong2021__S-classical+dong2021_reflection__openrr_dev in 245 s

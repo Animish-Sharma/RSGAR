@@ -1,0 +1,10 @@
+{"split": "confirm",
+ "rep": "results/replication/confirm",
+ "gate": "results/safety_gate/gate_applied_confirm.csv",
+ "fusion": "results/deep_fusion/zhu2024__apply_confirm/per_image.csv", "fusion_variant": "colour_iso",
+ "fused_gate": "results/safety_gate/gate_applied_confirm__zhu2024_raw.csv",
+ "real": {"rep": "results/replication/openrr_test",
+          "gate": "results/safety_gate/gate_applied_openrr_test.csv",
+          "fusion": "results/deep_fusion/zhu2024__apply_openrr_test/per_image.csv",
+          "fusion_variant": "iso2d",
+          "fused_gate": "results/safety_gate/gate_applied_openrr_test__zhu2024_iso2d.csv"}}

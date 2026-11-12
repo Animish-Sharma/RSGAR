@@ -1,0 +1,24 @@
+[data] real train 123 (nature_train: 129, zhang_train_pairs: 24 before the split), real val 30, openrr_dev 100
+[init] sel 0.3126 | realval balMAE 0.3158 PLCC 0.211 | dev balMAE 0.3093 PLCC 0.445 | synval balMAE 0.2086 PLCC 0.637
+[  150 s1 c256] lr 4.98e-04 loss 0.6608 | sel 0.2712 | realval balMAE 0.2793 PLCC 0.228 rec 0.455 | dev balMAE 0.2630 PLCC 0.465 rec 0.266 | syn balMAE 0.2219 PLCC 0.611 | RSS 1932 MB | 1.9 min *
+[  300 s1 c256] lr 4.90e-04 loss 0.6509 | sel 0.2927 | realval balMAE 0.3020 PLCC 0.246 rec 0.324 | dev balMAE 0.2834 PLCC 0.440 rec 0.104 | syn balMAE 0.2386 PLCC 0.574 | RSS 1931 MB | 3.7 min
+[  450 s1 c256] lr 4.77e-04 loss 0.6380 | sel 0.3282 | realval balMAE 0.3184 PLCC 0.257 rec 0.184 | dev balMAE 0.3381 PLCC 0.400 rec 0.026 | syn balMAE 0.2474 PLCC 0.580 | RSS 1933 MB | 5.6 min
+[  600 s1 c256] lr 4.58e-04 loss 0.6357 | sel 0.3095 | realval balMAE 0.3078 PLCC 0.260 rec 0.126 | dev balMAE 0.3111 PLCC 0.456 rec 0.002 | syn balMAE 0.2461 PLCC 0.569 | RSS 1931 MB | 7.5 min
+[  750 s1 c256] lr 4.34e-04 loss 0.6186 | sel 0.2819 | realval balMAE 0.2917 PLCC 0.282 rec 0.274 | dev balMAE 0.2721 PLCC 0.528 rec 0.087 | syn balMAE 0.2278 PLCC 0.615 | RSS 1931 MB | 9.4 min
+[  900 s1 c256] lr 4.06e-04 loss 0.6186 | sel 0.2600 | realval balMAE 0.2673 PLCC 0.296 rec 0.501 | dev balMAE 0.2527 PLCC 0.504 rec 0.294 | syn balMAE 0.2187 PLCC 0.615 | RSS 1931 MB | 11.3 min *
+[ 1050 s1 c256] lr 3.75e-04 loss 0.6140 | sel 0.2788 | realval balMAE 0.2845 PLCC 0.268 rec 0.361 | dev balMAE 0.2730 PLCC 0.505 rec 0.189 | syn balMAE 0.2239 PLCC 0.607 | RSS 1931 MB | 13.1 min
+[ 1200 s1 c256] lr 3.41e-04 loss 0.6085 | sel 0.2758 | realval balMAE 0.2959 PLCC 0.270 rec 0.326 | dev balMAE 0.2558 PLCC 0.509 rec 0.292 | syn balMAE 0.2220 PLCC 0.597 | RSS 1931 MB | 15.0 min
+[ 1350 s1 c256] lr 3.05e-04 loss 0.5946 | sel 0.2801 | realval balMAE 0.2834 PLCC 0.275 rec 0.351 | dev balMAE 0.2767 PLCC 0.525 rec 0.130 | syn balMAE 0.2452 PLCC 0.601 | RSS 1931 MB | 16.9 min
+[ 1500 s1 c256] lr 2.67e-04 loss 0.5940 | sel 0.2810 | realval balMAE 0.2664 PLCC 0.305 rec 0.442 | dev balMAE 0.2955 PLCC 0.511 rec 0.083 | syn balMAE 0.2389 PLCC 0.592 | RSS 1931 MB | 18.7 min
+[ 1650 s2 c336] lr 2.26e-04 loss 0.6060 | sel 0.2869 | realval balMAE 0.2914 PLCC 0.248 rec 0.327 | dev balMAE 0.2824 PLCC 0.521 rec 0.106 | syn balMAE 0.2250 PLCC 0.620 | RSS 1937 MB | 20.8 min
+[ 1800 s2 c336] lr 1.85e-04 loss 0.5812 | sel 0.2657 | realval balMAE 0.2789 PLCC 0.286 rec 0.416 | dev balMAE 0.2525 PLCC 0.532 rec 0.268 | syn balMAE 0.2168 PLCC 0.608 | RSS 1939 MB | 22.8 min
+[ 1950 s2 c336] lr 1.47e-04 loss 0.5859 | sel 0.2776 | realval balMAE 0.2829 PLCC 0.290 rec 0.366 | dev balMAE 0.2723 PLCC 0.561 rec 0.185 | syn balMAE 0.2205 PLCC 0.612 | RSS 1941 MB | 24.7 min
+[ 2100 s2 c336] lr 1.25e-04 loss 0.5837 | sel 0.2768 | realval balMAE 0.2807 PLCC 0.307 rec 0.368 | dev balMAE 0.2730 PLCC 0.547 rec 0.193 | syn balMAE 0.2177 PLCC 0.633 | RSS 1941 MB | 26.0 min
+[ 2250 s2 c336] lr 1.02e-04 loss 0.5650 | sel 0.2809 | realval balMAE 0.2826 PLCC 0.313 rec 0.330 | dev balMAE 0.2791 PLCC 0.560 rec 0.114 | syn balMAE 0.2203 PLCC 0.636 | RSS 1940 MB | 27.5 min
+[ 2400 s2 c336] lr 7.91e-05 loss 0.5638 | sel 0.2655 | realval balMAE 0.2645 PLCC 0.307 rec 0.449 | dev balMAE 0.2665 PLCC 0.544 rec 0.227 | syn balMAE 0.2168 PLCC 0.625 | RSS 1940 MB | 29.1 min
+[ 2550 s2 c320] lr 5.80e-05 loss 0.5582 | sel 0.2784 | realval balMAE 0.2833 PLCC 0.297 rec 0.358 | dev balMAE 0.2735 PLCC 0.560 rec 0.197 | syn balMAE 0.2126 PLCC 0.635 | RSS 1938 MB | 30.7 min
+[ 2700 s2 c336] lr 4.03e-05 loss 0.5725 | sel 0.2787 | realval balMAE 0.2758 PLCC 0.313 rec 0.383 | dev balMAE 0.2817 PLCC 0.567 rec 0.136 | syn balMAE 0.2110 PLCC 0.638 | RSS 1937 MB | 32.4 min
+[ 2850 s2 c336] lr 2.67e-05 loss 0.5550 | sel 0.2615 | realval balMAE 0.2544 PLCC 0.327 rec 0.514 | dev balMAE 0.2687 PLCC 0.548 rec 0.236 | syn balMAE 0.2098 PLCC 0.630 | RSS 1940 MB | 33.9 min
+[ 3000 s2 c336] lr 1.70e-05 loss 0.5585 | sel 0.2684 | realval balMAE 0.2619 PLCC 0.313 rec 0.475 | dev balMAE 0.2750 PLCC 0.549 rec 0.198 | syn balMAE 0.2068 PLCC 0.633 | RSS 1940 MB | 35.5 min
+[ 3150 s2 c336] lr 1.13e-05 loss 0.5488 | sel 0.2688 | realval balMAE 0.2674 PLCC 0.306 rec 0.451 | dev balMAE 0.2703 PLCC 0.554 rec 0.213 | syn balMAE 0.2088 PLCC 0.635 | RSS 1939 MB | 37.2 min
+[done] best step 900 (sel 0.2600); 3216 steps in 38.0 min; peak VRAM reserved 1154 MB (nvidia-smi 1312.0); peak RSS 1947 MB; wrote models/severity_unet_real_r1.pt

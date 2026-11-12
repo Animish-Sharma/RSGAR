@@ -1,0 +1,37 @@
+[deep] input: loaded in 0.0 s (0.0 M parameters)
+[deep] input openrr_test: 50/100
+[deep] input openrr_test: 100/100
+[deep] input openrr_test: 100 ok, 0 failed, 17 s, peak VRAM 8.2 MB
+[deep] zhu2024: loaded in 1.1 s (28.0 M parameters)
+[deep] zhu2024 openrr_test: 50/100
+[deep] zhu2024 openrr_test: 100/100
+[deep] zhu2024 openrr_test: 100 ok, 0 failed, 34 s, peak VRAM 415.7 MB
+# Deep reference baselines
+
+Created 2026-11-13T01:43:54; torch 2.11.0+cu128 on NVIDIA GeForce RTX 3060 Laptop GPU; longer side at most 512 px (area downscale, `rsgar.real_data`).
+
+Evaluation only: released networks with their published weights, nothing trained or tuned. Means over the images of a group; masked values over the images with a non-empty mask `|I - T| > 5/255`. `d` columns: mean paired difference to the unchanged input (same images). LMSE: lower is better.
+
+## Methods
+
+| Method | Description | Precision (images fp16 / fp32) | Pad multiple | Parameters (M) | Runtime per real image (s, mean) | Peak VRAM allocated / reserved (MB) | Maps |
+|---|---|---|---:|---:|---:|---:|---|
+| input | Input (mixture unchanged) | 0 / 100 | 32 | n/a | 0.003 | 8 / 24 | - |
+| zhu2024 | Zhu et al. (CVPR 2024, RRW) | 0 / 100 | 32 | 28.0 | 0.142 | 416 / 606 | location |
+
+## openrr_test
+
+100 image(s); mean mask fraction 0.288.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 100 | 24.43 | +0.00 | 31.58 | +0.00 | 0.8876 | 0.9721 | +0.0000 | 0.9802 | 0.9873 | 0.0009 | 42.68 | 0 |
+| zhu2024 | 100 | 25.81 | +1.38 | 29.88 | -1.71 | 0.8991 | 0.9675 | -0.0047 | 0.9783 | 0.9847 | 0.0012 | 32.83 | 0 |
+
+Medians: input: PSNR_masked 24.68, PSNR 31.50, SSIM 0.9744; zhu2024: PSNR_masked 26.21, PSNR 29.88, SSIM 0.9706.
+
+## Failures
+
+0 failed image(s).
+
+[deep] wrote data/deep_outputs/openrr_test/ (real_per_image.csv, synthetic_per_image.csv, map_metrics_synthetic.csv, map_metrics_sir2.csv, summary.json, summary.md)

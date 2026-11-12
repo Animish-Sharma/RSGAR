@@ -9,3 +9,18 @@ __pycache__/
 # (the calibration used by the package is committed under src/rsgar/severity/)
 data/
 
+.venv-gpu/
+third_party/
+models/*.pt
+
+# derived images, maps and caches: rebuilt by the scripts. Several are derived from photographs whose licences do
+# not allow redistribution (SIR2, OpenRR-5k, Nature, Zhang et al.), so they never go to git.
+results/**/outputs/
+results/**/maps/
+results/**/maps_*/
+results/**/images/
+results/**/parts/
+results/second_look/deep/
+models/severity_calib_cache/
+models/real_target_cache/
+results/real_severity/target_examples.png

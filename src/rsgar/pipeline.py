@@ -35,6 +35,18 @@ The Low-regime branch and the memberships are those of the native pipeline, so
 pixels whose blending footprint lies entirely in the Low regime are unchanged,
 and an image without any Medium or High membership (:math:`\mathcal{S}\equiv0`)
 is returned as the Low branch, exactly as in native mode.
+
+**Gradient-threshold high-severity operator** (``restoration.high_operator:
+yang``).  A drop-in replacement of :math:`T_{high}` in the first formula, and of
+nothing else: the High-regime branch is the veil-subtracted observation passed
+through the closed-form reflection suppression of Yang et al. (CVPR 2019) with
+the severity-driven per-pixel gradient threshold
+:math:`h(\mathbf{x}) = h_{max}\mathcal{S}(\mathbf{x})^{\gamma}`
+(:func:`rsgar.restoration.regime_operators.yang_high_operator`, settings
+``restoration.yang``: ``h_max``, ``gamma``, ``eps``, ``omega``).  The veil
+estimate, the Low and Medium branches, ``track_mix``, the memberships and the
+pyramid blend are those of the native pipeline, so with
+:math:`\mathcal{S}\equiv0` the output is the Low branch as in native mode.
 """
 
 from __future__ import annotations
@@ -50,7 +62,8 @@ from .features.spatial_ghosting import estimate_ghost_shift
 from .preprocessing import PreprocessedImage, linear_to_srgb, preprocess, to_float
 from .restoration.pyramid_blender import pyramid_blend
 from .restoration.regime_operators import (estimate_veil, high_operator, hybrid_settings, li_brown_branch,
-                                           low_operator, medium_operator, structure_maps)
+                                           low_operator, medium_operator, structure_maps, yang_high_operator,
+                                           yang_settings)
 from .restoration.variational_admm import VariationalConfig, variational_restore
 from .severity.fusion import SeverityCalibration, SeverityEstimator, SeverityResult
 from .severity.regime_partition import RegimeMaps
@@ -75,6 +88,7 @@ class RSGAR:
     def __init__(self, cfg: Optional[Mapping] = None, calibration: Optional[SeverityCalibration] = None):
         self.cfg = load_config(None, cfg)
         hybrid_settings(self.cfg["restoration"])     # reject an unknown high_operator / mix at construction
+        yang_settings(self.cfg["restoration"])       # ... and malformed restoration.yang settings
         self.estimator = SeverityEstimator(self.cfg["severity"], calibration)
 
     def estimate_severity(self, img: np.ndarray, pp: Optional[PreprocessedImage] = None, **kw) -> SeverityResult:
@@ -98,7 +112,7 @@ class RSGAR:
 
         ``li_brown_precomputed`` – output of :meth:`li_brown_output` (``li_brown_restore``) for this
         image.  Only read when ``restoration.high_operator`` is ``li_brown``; when it is ``None`` the
-        layer separation is computed here, at most once per call.  Ignored for ``native``.
+        layer separation is computed here, at most once per call.  Ignored for ``native`` and ``yang``.
         """
         t0 = time.perf_counter()
         rc = dict(self.cfg["restoration"])
@@ -107,6 +121,7 @@ class RSGAR:
             import copy
             rc = deep_update(copy.deepcopy(rc), rcfg_override)
         hop, lb_mix = hybrid_settings(rc)
+        yang_cfg = yang_settings(rc) if hop == "yang" else None
         timings = {}
         if severity is None and severity_override is None:
             severity = self.estimator.analyze(to_float(img))
@@ -136,8 +151,17 @@ class RSGAR:
         t_med = medium_operator(pp, S, veil, sm, **rc["medium"]) if need_med else lin
         t_var = None
         lb_srgb = None
-        if hop == "native":
-            t_high = high_operator(pp, S, veil, sm, **rc["high"]) if need_high else lin
+        if hop in ("native", "yang"):
+            if not need_high:
+                t_high = lin
+            elif hop == "native":
+                t_high = high_operator(pp, S, veil, sm, **rc["high"])
+            else:
+                # Yang et al. (2019) with the per-pixel threshold h(x) = h_max * S^gamma on the veil-subtracted
+                # image: only T_high changes; track_mix below and the Medium branch are those of native.
+                t3 = time.perf_counter()
+                t_high = yang_high_operator(pp, S, veil, **yang_cfg)
+                timings["yang"] = time.perf_counter() - t3
             if (need_med or need_high) and mix > 0:
                 t_var = variational_restore(lin, S, veil, sm.edge_keep, VariationalConfig(**rc["variational"]))
                 t_med = (1 - mix) * t_med + mix * t_var

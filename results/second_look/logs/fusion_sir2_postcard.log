@@ -1,0 +1,3 @@
+[fusion] apply results/deep_fusion/zhu2024__S-classical+dong2021_reflection__openrr_dev/final_fit.json (zhu2024, S=maps) to 199 images
+[fusion] wrote results/second_look/fusion/zhu2024__apply_sir2_postcard in 28 s
+[fused] 199 images of variant iso2d -> results/second_look/replication/sir2_postcard__zhu2024_iso2d

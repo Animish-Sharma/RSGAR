@@ -83,7 +83,9 @@ def fake_tune_map(runner, lb_gain=0.5, lb_tail=False, base_loss=0.6):
 
 def _tune(runner, cfg, n=18, **kw):
     fake = fake_tune_map(runner, **kw)
-    tuned, record = runner.tune_stage(fake, "calib", list(range(n)), cfg)
+    # the tests below describe the native / Li & Brown search; the default search (which adds the yang operator)
+    # is covered by tests/test_integration_rq.py
+    tuned, record = runner.tune_stage(fake, "calib", list(range(n)), cfg, high_operators=("native", "li_brown"))
     return tuned, json.loads(json.dumps(record, default=float)), fake      # as read back from tuning.json
 
 
@@ -627,6 +629,9 @@ def _make_old(res, report):
     rq2 = json.loads((res / "rq2_summary.json").read_text())
     for key in ("pipeline", "operator_variants", "ablation_noops"):
         rq2.pop(key)
+    for key in ("families", "yang_operator_variants", "yang", "comparisons_status", "evaluation_plan",
+                "primary_metrics", "secondary_metrics", "input_row", "mask", "severity_target"):
+        rq2.pop(key, None)              # fields of the frozen evaluation plan: an older folder has none of them
     rq2["aggregate"] = {k: v for k, v in rq2["aggregate"].items() if k not in report.OPERATOR_ROWS}
     rq2["comparisons"] = [c for c in rq2["comparisons"] if c["b"] not in report.OPERATOR_ROWS]
     (res / "rq2_summary.json").write_text(json.dumps(rq2))
@@ -715,7 +720,8 @@ def test_main_tune_stage_writes_only_under_results(runner, cfg, tmp_path, monkey
     assert sorted(p.name for p in res.iterdir()) == ["run_info.json", "tuned_config.yaml", "tuning.json"]
     assert sorted(str(p.relative_to(data)) for p in data.rglob("*")) == before          # --data is only read
     assert sorted(p.name for p in tmp_path.iterdir()) == ["data", "out"]
-    assert fake.calls == [("tune (calib)", 2, 40), ("simplify (calib)", 2, 4)]            # --max-images 2
+    assert fake.calls == [("tune (calib)", 2, 50), ("simplify (calib)", 2, 4)]            # --max-images 2; 50 =
+    #                                                      native 10 + li_brown 30 + yang 10 (the default search)
     tuning = json.loads((res / "tuning.json").read_text())
     tuned = yaml.safe_load((res / "tuned_config.yaml").read_text())
     assert tuning["n_images"] == 2 and tuning["max_tail_share"] == 0.10 and "simplification" in tuning

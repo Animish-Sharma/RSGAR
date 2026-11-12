@@ -13,6 +13,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "severity": {
         "fusion": "supervised",                    # supervised | entropy | individual:<family>
         "fusion_model": "auto",                    # logistic | hgb | auto (auto = what calibration selected)
+        "target": "legacy",                        # legacy | pair (rsgar.severity_target.severity_target_mode)
         "families": ["spatial", "edge", "contrast", "frequency", "color"],
         "use_gate": True,
         "use_guided_filter": True,

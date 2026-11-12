@@ -1,0 +1,39 @@
+[final-check] 50/600 (21 s)
+[final-check] 100/600 (38 s)
+[final-check] 150/600 (54 s)
+[final-check] 200/600 (67 s)
+[final-check] 250/600 (83 s)
+[final-check] 300/600 (100 s)
+[final-check] 350/600 (113 s)
+[final-check] 400/600 (129 s)
+[final-check] 450/600 (142 s)
+[final-check] 500/600 (158 s)
+[final-check] 550/600 (172 s)
+[final-check] 600/600 (186 s)
+[final-tune] 50/600 (19 s)
+[final-tune] 100/600 (31 s)
+[final-tune] 150/600 (47 s)
+[final-tune] 200/600 (64 s)
+[final-tune] 250/600 (77 s)
+[final-tune] 300/600 (94 s)
+[final-tune] 350/600 (108 s)
+[final-tune] 400/600 (123 s)
+[final-tune] 450/600 (139 s)
+[final-tune] 500/600 (153 s)
+[final-tune] 550/600 (169 s)
+[final-tune] 600/600 (183 s)
+
+## Final recipe: register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.3, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=0
+
+Overrides of the greedy choice: {'shift_radius': 2}.
+
+| Set | Perturbation | PLCC | SROCC | RMSE | AUROC-high | recall-high | FP_clean | bias |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| check | none | 0.983 | 0.970 | 0.0317 | 0.997 | 0.917 | 0.000 | -0.0202 |
+| check | geo | 0.968 | 0.932 | 0.0436 | 0.997 | 0.918 | 0.007 | -0.0155 |
+| check | photo | 0.974 | 0.937 | 0.0398 | 0.997 | 0.922 | 0.004 | -0.0159 |
+| check | both | 0.963 | 0.916 | 0.0481 | 0.997 | 0.918 | 0.009 | -0.0129 |
+| tune | none | 0.965 | 0.955 | 0.0280 | 0.997 | 0.928 | 0.000 | -0.0162 |
+| tune | geo | 0.947 | 0.905 | 0.0414 | 0.997 | 0.921 | 0.008 | -0.0109 |
+| tune | photo | 0.955 | 0.914 | 0.0354 | 0.997 | 0.928 | 0.003 | -0.0127 |
+| tune | both | 0.950 | 0.899 | 0.0460 | 0.997 | 0.924 | 0.009 | -0.0084 |

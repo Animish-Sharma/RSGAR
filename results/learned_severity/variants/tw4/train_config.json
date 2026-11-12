@@ -1,0 +1,211 @@
+{
+ "created": "2026-11-12T08:09:34",
+ "script": "scripts/train_severity_net.py",
+ "argv": [
+  "--tail-weight",
+  "4",
+  "--max-minutes",
+  "24",
+  "--out",
+  "results/learned_severity/variants/tw4",
+  "--model",
+  "models/severity_unet_tw4.pt"
+ ],
+ "data": "data/synthetic/calib",
+ "data_note": "training and model selection use data/synthetic/calib only",
+ "target": "rsgar.severity_target.pair_severity_target(mixture, transmission), default parameters",
+ "seed": 0,
+ "limit": null,
+ "model": {
+  "arch": "SeverityUNet",
+  "in_channels": 3,
+  "input": "sRGB mixture in [0,1], channels R,G,B; mapped to [-1,1] inside the model",
+  "extra_channels": [],
+  "widths": [
+   24,
+   48,
+   96,
+   160,
+   224
+  ],
+  "context": true,
+  "context_reduction": 4,
+  "n_parameters": 2524217,
+  "output_stride": 16,
+  "file": "models/severity_unet_tw4.pt"
+ },
+ "hyperparameters": {
+  "epochs": 80,
+  "epochs_run": 23,
+  "batch_size": 8,
+  "crop": 224,
+  "optimizer": "AdamW",
+  "lr": 0.002,
+  "weight_decay": 0.0001,
+  "schedule": "linear warm-up, then cosine to 1 % over max(step share, wall-time share of --max-minutes)",
+  "max_minutes": 24.0,
+  "warmup_steps": 489,
+  "steps_per_epoch": 163,
+  "grad_clip_norm": 5.0,
+  "amp_fp16": true,
+  "tail_weight": 4.0,
+  "l1_weight": 1.0,
+  "val_fraction_of_sources": 0.15,
+  "head_bias_init": "logit of the mean training target",
+  "augmentation": "random crop + random dihedral transform (h-flip, v-flip, transpose)"
+ },
+ "loss": "BCE(z, y) + l1_weight * sum(w |sigmoid(z) - y|) / sum(w), w = 1 + tail_weight * y (soft-target binary cross-entropy plus a tail-weighted absolute error)",
+ "selection_criterion": "lowest validation balanced MAE = mean of the mean absolute errors inside the three target strata y < 0.25, 0.25 <= y < 0.60, y >= 0.60 (pixels pooled over the validation images of the calibration split)",
+ "selection_data": "validation sources of the calibration split (split.json)",
+ "split": {
+  "n_train_images": 1309,
+  "n_val_images": 191,
+  "n_train_sources": 406,
+  "n_val_sources": 72,
+  "train_target_mean": 0.20331957734728048
+ },
+ "best_epoch": 21,
+ "best_validation": {
+  "val_loss": 0.5316476722038229,
+  "val_bce": 0.3486267999204666,
+  "val_tail_l1": 0.1830208772764156,
+  "val_plcc": 0.675692465455903,
+  "val_srocc": 0.6177339697485595,
+  "val_auroc_high": 0.9089095168576102,
+  "val_n_plcc": 143,
+  "val_n_auroc": 138,
+  "val_rmse": 0.25665318814407617,
+  "val_mae_low": 0.1394168585538864,
+  "val_bias_low": 0.1307624876499176,
+  "val_mae_med": 0.2195674628019333,
+  "val_bias_med": 0.023893345147371292,
+  "val_mae_high": 0.21433871984481812,
+  "val_bias_high": -0.17950285971164703,
+  "val_balanced_mae": 0.19110768040021262,
+  "val_recall_high": 0.7195374610940978,
+  "val_fp_clean": 0.24032523330821332,
+  "val_auroc_high_pooled": 0.9234319661777869
+ },
+ "final_epoch_validation": {
+  "val_loss": 0.5233045477829679,
+  "val_bce": 0.33840308888420384,
+  "val_tail_l1": 0.18490146014702882,
+  "val_plcc": 0.6786168089618424,
+  "val_srocc": 0.620039492319866,
+  "val_auroc_high": 0.9092723902724505,
+  "val_n_plcc": 143,
+  "val_n_auroc": 138,
+  "val_rmse": 0.2477548622098065,
+  "val_mae_low": 0.1155240386724472,
+  "val_bias_low": 0.10388452559709549,
+  "val_mae_med": 0.22016477584838867,
+  "val_bias_med": -0.03109157085418701,
+  "val_mae_high": 0.24497497081756592,
+  "val_bias_high": -0.217011958360672,
+  "val_balanced_mae": 0.1935545951128006,
+  "val_recall_high": 0.6674056805747182,
+  "val_fp_clean": 0.18615045002772682,
+  "val_auroc_high_pooled": 0.9214774194464584
+ },
+ "validation_reliability": {
+  "bins": [
+   {
+    "bin": "[0.0, 0.1)",
+    "n_pixels": 6137497,
+    "mean_prediction": 0.029754072131472537,
+    "mean_target": 0.023488354068558627
+   },
+   {
+    "bin": "[0.1, 0.2)",
+    "n_pixels": 1264106,
+    "mean_prediction": 0.14455978535832012,
+    "mean_target": 0.10671632682221324
+   },
+   {
+    "bin": "[0.2, 0.3)",
+    "n_pixels": 829456,
+    "mean_prediction": 0.2479967518076029,
+    "mean_target": 0.17558461658808414
+   },
+   {
+    "bin": "[0.3, 0.4)",
+    "n_pixels": 701509,
+    "mean_prediction": 0.34922684274905386,
+    "mean_target": 0.2373723873228336
+   },
+   {
+    "bin": "[0.4, 0.5)",
+    "n_pixels": 623939,
+    "mean_prediction": 0.44871247719904206,
+    "mean_target": 0.3103941354353292
+   },
+   {
+    "bin": "[0.5, 0.6)",
+    "n_pixels": 545381,
+    "mean_prediction": 0.5490348114982927,
+    "mean_target": 0.3668753670350686
+   },
+   {
+    "bin": "[0.6, 0.7)",
+    "n_pixels": 489022,
+    "mean_prediction": 0.649611315268345,
+    "mean_target": 0.4280726790137219
+   },
+   {
+    "bin": "[0.7, 0.8)",
+    "n_pixels": 508579,
+    "mean_prediction": 0.7508809140828528,
+    "mean_target": 0.48185974850484947
+   },
+   {
+    "bin": "[0.8, 0.9)",
+    "n_pixels": 605064,
+    "mean_prediction": 0.8515674560039035,
+    "mean_target": 0.5853675653760994
+   },
+   {
+    "bin": "[0.9, 1.0]",
+    "n_pixels": 812823,
+    "mean_prediction": 0.9502317569717936,
+    "mean_target": 0.8686936693533538
+   }
+  ],
+  "expected_calibration_error": 0.07053969216847625,
+  "mean_prediction": 0.270234311402662,
+  "mean_target": 0.1996946192341857,
+  "definition": "pixels of the validation images binned by the predicted severity; ECE = sum over bins of (pixel share) * |mean prediction - mean target|"
+ },
+ "stopped_early": "time budget of 24.0 min used up after epoch 23 of 80; the learning-rate decay follows the wall time and had finished",
+ "wall_time_s": {
+  "total": 1533.9687701539951,
+  "training_loop": 1519.7349040199915,
+  "mean_epoch": 66.05536316695519
+ },
+ "device": "cuda",
+ "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+ "vram": {
+  "cap_gb": 1.1,
+  "peak_allocated_mb": 809.283203125,
+  "peak_reserved_mb": 1122.0,
+  "process_mb_nvidia_smi_end_of_training": 1280.0,
+  "gpu_total_gb": 5.6453857421875
+ },
+ "inference_benchmark": {
+  "gpu_fp16_256x256_ms": 29.92621049997979,
+  "cpu_4threads_256x256_ms": 179.4779866662187,
+  "max_abs_diff_cpu_vs_gpu_fp32": 0.00011086463928222656
+ },
+ "versions": {
+  "torch": "2.11.0+cu128",
+  "cuda_build": "12.8",
+  "numpy": "2.5.4",
+  "python": "3.12.13"
+ },
+ "files": {
+  "model": "models/severity_unet_tw4.pt",
+  "split": "results/learned_severity/variants/tw4/split.json",
+  "log": "results/learned_severity/variants/tw4/train_log.csv",
+  "curves": "results/learned_severity/variants/tw4/training_curves.png",
+  "cache": "models/severity_calib_cache"
+ }
+}

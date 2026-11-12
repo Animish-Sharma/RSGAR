@@ -1,0 +1,15 @@
+{
+ "n": 750,
+ "coverage": 0.7,
+ "harmful_restored": 36,
+ "harm_rate_gated": 0.048,
+ "harm_rate_gated_cp95": 0.06289684853525289,
+ "harm_rate_ungated": 0.17333333333333334,
+ "harm_rate_ungated_cp95": 0.1976807957234095,
+ "coverage_positives": 0.7683333333333333,
+ "coverage_negatives": 0.4266666666666667,
+ "gate": "models/safety_gate_zhu2024_raw_v1.joblib",
+ "gate_sha256": "f2a9248105bf1c71a7a3a76a991da80413d525bed5cfe8f6f75e5f005c6d2125",
+ "split": "confirm__zhu2024_raw",
+ "method": "Fused"
+}

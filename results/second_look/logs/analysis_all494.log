@@ -1,0 +1,34 @@
+# Replication analysis: SECOND LOOK (not confirmatory): all494
+
+Run 2026-11-13T03:15:27; analysis script SHA-256 `f4677e4f78db0e11…`; family level α = 0.01 (0.05 / 5), fixed sequence inside each family.
+
+| ID | Hypothesis (alternative) | Units | Estimate | Bound / 95% CI | p | Decision |
+|---|---|---:|---:|---|---:|---|
+| P1 | RSGAR > uniform S≡0.5, masked PSNR | | | | | missing input |
+| P2 | RSGAR > uniform S≡0.5, full-image PSNR | | | | | not tested |
+| P3 | RSGAR > input, masked PSNR | | | | | not tested |
+| P4 | RSGAR > uniform S≡0.25 (constant chosen by the tuning rule), masked PSNR | | | | | not tested |
+| P5 | RSGAR > uniform S≡0.75, full-image PSNR | | | | | not tested |
+| S1 | harm rate of gated RSGAR < 0.075 | | | | | missing input |
+| S2 | gated RSGAR > input, full-image PSNR | | | | | not tested |
+| S3 | harm rate gated RSGAR < ungated RSGAR | | | | | not tested |
+| S4 | harm rate gated RSGAR < uniform S≡0.5 | | | | | not tested |
+| F1 | guided fusion > constant-weight fusion, full-image PSNR (composites + hard negatives) | | | | | missing input |
+| F2 | harm rate guided fusion < raw network | | | | | not tested |
+| F3 | guided fusion > raw network, PSNR outside the reflection mask (all images) | | | | | not tested |
+| F4 | guided fusion > raw network, full-image PSNR (all images) | | | | | not tested |
+| G1 | harm rate of the gated deep pipeline < 0.075 | | | | | missing input |
+| G2 | gated deep pipeline > input, full-image PSNR | | | | | not tested |
+| G3 | gated deep pipeline > gated RSGAR, full-image PSNR | | | | | not tested |
+| R1 | RSGAR > uniform S≡0.5, full-image PSNR (openrr_test) | 125 | 0.418 | [0.085, 0.751] | 7.11e-03 | **rejected H0** |
+| R2 | harm rate of gated RSGAR < 0.15 (openrr_test) | 125 | 0.0352 (26/484) | upper 0.0702 | – | **rejected H0** |
+| R3 | harm rate of the gated deep pipeline < 0.15 (openrr_test) | 125 | 0.0272 (7/484) | upper 0.0604 | – | **rejected H0** |
+| R4 | harm rate guided fusion < raw network (openrr_test) | 125 | 0.093 | [0.043, 0.143] | 1.83e-04 | **rejected H0** |
+| R5 | gated deep pipeline > input, full-image PSNR (openrr_test) | 125 | 0.741 | [0.410, 1.071] | 1.01e-05 | **rejected H0** |
+
+## Descriptive
+
+```
+{}
+```
+

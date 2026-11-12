@@ -1,0 +1,24 @@
+{
+ "mode": "learned-maps",
+ "argv": [
+  "learned-maps",
+  "--subsets",
+  "openrr_gatecal",
+  "--out",
+  "results/replication/openrr_gatecal",
+  "--workers",
+  "2"
+ ],
+ "real_root": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/data/real_train",
+ "subsets": [
+  "openrr_gatecal"
+ ],
+ "n_pairs": 100,
+ "max_side": 512,
+ "script_sha256": "c607aabddb9ef165f064505b337ed5f4400a157056ccd1cc9f3bc33592dae96f",
+ "started": "2026-11-13T00:27:06",
+ "model": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/models/severity_unet_real_r3.pt",
+ "model_sha256": "5521503e3b4d2b9f09ad8e3213a00e2ce6a28a23611fba50d51abc1ceed9f37e",
+ "label": "real_r3",
+ "elapsed_s": 68.2
+}

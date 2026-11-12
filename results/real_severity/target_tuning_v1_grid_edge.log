@@ -1,0 +1,99 @@
+[1_registration] 50/150 (14 s)
+[1_registration] 100/150 (26 s)
+[1_registration] 150/150 (38 s)
+[1_registration] chosen: register=True, registration_method=ecc, motion=affine, photometric=none, terms=pair  RMSE 0.0713 PLCC 0.936
+    register=False, photometric=none, terms=pair                                                                   RMSE 0.2399 PLCC 0.751 AUROC 0.969 FP 0.470 bias +0.1668 reg 0.00 0.21s
+    register=True, registration_method=ecc, motion=affine, photometric=none, terms=pair                            RMSE 0.0713 PLCC 0.936 AUROC 0.998 FP 0.105 bias +0.0305 reg 0.98 0.28s
+    register=True, registration_method=ecc, motion=euclidean, photometric=none, terms=pair                         RMSE 0.0733 PLCC 0.933 AUROC 0.998 FP 0.107 bias +0.0316 reg 0.98 0.26s
+    register=True, registration_method=auto, motion=euclidean, photometric=none, terms=pair                        RMSE 0.0724 PLCC 0.935 AUROC 0.998 FP 0.106 bias +0.0308 reg 0.98 0.45s
+[2_photometric] 50/150 (39 s)
+[2_photometric] 100/150 (71 s)
+[2_photometric] 150/150 (99 s)
+[2_photometric] chosen: register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=pair  RMSE 0.0532 PLCC 0.945
+    register=True, registration_method=ecc, motion=affine, photometric=none, terms=pair                            RMSE 0.0713 PLCC 0.936 AUROC 0.998 FP 0.105 bias +0.0305 reg 0.98 0.30s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=pair RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.30s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.7, terms=pair RMSE 0.0659 PLCC 0.930 AUROC 0.993 FP 0.006 bias -0.0331 reg 0.98 0.27s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.9, terms=pair RMSE 0.0846 PLCC 0.911 AUROC 0.990 FP 0.006 bias -0.0458 reg 0.98 0.27s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=encoded, trim_hi=0.5, terms=pair RMSE 0.0599 PLCC 0.938 AUROC 0.993 FP 0.018 bias -0.0207 reg 0.98 0.25s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=encoded, trim_hi=0.7, terms=pair RMSE 0.0749 PLCC 0.918 AUROC 0.988 FP 0.017 bias -0.0361 reg 0.98 0.26s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=encoded, trim_hi=0.9, terms=pair RMSE 0.0971 PLCC 0.889 AUROC 0.980 FP 0.023 bias -0.0504 reg 0.98 0.27s
+    register=True, registration_method=ecc, motion=affine, photometric=gain_offset, photometric_space=linear, trim_hi=0.5, terms=pair RMSE 0.0926 PLCC 0.908 AUROC 0.986 FP 0.013 bias -0.0463 reg 0.98 0.29s
+    register=True, registration_method=ecc, motion=affine, photometric=gain_offset, photometric_space=linear, trim_hi=0.7, terms=pair RMSE 0.1161 PLCC 0.868 AUROC 0.971 FP 0.022 bias -0.0664 reg 0.98 0.28s
+    register=True, registration_method=ecc, motion=affine, photometric=gain_offset, photometric_space=linear, trim_hi=0.9, terms=pair RMSE 0.1508 PLCC 0.801 AUROC 0.940 FP 0.046 bias -0.0840 reg 0.98 0.28s
+    register=True, registration_method=ecc, motion=affine, photometric=gain_offset, photometric_space=encoded, trim_hi=0.5, terms=pair RMSE 0.0728 PLCC 0.924 AUROC 0.987 FP 0.078 bias -0.0095 reg 0.98 0.26s
+    register=True, registration_method=ecc, motion=affine, photometric=gain_offset, photometric_space=encoded, trim_hi=0.7, terms=pair RMSE 0.0899 PLCC 0.909 AUROC 0.984 FP 0.079 bias -0.0186 reg 0.98 0.26s
+    register=True, registration_method=ecc, motion=affine, photometric=gain_offset, photometric_space=encoded, trim_hi=0.9, terms=pair RMSE 0.1137 PLCC 0.862 AUROC 0.968 FP 0.135 bias -0.0067 reg 0.98 0.28s
+[3_tolerant_residual] 50/150 (76 s)
+[3_tolerant_residual] 100/150 (142 s)
+[3_tolerant_residual] 150/150 (212 s)
+[3_tolerant_residual] chosen: register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=0  RMSE 0.0493 PLCC 0.950
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=pair RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.35s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=signed, maxrf_tolerance=0 RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.16s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=positive, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0864 PLCC 0.920 AUROC 0.987 FP 0.037 bias +0.0295 reg 0.98 0.07s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=positive, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0523 PLCC 0.944 AUROC 0.995 FP 0.007 bias -0.0187 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=positive, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0864 PLCC 0.920 AUROC 0.987 FP 0.037 bias +0.0295 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=positive, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0523 PLCC 0.944 AUROC 0.995 FP 0.007 bias -0.0187 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=min, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=min, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=min, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=0, veil_mode=min, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0532 PLCC 0.945 AUROC 0.995 FP 0.007 bias -0.0205 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=signed, maxrf_tolerance=0 RMSE 0.0493 PLCC 0.950 AUROC 0.995 FP 0.003 bias -0.0230 reg 0.98 0.43s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=positive, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0743 PLCC 0.924 AUROC 0.986 FP 0.011 bias -0.0033 reg 0.98 0.15s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=positive, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0772 PLCC 0.924 AUROC 0.992 FP 0.001 bias -0.0466 reg 0.98 0.09s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=positive, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0732 PLCC 0.927 AUROC 0.987 FP 0.015 bias +0.0045 reg 0.98 0.16s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=positive, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0683 PLCC 0.933 AUROC 0.993 FP 0.001 bias -0.0404 reg 0.98 0.09s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=min, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0565 PLCC 0.946 AUROC 0.994 FP 0.001 bias -0.0306 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=min, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0776 PLCC 0.924 AUROC 0.992 FP 0.001 bias -0.0470 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=min, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0521 PLCC 0.949 AUROC 0.995 FP 0.002 bias -0.0270 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=1, veil_mode=min, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0689 PLCC 0.933 AUROC 0.993 FP 0.001 bias -0.0410 reg 0.98 0.05s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=0 RMSE 0.0493 PLCC 0.950 AUROC 0.995 FP 0.003 bias -0.0231 reg 0.98 1.02s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=positive, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0839 PLCC 0.908 AUROC 0.984 FP 0.007 bias -0.0191 reg 0.98 0.32s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=positive, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0992 PLCC 0.896 AUROC 0.989 FP 0.001 bias -0.0605 reg 0.98 0.14s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=positive, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0775 PLCC 0.920 AUROC 0.985 FP 0.011 bias -0.0078 reg 0.98 0.32s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=positive, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0860 PLCC 0.915 AUROC 0.990 FP 0.001 bias -0.0516 reg 0.98 0.16s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=min, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0711 PLCC 0.927 AUROC 0.991 FP 0.001 bias -0.0396 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=min, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0993 PLCC 0.896 AUROC 0.989 FP 0.001 bias -0.0606 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=min, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0616 PLCC 0.941 AUROC 0.993 FP 0.001 bias -0.0328 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=min, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0863 PLCC 0.915 AUROC 0.990 FP 0.001 bias -0.0519 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=signed, maxrf_tolerance=0 RMSE 0.0493 PLCC 0.950 AUROC 0.995 FP 0.002 bias -0.0231 reg 0.98 1.91s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=positive, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0940 PLCC 0.892 AUROC 0.982 FP 0.006 bias -0.0306 reg 0.98 0.54s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=positive, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.1138 PLCC 0.874 AUROC 0.987 FP 0.001 bias -0.0701 reg 0.98 0.23s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=positive, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0841 PLCC 0.909 AUROC 0.983 FP 0.009 bias -0.0175 reg 0.98 0.57s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=positive, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0992 PLCC 0.898 AUROC 0.988 FP 0.001 bias -0.0600 reg 0.98 0.28s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=min, residual_sigma=1.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0838 PLCC 0.911 AUROC 0.989 FP 0.001 bias -0.0473 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=min, residual_sigma=1.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.1139 PLCC 0.874 AUROC 0.987 FP 0.001 bias -0.0701 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=min, residual_sigma=2.0, residual_channel=max, maxrf_tolerance=0 RMSE 0.0713 PLCC 0.930 AUROC 0.991 FP 0.001 bias -0.0384 reg 0.98 0.06s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=3, veil_mode=min, residual_sigma=2.0, residual_channel=luma, maxrf_tolerance=0 RMSE 0.0994 PLCC 0.898 AUROC 0.988 FP 0.001 bias -0.0602 reg 0.98 0.06s
+[4_gradient_test] 50/150 (24 s)
+[4_gradient_test] 100/150 (42 s)
+[4_gradient_test] 150/150 (60 s)
+[4_gradient_test] chosen: register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=0  RMSE 0.0493 PLCC 0.950
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=0 RMSE 0.0493 PLCC 0.950 AUROC 0.995 FP 0.003 bias -0.0231 reg 0.98 1.69s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=1 RMSE 0.0493 PLCC 0.950 AUROC 0.995 FP 0.002 bias -0.0232 reg 0.98 0.10s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=2 RMSE 0.0493 PLCC 0.950 AUROC 0.995 FP 0.002 bias -0.0232 reg 0.98 0.10s
+    register=True, registration_method=ecc, motion=affine, photometric=gain, photometric_space=linear, trim_hi=0.5, terms=tolerant, shift_radius=2, veil_mode=signed, maxrf_tolerance=3 RMSE 0.0494 PLCC 0.950 AUROC 0.995 FP 0.002 bias -0.0233 reg 0.98 0.10s
+[check] 50/600 (24 s)
+[check] 100/600 (46 s)
+[check] 150/600 (68 s)
+[check] 200/600 (90 s)
+[check] 250/600 (112 s)
+[check] 300/600 (133 s)
+[check] 350/600 (155 s)
+[check] 400/600 (177 s)
+[check] 450/600 (195 s)
+[check] 500/600 (216 s)
+[check] 550/600 (236 s)
+[check] 600/600 (255 s)
+[tune-chain] 50/600 (15 s)
+[tune-chain] 100/600 (28 s)
+[tune-chain] 150/600 (42 s)
+[tune-chain] 200/600 (56 s)
+[tune-chain] 250/600 (68 s)
+[tune-chain] 300/600 (79 s)
+[tune-chain] 350/600 (91 s)
+[tune-chain] 400/600 (103 s)
+[tune-chain] 450/600 (114 s)
+[tune-chain] 500/600 (125 s)
+[tune-chain] 550/600 (137 s)
+[tune-chain] 600/600 (147 s)
+[done] 13.5 min; wrote /home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/real_severity/target_tuning.json

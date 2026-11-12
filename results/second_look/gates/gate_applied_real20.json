@@ -1,0 +1,15 @@
+{
+ "n": 20,
+ "coverage": 0.85,
+ "harmful_restored": 0,
+ "harm_rate_gated": 0.0,
+ "harm_rate_gated_cp95": 0.13910834066826516,
+ "harm_rate_ungated": 0.0,
+ "harm_rate_ungated_cp95": 0.13910834066826516,
+ "coverage_positives": 0.85,
+ "coverage_negatives": NaN,
+ "gate": "models/safety_gate_rsgar_real_v1.joblib",
+ "gate_sha256": "a7f61b74499db12b3e2165ce0ac3b0e1a2821b3fbf79785e7383ed957b1c1acb",
+ "split": "real20",
+ "method": "RSGAR"
+}

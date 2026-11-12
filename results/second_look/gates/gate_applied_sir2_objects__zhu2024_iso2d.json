@@ -1,0 +1,15 @@
+{
+ "n": 200,
+ "coverage": 1.0,
+ "harmful_restored": 0,
+ "harm_rate_gated": 0.0,
+ "harm_rate_gated_cp95": 0.014867039231272054,
+ "harm_rate_ungated": 0.0,
+ "harm_rate_ungated_cp95": 0.014867039231272054,
+ "coverage_positives": 1.0,
+ "coverage_negatives": NaN,
+ "gate": "models/safety_gate_deep_real_v1.joblib",
+ "gate_sha256": "18bb0433302c31e439f909bf041ce7627dc768cb72fe634854ced35f55d9e844",
+ "split": "sir2_objects__zhu2024_iso2d",
+ "method": "Fused"
+}

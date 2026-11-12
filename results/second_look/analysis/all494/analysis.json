@@ -1,0 +1,302 @@
+{
+ "record": {
+  "created": "2026-11-13T03:16:24",
+  "script_sha256": "f4677e4f78db0e11298a6801435362185c2d5a132356fe4483385dca68008d64",
+  "spec": {
+   "split": "SECOND LOOK (not confirmatory): all494",
+   "real": {
+    "rep": "results/second_look/pooled/rep",
+    "gate": "results/second_look/pooled/gate.csv",
+    "fusion": "results/second_look/pooled/fusion.csv",
+    "fusion_variant": "iso2d",
+    "fused_gate": "results/second_look/pooled/fused_gate.csv"
+   }
+  },
+  "spec_sha256": "ecb51811c9a0ba5e05c839d6e9e2d724b9b7e09f683489bec4bbfc72bb55aead",
+  "alpha_family": 0.01
+ },
+ "results": [
+  {
+   "id": "P1",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.5, masked PSNR",
+   "kind": "sup",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "P2",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.5, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "P3",
+   "family": "P",
+   "hypothesis": "RSGAR > input, masked PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "P4",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.25 (constant chosen by the tuning rule), masked PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "P5",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.75, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "S1",
+   "family": "S",
+   "hypothesis": "harm rate of gated RSGAR < 0.075",
+   "kind": "cert",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "S2",
+   "family": "S",
+   "hypothesis": "gated RSGAR > input, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "S3",
+   "family": "S",
+   "hypothesis": "harm rate gated RSGAR < ungated RSGAR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "S4",
+   "family": "S",
+   "hypothesis": "harm rate gated RSGAR < uniform S\u22610.5",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "F1",
+   "family": "F",
+   "hypothesis": "guided fusion > constant-weight fusion, full-image PSNR (composites + hard negatives)",
+   "kind": "sup",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "F2",
+   "family": "F",
+   "hypothesis": "harm rate guided fusion < raw network",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "F3",
+   "family": "F",
+   "hypothesis": "guided fusion > raw network, PSNR outside the reflection mask (all images)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "F4",
+   "family": "F",
+   "hypothesis": "guided fusion > raw network, full-image PSNR (all images)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "G1",
+   "family": "G",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.075",
+   "kind": "cert",
+   "status": "missing input",
+   "reject": false,
+   "tested": true
+  },
+  {
+   "id": "G2",
+   "family": "G",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "G3",
+   "family": "G",
+   "hypothesis": "gated deep pipeline > gated RSGAR, full-image PSNR",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R1",
+   "family": "R",
+   "hypothesis": "RSGAR > uniform S\u22610.5, full-image PSNR (openrr_test)",
+   "kind": "sup",
+   "n_images": 494,
+   "n_units": 135,
+   "estimate": 0.4909381628117235,
+   "se": 0.16572576414969675,
+   "t": 2.9623526874690946,
+   "df": 134,
+   "p": 0.0018065946617493384,
+   "lower_bound": 0.10073715962589125,
+   "ci95": [
+    0.1631614776977815,
+    0.8187148479256654
+   ],
+   "reject": true,
+   "win_rate_units": 0.48148148148148145,
+   "sens_sign_flip_p_greater": 0.0014499855001449985,
+   "sens_wilcoxon_p_greater": 0.17700906251677723,
+   "sens_cluster_bootstrap_ci95": [
+    -0.3580281252751085,
+    0.2648197048033756
+   ],
+   "sens_image_level_p": 0.7791351500781557,
+   "image_mean": -0.05374687164210494,
+   "tested": true
+  },
+  {
+   "id": "R2",
+   "family": "R",
+   "hypothesis": "harm rate of gated RSGAR < 0.15 (openrr_test)",
+   "kind": "cert",
+   "n_images": 494,
+   "n_units": 135,
+   "n_restored_harmful": 26,
+   "rate_units": 0.0325925925925926,
+   "rate_images": 0.05263157894736842,
+   "upper_bound": 0.06504471405634808,
+   "bound_rule": "one-sided t bound on per-source fractions",
+   "margin": 0.15,
+   "reject": true,
+   "sens_cp_upper_image_level": 0.08084281363953222,
+   "sens_cp95_image_level": 0.07228050337050462,
+   "coverage": 0.7105263157894737,
+   "sens_harm_definitions": {
+    "delta0_eps42": 0.1394282591047843,
+    "delta0.5_eps42": 0.07464858525322843,
+    "delta1_eps35": 0.040409049719357444
+   },
+   "tested": true
+  },
+  {
+   "id": "R3",
+   "family": "R",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.15 (openrr_test)",
+   "kind": "cert",
+   "n_images": 494,
+   "n_units": 135,
+   "n_restored_harmful": 7,
+   "rate_units": 0.025185185185185185,
+   "rate_images": 0.01417004048582996,
+   "upper_bound": 0.05587944471789996,
+   "bound_rule": "one-sided t bound on per-source fractions",
+   "margin": 0.15,
+   "reject": true,
+   "sens_cp_upper_image_level": 0.03209437364738042,
+   "sens_cp95_image_level": 0.026450153887191893,
+   "coverage": 0.8380566801619433,
+   "sens_harm_definitions": {
+    "delta0_eps42": 0.07348425151631877,
+    "delta0.5_eps42": 0.05587944471789996,
+    "delta1_eps35": 0.05587944471789996
+   },
+   "tested": true
+  },
+  {
+   "id": "R4",
+   "family": "R",
+   "hypothesis": "harm rate guided fusion < raw network (openrr_test)",
+   "kind": "sup",
+   "n_images": 494,
+   "n_units": 135,
+   "estimate": 0.10814814814814816,
+   "se": 0.026224608174580683,
+   "t": 4.123918551163535,
+   "df": 134,
+   "p": 3.248663210837317e-05,
+   "lower_bound": 0.046402357019174306,
+   "ci95": [
+    0.05628044260472032,
+    0.160015853691576
+   ],
+   "reject": true,
+   "win_rate_units": 0.1259259259259259,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 6.63429716476868e-05,
+   "sens_cluster_bootstrap_ci95": [
+    0.02517929052984028,
+    0.10745790888511599
+   ],
+   "sens_image_level_p": 2.400540476470894e-08,
+   "image_mean": 0.058704453441295545,
+   "harm_rate_raw": 0.0728744939271255,
+   "harm_rate_guided": 0.01417004048582996,
+   "tested": true
+  },
+  {
+   "id": "R5",
+   "family": "R",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR (openrr_test)",
+   "kind": "sup",
+   "n_images": 494,
+   "n_units": 135,
+   "estimate": 0.6930742124567504,
+   "se": 0.15539921387381447,
+   "t": 4.459959578814425,
+   "df": 134,
+   "p": 8.593076188297857e-06,
+   "lower_bound": 0.32718705267222836,
+   "ci95": [
+    0.3857216444706301,
+    1.0004267804428706
+   ],
+   "reject": true,
+   "win_rate_units": 0.762962962962963,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 3.846853620637392e-14,
+   "sens_cluster_bootstrap_ci95": [
+    0.5994253279694175,
+    1.2394974063353807
+   ],
+   "sens_image_level_p": 7.973715515543144e-30,
+   "image_mean": 0.9077712086718545,
+   "tested": true
+  }
+ ],
+ "descriptive": {}
+}

@@ -32,6 +32,23 @@ The oracle severity map is
 fixed physical constant :math:`\kappa`, which is required whenever severity
 must be comparable *across* images (regime IoU, supervised calibration, clean
 image false-positive analysis).
+
+Opt-in extensions (plan step 5; the original model above is reproduced bit for bit
+whenever they are left at their defaults — no extra random number is drawn):
+
+* **independent white points** – each layer is multiplied in linear light by its own
+  illuminant gain (``white_t``, ``white_r``) before mixing (Zhang et al. 2018 and Kee
+  et al. 2024 mix in linear light under different illuminants);
+* **sharp (in-focus) reflections** – a share of the reflections (default 28 %, the
+  focused : defocused : ghosted = 2.34 : 5.13 : 1 statistic of Wen et al. 2019) is
+  drawn with sub-pixel defocus and an unresolved ghost;
+* **independent transmission defocus** – ``sigma_t`` blurs the transmission layer
+  itself, so that "blurry" is not a synonym of "reflection";
+* **reflection-free hard negatives** – ``negative_kind`` ∈ :data:`NEGATIVE_KINDS`
+  (plain, bokeh, haze, glare, blur-matched, haze-matched), see
+  :func:`synthesize_negative` for the definition of their target and severity;
+* **synthesis families** – :data:`SYNTHESIS_FAMILIES` lists the ``factor=level``
+  families that :func:`sample_params_extended` can pin or hold out.
 """
 
 from __future__ import annotations
@@ -39,9 +56,9 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
 import cv2
 import numpy as np
@@ -89,6 +106,15 @@ def ghost_geometry(d_mm: float, theta_deg: float, n: float = 1.52, px_per_mm: fl
     return float(s_mm * px_per_mm), float(rho)
 
 
+EXTENSION_FIELDS = ("white_t", "white_r", "sigma_t", "negative_kind", "negative_params")
+_UNIT_WHITE = (1.0, 1.0, 1.0)
+
+
+def _as_white(w) -> Tuple[float, float, float]:
+    """White point as a tuple of three floats (it is a list after a JSON round trip)."""
+    return tuple(float(v) for v in w)  # type: ignore[return-value]
+
+
 @dataclass
 class SynthesisParams:
     """All parameters needed to synthesise one contaminated image."""
@@ -113,6 +139,18 @@ class SynthesisParams:
     gt_sigma: float = 2.0
     seed: int = 0
     scenario: Dict[str, str] = field(default_factory=dict)
+    # ---- opt-in extensions (see ``EXTENSION_FIELDS``). The defaults reproduce the original model exactly and
+    #      are left out of ``meta.json`` (``params_to_meta``), so legacy splits stay byte-identical.
+    white_t: Tuple[float, float, float] = (1.0, 1.0, 1.0)   # linear-RGB white point (illuminant gain) of T
+    white_r: Tuple[float, float, float] = (1.0, 1.0, 1.0)   # linear-RGB white point (illuminant gain) of R
+    sigma_t: float = 0.0                # Gaussian defocus of the transmission layer itself (px); 0 = in focus
+    negative_kind: str = ""             # "" = ordinary sample, else one of NEGATIVE_KINDS (reflection-free)
+    negative_params: Dict[str, Any] = field(default_factory=dict)   # degradation parameters of a negative
+
+    def is_extended(self) -> bool:
+        """``True`` if any opt-in extension field differs from its default."""
+        return (_as_white(self.white_t) != _UNIT_WHITE or _as_white(self.white_r) != _UNIT_WHITE
+                or self.sigma_t > 0 or bool(self.negative_kind) or bool(self.negative_params))
 
     def ghosts(self) -> List[Tuple[float, float, float]]:
         """List of ``(dy, dx, rho)`` ghost replicas implied by the glass geometry."""
@@ -275,13 +313,24 @@ def synthesize(t0_srgb: np.ndarray, r0_srgb: np.ndarray, params: SynthesisParams
     Returns a dict with ``mixture`` (sRGB), ``transmission`` (sRGB ground truth,
     after exposure scaling), ``reflection_lin`` (the additive linear layer),
     ``W``, ``sigma_r``, ``severity_rel`` and ``severity_abs``.
+
+    With the opt-in fields of :class:`SynthesisParams` the layers get their own white
+    points, the transmission its own defocus (the ground truth is the transmission
+    layer as the camera records it, i.e. after exposure, white point and defocus), and
+    ``negative_kind`` delegates to :func:`synthesize_negative`.
     """
     rng = rng or np.random.default_rng(params.seed)
+    if params.negative_kind:            # opt-in: reflection-free hard negative (``r0_srgb`` is not used)
+        return synthesize_negative(t0_srgb, params, rng)
     t0 = to_float(t0_srgb)
     r0 = to_float(r0_srgb)
     shape = t0.shape[:2]
     t_lin = srgb_to_linear(t0) * params.exposure
     r_lin = srgb_to_linear(r0)
+    if params.is_extended():            # opt-in: per-layer white points / transmission defocus (never by default)
+        t_lin = _transmission_layer_extensions(t_lin, params)
+        if _as_white(params.white_r) != _UNIT_WHITE:
+            r_lin = r_lin * np.asarray(_as_white(params.white_r), np.float32)
 
     r_ghost = apply_ghosting(r_lin, params.ghosts())
     sig_field = smooth_random_field(shape, rng, scale=max(shape) / 2.5)
@@ -358,6 +407,384 @@ def sample_params(rng: np.random.Generator, glass: Optional[str] = None,
         p.sigma_r_min, p.sigma_r_max = float(rng.uniform(1.0, 2.5)), float(rng.uniform(2.5, 5.0))
     p.psf = str(rng.choice(["gaussian", "disk"]))
     p.scenario = {"glass": str(glass), "lighting": str(lighting), "reflection": str(reflection)}
+    return p
+
+
+# ==========================================================================
+# Opt-in extensions: white points, sharp reflections, hard negatives, families
+# ==========================================================================
+# Nothing in this section runs for default ``SynthesisParams`` / ``sample_params``: the original generator and
+# its random stream are untouched, so the legacy splits are reproduced byte for byte.
+NEGATIVE_KINDS = ("clean", "bokeh", "haze", "glare", "blur_matched", "haze_matched")
+HARD_NEGATIVE_KINDS = NEGATIVE_KINDS[1:]            # everything except the plain reflection-free image
+DEFAULT_NEGATIVE_WEIGHTS = {"clean": 0.20, "bokeh": 0.20, "haze": 0.15, "glare": 0.15,
+                            "blur_matched": 0.15, "haze_matched": 0.15}
+DEFAULT_NEGATIVE_SHARE = (0.25, 0.35)               # share of reflection-free images in an extended split
+DEFAULT_SHARP_SHARE = 0.28                          # focused / (focused + defocused + ghosted) = 2.34 / 8.47 (Wen 2019)
+DEFAULT_TRANSMISSION_BLUR_PROB = 0.15               # samples whose transmission layer is itself defocused
+
+# Synthesis families ``factor=level`` that ``sample_params_extended`` can pin (``pin=``) or hold out (``exclude=``).
+SYNTHESIS_FAMILIES: Dict[str, Tuple[str, ...]] = {
+    "glass": ("single", "double"),                  # pane type (number and geometry of ghost replicas)
+    "lighting": ("daylight", "lowlight"),           # exposure of the transmission scene and sensor noise
+    "reflection": ("specular", "diffuse", "mixed"),  # illumination structure: mask type and defocus range
+    "mask": ("specular", "diffuse", "sheet", "mixed"),  # attenuation mask W(x); 'diffuse' reflections use diffuse|sheet
+    "psf": ("gaussian", "disk"),                    # defocus kernel of the reflection
+    "focus": ("sharp", "defocused"),                # in-focus reflection with unresolved ghost vs. the legacy defocus
+    "negative": NEGATIVE_KINDS,                     # kind of reflection-free image
+}
+_MASKS_OF_REFLECTION = {"specular": ("specular",), "diffuse": ("diffuse", "sheet"), "mixed": ("mixed",)}
+_POSITIVE_ONLY_FACTORS = ("glass", "reflection", "mask", "psf", "focus")
+_XYZ_TO_RGB = np.array([[3.2404542, -1.5371385, -0.4985314],
+                        [-0.9692660, 1.8760108, 0.0415560],
+                        [0.0556434, -0.2040259, 1.0572252]])
+
+
+def _planck_rgb(cct: float) -> np.ndarray:
+    """Linear-sRGB tristimulus (Y = 1) of a black body, Planckian locus after Kim et al. (valid 1667–25000 K)."""
+    t = float(np.clip(cct, 1667.0, 25000.0))
+    if t <= 4000.0:
+        x = -0.2661239e9 / t ** 3 - 0.2343589e6 / t ** 2 + 0.8776956e3 / t + 0.179910
+    else:
+        x = -3.0258469e9 / t ** 3 + 2.1070379e6 / t ** 2 + 0.2226347e3 / t + 0.240390
+    if t <= 2222.0:
+        y = -1.1063814 * x ** 3 - 1.34811020 * x ** 2 + 2.18555832 * x - 0.20219683
+    elif t <= 4000.0:
+        y = -0.9549476 * x ** 3 - 1.37418593 * x ** 2 + 2.09137015 * x - 0.16748867
+    else:
+        y = 3.0817580 * x ** 3 - 5.87338670 * x ** 2 + 3.75112997 * x - 0.37001483
+    return _XYZ_TO_RGB @ np.array([x / y, 1.0, (1.0 - x - y) / y])
+
+
+def illuminant_gains(cct: float) -> Tuple[float, float, float]:
+    """Linear-RGB white point of a black-body illuminant of colour temperature ``cct`` (kelvin).
+
+    The gains are those a neutral surface shows to a camera white-balanced for 6504 K, scaled to unit Rec.709
+    luminance (so a white point changes the colour of a layer, not its brightness); 6504 K gives ``(1, 1, 1)``.
+    """
+    g = np.clip(_planck_rgb(cct) / _planck_rgb(6504.0), 1e-3, None)
+    g = g / (0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2])
+    return float(g[0]), float(g[1]), float(g[2])
+
+
+def _log_uniform(rng: np.random.Generator, lo: float, hi: float) -> float:
+    return float(np.exp(rng.uniform(np.log(lo), np.log(hi))))
+
+
+def _transmission_layer_extensions(t_lin: np.ndarray, params: SynthesisParams) -> np.ndarray:
+    """White point and own defocus of the transmission layer (identity for default parameters)."""
+    if _as_white(params.white_t) != _UNIT_WHITE:
+        t_lin = t_lin * np.asarray(_as_white(params.white_t), np.float32)
+    if params.sigma_t > 0:
+        t_lin = gaussian(t_lin, float(params.sigma_t))
+    return t_lin
+
+
+def _region_mask(shape: Tuple[int, int], rng: np.random.Generator) -> np.ndarray:
+    """Soft mask in ``[0,1]`` of the out-of-focus part of a scene (1 = fully defocused background)."""
+    h, w = shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = rng.uniform()
+    if u < 0.35:        # receding ground plane / wall: defocus grows across a soft half-plane
+        ang, off = rng.uniform(0, 2 * np.pi), rng.uniform(-0.2, 0.2)
+        d = ((xx / w - 0.5) * np.cos(ang) + (yy / h - 0.5) * np.sin(ang)) - off
+        m = 1.0 / (1.0 + np.exp(-d / rng.uniform(0.05, 0.25)))
+    elif u < 0.80:      # in-focus subject (soft ellipse) in front of a defocused background
+        cy, cx = rng.uniform(0.3, 0.8) * h, rng.uniform(0.25, 0.75) * w
+        ry, rx = rng.uniform(0.2, 0.45) * h, rng.uniform(0.15, 0.4) * w
+        d = np.sqrt(((yy - cy) / ry) ** 2 + ((xx - cx) / rx) ** 2)
+        m = 1.0 / (1.0 + np.exp(-(d - 1.0) / rng.uniform(0.05, 0.2)))
+    else:               # irregular depth layout
+        f = smooth_random_field(shape, rng, scale=max(shape) / 3.0)
+        m = 1.0 / (1.0 + np.exp(-(f - 0.5) / rng.uniform(0.05, 0.15)))
+    return np.clip(m, 0, 1).astype(np.float32)
+
+
+def synthesize_negative(t0_srgb: np.ndarray, params: SynthesisParams,
+                        rng: Optional[np.random.Generator] = None) -> Dict[str, np.ndarray]:
+    r"""Synthesise one reflection-free *hard negative* from the transmission scene alone.
+
+    ``params.negative_kind`` selects the image (all operations in linear light, :math:`T` is the scene after
+    exposure, white point and optional own defocus ``sigma_t``):
+
+    * ``clean`` – :math:`I = T`;
+    * ``bokeh`` – shallow depth of field: :math:`T` is blurred by a disk PSF whose radius follows a soft
+      focus mask (in-focus subject / receding plane), plus optional out-of-focus point lights (bokeh discs);
+    * ``haze`` – atmospheric scattering :math:`I = T\,t + A\,(1 - t)`, :math:`t = e^{-\beta d(\mathbf{x})}`
+      with a smooth depth field :math:`d` (far at the top of the frame) and airlight :math:`A`;
+    * ``glare`` – veiling glare of a light source in or just outside the frame: an additive halo (Gaussian
+      core plus a slowly decaying tail) and a uniform stray-light veil;
+    * ``blur_matched`` – the *same* defocus kernels (``sigma_r_min``/``sigma_r_max``, ``psf``) and the same
+      attenuation mask family (``mask_type``) that a reflection would get, applied to the transmission
+      itself: :math:`I = (1 - w)\,T + w\,(k_{\sigma_r(\mathbf{x})} * T)`;
+    * ``haze_matched`` – the same additive weight :math:`w = \eta\,F(\theta)\,W(\mathbf{x})` as a reflection,
+      but the added light is the low-pass transmission itself (a structure-free veil with no second scene):
+      :math:`I = T + g\,w\,(G_{\sigma} * T)`.
+
+    **Target and severity.** None of these images contains light reflected by a glass pane, so the oracle
+    severity is identically zero and ``reflection_lin`` / ``W`` are zero. The stored ``transmission`` is the
+    *noise-free rendering of the same image*, i.e. the degraded image itself, also for haze and glare: those
+    are not reflections, a reflection remover is not asked to dehaze or deglare, and the correct output for a
+    reflection-free input is the input ("do no harm"). Defining the target as the haze-free scene instead
+    would make :math:`\|I - T\|` (and with it every pair-based severity) non-zero on an image without any
+    reflection. ``mixture`` differs from ``transmission`` by sensor noise only (low-light scenario), exactly
+    as for the positives, whose noise is not part of the target either. ``degradation`` (extra output, stored
+    as ``degradation.png``) is the per-pixel strength in ``[0,1]`` of the blur / haze / glare, so that
+    false-positive severity can be reported inside and outside the degraded region.
+    """
+    kind = params.negative_kind
+    if kind not in NEGATIVE_KINDS:
+        raise ValueError(f"unknown negative kind {kind!r}; expected one of {NEGATIVE_KINDS}")
+    rng = rng or np.random.default_rng(params.seed)
+    q = params.negative_params
+    t0 = to_float(t0_srgb)
+    shape = t0.shape[:2]
+    h, w = shape
+    t_lin = _transmission_layer_extensions(srgb_to_linear(t0) * params.exposure, params)
+    sigma_map = np.zeros(shape, np.float32)
+    degradation = np.zeros(shape, np.float32)
+
+    if kind == "clean":
+        i_lin = t_lin
+    elif kind == "bokeh":
+        m = _region_mask(shape, rng)
+        sig_max = float(q.get("sigma_max", 4.0))
+        sigma_map = (sig_max * m).astype(np.float32)
+        i_lin = spatially_varying_blur(t_lin, sigma_map, "disk")
+        n_lights = int(q.get("n_lights", 0))
+        if n_lights > 0:
+            lights = np.zeros(t_lin.shape, np.float32)
+            for _ in range(n_lights):
+                y, x = int(rng.integers(h)), int(rng.integers(w))
+                col = np.asarray(illuminant_gains(_log_uniform(rng, 2500.0, 9000.0)), np.float32)
+                lights[y, x] += rng.uniform(0.3, 1.0) * float(q.get("light_gain", 1.0)) * m[y, x] * col
+            k = disk_kernel(1.6 * sig_max)
+            i_lin = i_lin + cv2.filter2D(lights, -1, k / k.max(), borderType=cv2.BORDER_REFLECT)
+        degradation = m
+    elif kind == "haze":
+        far = np.linspace(1.0, 0.0, h, dtype=np.float32)[:, None]        # far at the top, near at the bottom
+        a = float(rng.uniform(0.3, 0.8))
+        depth = a * far + (1.0 - a) * smooth_random_field(shape, rng, scale=max(shape) / 2.0)
+        d0 = float(q.get("depth_floor", 0.3))
+        t_atm = np.exp(-float(q.get("beta", 1.0)) * (d0 + (1.0 - d0) * depth)).astype(np.float32)
+        air = np.asarray(q.get("airlight", (0.8, 0.8, 0.8)), np.float32)
+        i_lin = t_lin * t_atm[..., None] + air * (1.0 - t_atm[..., None])
+        degradation = 1.0 - t_atm
+    elif kind == "glare":
+        cy, cx = q.get("source_yx", (0.2, 0.5))
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        r = np.sqrt((yy - float(cy) * h) ** 2 + (xx - float(cx) * w) ** 2) / max(h, w)
+        halo = np.exp(-0.5 * (r / float(q.get("core", 0.04))) ** 2) \
+            + float(q.get("tail", 0.2)) / (1.0 + (r / float(q.get("tail_scale", 0.2))) ** 2) ** 1.5
+        g = (float(q.get("gain", 1.0)) * halo + float(q.get("veil", 0.0))).astype(np.float32)
+        i_lin = t_lin + g[..., None] * np.asarray(q.get("colour", _UNIT_WHITE), np.float32)
+        degradation = np.clip(g, 0, 1)
+    elif kind == "blur_matched":
+        sig_field = smooth_random_field(shape, rng, scale=max(shape) / 2.5)
+        sigma_map = params.sigma_r_min + (params.sigma_r_max - params.sigma_r_min) * sig_field
+        t_blur = spatially_varying_blur(t_lin, sigma_map, params.psf)
+        wgt = np.clip(float(q.get("blend", 1.0)) * attenuation_mask(shape, rng, params.mask_type), 0, 1)
+        i_lin = (1.0 - wgt[..., None]) * t_lin + wgt[..., None] * t_blur
+        degradation = wgt
+    else:  # haze_matched
+        fresnel_gain = fresnel_reflectance(params.theta_deg, params.refractive_index) / \
+            fresnel_reflectance(0.0, params.refractive_index)
+        wgt = np.clip(params.strength * fresnel_gain * attenuation_mask(shape, rng, params.mask_type), 0, 1)
+        i_lin = t_lin + float(q.get("veil_gain", 1.0)) * wgt[..., None] * gaussian(t_lin, max(shape) / 8.0)
+        degradation = wgt
+
+    i_lin = np.clip(i_lin, 0, None).astype(np.float32)
+    target = linear_to_srgb(soft_saturation(i_lin, params.saturation_knee))
+    if params.noise_shot > 0 or params.noise_read > 0:
+        var = params.noise_shot * i_lin + params.noise_read ** 2
+        noisy = i_lin + rng.standard_normal(i_lin.shape).astype(np.float32) * np.sqrt(var)
+        mix = linear_to_srgb(soft_saturation(np.clip(noisy, 0, None), params.saturation_knee))
+    else:
+        mix = target.copy()
+    return {
+        "mixture": mix,
+        "transmission": target,
+        "reflection_lin": np.zeros(t_lin.shape, np.float32),
+        "W": np.zeros(shape, np.float32),
+        "sigma_r": np.asarray(sigma_map, np.float32),
+        "severity_rel": oracle_severity(target, target, params.gt_sigma, "relative"),
+        "severity_abs": oracle_severity(target, target, params.gt_sigma, "absolute"),
+        "degradation": np.clip(degradation, 0, 1).astype(np.float32),
+    }
+
+
+def parse_family(spec: Union[None, str, Sequence[str]]) -> Optional[Tuple[str, str]]:
+    """Validate a synthesis family given as ``"factor=level"`` or ``(factor, level)`` (``None`` passes through)."""
+    if spec is None or spec == "":
+        return None
+    if isinstance(spec, str):
+        factor, sep, level = spec.partition("=")
+        factor, level = factor.strip(), level.strip()
+    else:
+        factor, level = spec
+        sep = "="
+    if not sep or factor not in SYNTHESIS_FAMILIES or level not in SYNTHESIS_FAMILIES[factor]:
+        known = "; ".join(f"{f}={'|'.join(lv)}" for f, lv in SYNTHESIS_FAMILIES.items())
+        raise ValueError(f"unknown synthesis family {spec!r}; expected factor=level with {known}")
+    return factor, level
+
+
+def in_family(scenario: Dict[str, str], family: Union[str, Sequence[str]]) -> bool:
+    """Whether a sample's ``scenario`` labels (as written by :func:`sample_params_extended`) belong to a family."""
+    factor, level = parse_family(family)
+    return scenario.get(factor) == level
+
+
+def _levels(factor: str, weights: Dict[str, float], pin, exclude) -> Dict[str, float]:
+    """Sampling weights of one factor after pinning / holding out a family (zero weights dropped)."""
+    out = {k: float(v) for k, v in weights.items() if v > 0}
+    if pin and pin[0] == factor:
+        out = {k: v for k, v in out.items() if k == pin[1]}
+    if exclude and exclude[0] == factor:
+        out.pop(exclude[1], None)
+    if not out:
+        raise ValueError(f"no level of synthesis factor '{factor}' is left (pin={pin}, exclude={exclude})")
+    return out
+
+
+def _choose(rng: np.random.Generator, weights: Dict[str, float]) -> str:
+    names = list(weights)
+    if len(names) == 1:
+        return names[0]
+    p = np.array([weights[n] for n in names], np.float64)
+    return names[int(rng.choice(len(names), p=p / p.sum()))]
+
+
+def resolve_negative_share(share: Union[float, Sequence[float]], seed: int = 0) -> float:
+    """Share of reflection-free images of one split: a number, or a ``(low, high)`` range.
+
+    A range is resolved to one value, drawn uniformly from a dedicated generator
+    ``default_rng([seed, 0x4E4547])`` – never from the split's sample stream.
+    """
+    lo, hi = (float(share), float(share)) if np.isscalar(share) else (float(share[0]), float(share[-1]))
+    if not 0.0 <= lo <= hi <= 1.0:
+        raise ValueError(f"negative share must satisfy 0 <= low <= high <= 1, got {share!r}")
+    if lo == hi:
+        return lo
+    return float(np.random.default_rng([int(seed), 0x4E4547]).uniform(lo, hi))
+
+
+def _sample_negative_params(rng: np.random.Generator, kind: str) -> Dict[str, Any]:
+    if kind == "bokeh":
+        return {"sigma_max": float(rng.uniform(2.5, 7.0)), "n_lights": int(rng.integers(0, 13)),
+                "light_gain": float(rng.uniform(0.5, 2.0))}
+    if kind == "haze":
+        level = float(rng.uniform(0.6, 0.95))
+        tint = illuminant_gains(_log_uniform(rng, 5000.0, 10000.0))
+        return {"beta": float(rng.uniform(0.5, 2.2)), "depth_floor": float(rng.uniform(0.15, 0.6)),
+                "airlight": [level * c for c in tint]}
+    if kind == "glare":
+        return {"source_yx": [float(rng.uniform(-0.15, 1.15)), float(rng.uniform(-0.15, 1.15))],
+                "gain": float(rng.uniform(0.6, 2.5)), "core": float(rng.uniform(0.02, 0.07)),
+                "tail": float(rng.uniform(0.1, 0.4)), "tail_scale": float(rng.uniform(0.12, 0.35)),
+                "veil": float(rng.uniform(0.0, 0.04)),
+                "colour": list(illuminant_gains(_log_uniform(rng, 2800.0, 7500.0)))}
+    if kind == "blur_matched":
+        return {"blend": float(rng.uniform(0.6, 1.0))}
+    if kind == "haze_matched":
+        return {"veil_gain": float(rng.uniform(0.8, 2.0))}
+    return {}
+
+
+def sample_params_extended(rng: np.random.Generator, seed: int = 0, *,
+                           negative_share: float = 0.30,
+                           negative_weights: Optional[Dict[str, float]] = None,
+                           negative_kind: Optional[str] = None,
+                           sharp_share: float = DEFAULT_SHARP_SHARE,
+                           independent_white_points: bool = True,
+                           transmission_blur_prob: float = DEFAULT_TRANSMISSION_BLUR_PROB,
+                           pin: Union[None, str, Sequence[str]] = None,
+                           exclude: Union[None, str, Sequence[str]] = None) -> SynthesisParams:
+    """Sample parameters of the *extended* generator (opt-in; :func:`sample_params` is the legacy sampler).
+
+    On top of the legacy scenario draw (glass × lighting × reflection type, same distributions):
+
+    * with probability ``negative_share`` the sample is a reflection-free negative whose kind follows
+      ``negative_weights`` (default :data:`DEFAULT_NEGATIVE_WEIGHTS`); ``negative_kind`` forces a kind;
+    * a positive is *sharp* with probability ``sharp_share``: defocus std ≤ 0.7 px and a camera distance
+      (``px_per_mm``) at which the largest ghost offset is below one pixel, i.e. a focused, visually single
+      reflection (``blur_matched`` negatives always use the defocused kernels);
+    * ``independent_white_points`` draws the white point of the transmission (4800–8500 K, the residual of
+      the camera's white balance) and of the reflection (2700–11000 K) independently, see
+      :func:`illuminant_gains`;
+    * with probability ``transmission_blur_prob`` the transmission layer is itself defocused
+      (``sigma_t`` ∈ [0.6, 2] px).
+
+    ``exclude="factor=level"`` holds a synthesis family out (the level is removed from the choice list, so it
+    never occurs; holding out ``focus=defocused`` also drops the blur-matched negatives, which reuse those
+    kernels); ``pin="factor=level"`` generates only that family. Pinning a reflection-side factor
+    (glass, reflection, mask, psf, focus) yields positives only; pinning ``negative=<kind>`` yields only that
+    negative. The families are listed in :data:`SYNTHESIS_FAMILIES`; every sample records its membership of
+    all factors in ``params.scenario`` (``"n/a"`` where a factor does not apply to a negative).
+    """
+    pin, exclude = parse_family(pin), parse_family(exclude)
+    if pin and pin == exclude:
+        raise ValueError(f"family {pin} is both pinned and held out")
+    glass = _choose(rng, _levels("glass", {"single": 2, "double": 1}, pin, exclude))
+    lighting = _choose(rng, _levels("lighting", {"daylight": 2, "lowlight": 1}, pin, exclude))
+    masks = _levels("mask", dict.fromkeys(SYNTHESIS_FAMILIES["mask"], 1.0), pin, exclude)
+    refl_w = {r: v for r, v in _levels("reflection", {"specular": 1, "diffuse": 2, "mixed": 1}, pin, exclude).items()
+              if any(m in masks for m in _MASKS_OF_REFLECTION[r])}
+    if not refl_w:
+        raise ValueError(f"no reflection type is left (pin={pin}, exclude={exclude})")
+    reflection = _choose(rng, refl_w)
+    p = sample_params(rng, glass=glass, lighting=lighting, reflection=reflection, seed=seed)
+    allowed_masks = [m for m in _MASKS_OF_REFLECTION[reflection] if m in masks]
+    if p.mask_type not in allowed_masks:
+        p.mask_type = allowed_masks[0]
+    psfs = _levels("psf", {"gaussian": 1, "disk": 1}, pin, exclude)
+    if p.psf not in psfs:
+        p.psf = next(iter(psfs))
+
+    # ---- reflection-free negative?
+    kind = ""
+    if negative_kind is not None:
+        if negative_kind not in NEGATIVE_KINDS:
+            raise ValueError(f"unknown negative kind {negative_kind!r}; expected one of {NEGATIVE_KINDS}")
+        kind = negative_kind
+    elif pin and pin[0] == "negative":
+        kind = pin[1]
+    elif pin and pin[0] in _POSITIVE_ONLY_FACTORS:
+        kind = ""
+    elif negative_share > 0 and rng.uniform() < negative_share:
+        weights = dict(negative_weights or DEFAULT_NEGATIVE_WEIGHTS)
+        if exclude == ("focus", "defocused"):   # a blur-matched negative *is* the defocused kernel family
+            weights.pop("blur_matched", None)
+        kind = _choose(rng, _levels("negative", weights, None, exclude))
+
+    # ---- focus of the reflection (positives; a blur-matched negative copies the defocused kernels)
+    focus = "n/a"
+    if kind == "blur_matched":
+        focus = "defocused"
+    elif not kind:
+        focus = _choose(rng, _levels("focus", {"sharp": sharp_share, "defocused": 1.0 - sharp_share}, pin, exclude))
+    if focus == "sharp":
+        p.sigma_r_min, p.sigma_r_max = float(rng.uniform(0.0, 0.3)), float(rng.uniform(0.3, 0.7))
+        reach_mm = max(float(np.hypot(dy, dx)) for dy, dx, _ in replace(p, px_per_mm=1.0).ghosts())
+        p.px_per_mm = float(rng.uniform(0.1, 0.9)) / max(reach_mm, 1e-6)    # largest ghost offset < 1 px
+
+    # ---- white points (drawn independently per layer) and own defocus of the transmission
+    if independent_white_points:
+        p.white_t = illuminant_gains(_log_uniform(rng, 4800.0, 8500.0))
+        if not kind:
+            p.white_r = illuminant_gains(_log_uniform(rng, 2700.0, 11000.0))
+    if transmission_blur_prob > 0 and rng.uniform() < transmission_blur_prob:
+        p.sigma_t = float(rng.uniform(0.6, 2.0))
+
+    if kind:
+        p.negative_kind = kind
+        p.glass_type = "none"
+        p.negative_params = _sample_negative_params(rng, kind)
+    uses_mask = not kind or kind in ("blur_matched", "haze_matched")
+    uses_psf = not kind or kind == "blur_matched"
+    p.scenario = {"glass": "none" if kind else glass, "lighting": lighting,
+                  "reflection": reflection if uses_mask else "n/a", "mask": p.mask_type if uses_mask else "n/a",
+                  "psf": p.psf if uses_psf else "n/a", "focus": focus, "negative": kind or "none"}
     return p
 
 
@@ -470,19 +897,86 @@ def write_image(path: os.PathLike, img: np.ndarray, bits: int = 8) -> None:
     cv2.imwrite(str(path), arr)
 
 
+# Source photographs of the two sides. The test list is frozen: it defines the 18 clusters of the evaluation.
+CALIB_SOURCE_NAMES = frozenset([f"kodim{i:02d}" for i in range(1, 13)] + ["astronaut", "chelsea", "brick", "grass"])
+TEST_SOURCE_NAMES = frozenset([f"kodim{i:02d}" for i in range(13, 25)]
+                              + ["coffee", "rocket", "grace_hopper", "motorcycle", "gravel", "camera"])
+PROCEDURAL_SOURCE_NAMES = frozenset(["dead_leaves", "smooth_procedural"])
+EXTERNAL_IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+
+
+def list_external_sources(external_dirs: Sequence[os.PathLike],
+                          external_max: Optional[int] = None) -> List[Tuple[str, Path]]:
+    """``(source id, path)`` of every image under the given folders (searched recursively, sorted).
+
+    The source id is ``<folder name>_<file stem>`` (e.g. ``bsds500_12003``); it is what a generated sample
+    records as ``transmission_source`` / ``reflection_source``, i.e. the group label of source-grouped
+    cross-validation. ``external_max`` keeps an evenly spaced subset of the sorted list (deterministic, no
+    random draw). Ids that are not unique, or that collide with a built-in source name, are an error.
+    """
+    out: List[Tuple[str, Path]] = []
+    for d in external_dirs:
+        d = Path(d)
+        if not d.is_dir():
+            raise FileNotFoundError(f"external source folder {d} does not exist")
+        files = sorted(f for f in d.rglob("*") if f.suffix.lower() in EXTERNAL_IMG_EXT and f.is_file())
+        out += [(f"{d.name}_{f.stem}", f) for f in files]
+    if external_max is not None and len(out) > max(int(external_max), 0):
+        keep = np.unique(np.round(np.linspace(0, len(out) - 1, max(int(external_max), 0))).astype(int))
+        out = [out[i] for i in keep]
+    names = [n for n, _ in out]
+    dup = sorted({n for n in names if names.count(n) > 1})[:5] if len(set(names)) != len(names) else []
+    if dup:
+        raise ValueError(f"external source ids are not unique (e.g. {dup}); rename the files or folders")
+    clash = sorted(set(names) & (CALIB_SOURCE_NAMES | TEST_SOURCE_NAMES | PROCEDURAL_SOURCE_NAMES))
+    if clash:
+        raise ValueError(f"external source ids collide with built-in sources: {clash[:5]}")
+    return out
+
+
 class ImageBank:
     """Pool of natural (and procedural) scenes used as :math:`T_0` / :math:`R_0` sources.
 
     Sources are partitioned into disjoint ``calib`` and ``test`` subsets so that
     supervised calibration never sees test content.
+
+    ``external_dirs`` (opt-in, **calibration split only**) adds every image found under the given folders
+    (e.g. ``data/external/bsds500``) to the photo pool; see :func:`list_external_sources` for the source ids.
+    The test bank cannot be extended – its source list is frozen (:data:`TEST_SOURCE_NAMES`). External
+    photos are read lazily (a few decoded images are cached), so a bank of hundreds of photos stays small.
+    Without ``external_dirs`` the bank and the random draws of :meth:`sample` are exactly the original ones.
     """
 
-    def __init__(self, kodak_dir: Optional[os.PathLike] = None, split: str = "test", seed: int = 0):
+    _EXTERNAL_CACHE = 32
+
+    def __init__(self, kodak_dir: Optional[os.PathLike] = None, split: str = "test", seed: int = 0,
+                 external_dirs: Optional[Sequence[os.PathLike]] = None, external_max: Optional[int] = None):
         self.split = split
         self.rng = np.random.default_rng(seed)
         self.photos: List[Tuple[str, np.ndarray]] = []
         self.textures: List[Tuple[str, np.ndarray]] = []
+        self.external: List[Tuple[str, Path]] = []
+        self._external_cache: Dict[str, np.ndarray] = {}
         self._load(kodak_dir)
+        if external_dirs:
+            if split != "calib":
+                raise ValueError("external source photos are calibration-only: the test source list is frozen "
+                                 f"(split={split!r})")
+            self.external = list_external_sources(external_dirs, external_max)
+
+    def source_names(self) -> List[str]:
+        """Names (source ids) of every photograph and texture of this bank, external photos included."""
+        return [n for n, _ in self.photos] + [n for n, _ in self.external] + [n for n, _ in self.textures]
+
+    def _external_image(self, j: int) -> Tuple[str, np.ndarray]:
+        name, path = self.external[j]
+        img = self._external_cache.get(name)
+        if img is None:
+            img = read_image(path)
+            if len(self._external_cache) >= self._EXTERNAL_CACHE:
+                self._external_cache.pop(next(iter(self._external_cache)))
+            self._external_cache[name] = img
+        return name, img
 
     def _load(self, kodak_dir):
         from skimage import data as skd
@@ -548,6 +1042,12 @@ class ImageBank:
         return self._random_photo_crop(size, rng, exclude)
 
     def _random_photo_crop(self, size, rng, exclude=None):
+        if self.external:               # opt-in pool: built-in photos followed by the external ones
+            names = [n for n, _ in self.photos] + [n for n, _ in self.external]
+            idx = [i for i, n in enumerate(names) if n != exclude]
+            j = idx[rng.integers(len(idx))]
+            name, img = self.photos[j] if j < len(self.photos) else self._external_image(j - len(self.photos))
+            return name, self._crop(img, size, rng)
         idx = [i for i, (n, _) in enumerate(self.photos) if n != exclude]
         name, img = self.photos[idx[rng.integers(len(idx))]]
         return name, self._crop(img, size, rng)
@@ -567,6 +1067,8 @@ def save_sample(root: os.PathLike, sample_id: str, sample: Dict[str, np.ndarray]
     write_image(d / "severity_rel.png", sample["severity_rel"], bits=16)
     write_image(d / "severity_abs.png", sample["severity_abs"], bits=16)
     write_image(d / "W.png", sample["W"], bits=16)
+    if "degradation" in sample:         # hard negatives only: strength of the blur / haze / glare
+        write_image(d / "degradation.png", sample["degradation"], bits=16)
     with open(d / "meta.json", "w") as f:
         json.dump(meta, f, indent=2, default=float)
     return d
@@ -593,7 +1095,7 @@ class SyntheticReflectionDataset:
             "transmission": read_image(d / "transmission.png"),
             "meta": meta,
         }
-        for k in ("severity_rel", "severity_abs", "W"):
+        for k in ("severity_rel", "severity_abs", "W", "degradation"):
             p = d / f"{k}.png"
             if p.exists():
                 m = cv2.imread(str(p), cv2.IMREAD_UNCHANGED).astype(np.float32) / 65535.0
@@ -679,8 +1181,13 @@ class RealReflectionDataset:
             yield self[i]
 
 
-def params_to_meta(p: SynthesisParams, extra: Optional[Dict] = None) -> Dict:
+def params_to_meta(p: SynthesisParams, extra: Optional[Dict] = None, extended: Optional[bool] = None) -> Dict:
+    """Metadata of one sample. The opt-in fields (``EXTENSION_FIELDS``) are written only for extended samples
+    (``extended=True``, or by default whenever one of them is set), so legacy ``meta.json`` files are unchanged."""
     meta = asdict(p)
+    if not (p.is_extended() if extended is None else extended):
+        for k in EXTENSION_FIELDS:
+            meta.pop(k)
     meta["ghosts"] = [list(map(float, g)) for g in p.ghosts()]
     meta["fresnel_r"] = fresnel_reflectance(p.theta_deg, p.refractive_index)
     if extra:

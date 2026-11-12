@@ -11,8 +11,8 @@
 \toprule
 \textbf{Statistic} & \textbf{PLCC $\uparrow$} & \textbf{SROCC $\uparrow$} & \textbf{RMSE $\downarrow$} & \textbf{AUROC(high) $\uparrow$} & \textbf{IoU low $\uparrow$} & \textbf{IoU med $\uparrow$} & \textbf{IoU high $\uparrow$} & \textbf{mIoU $\uparrow$} \\
 \midrule
-per-image & 0.550 $\pm$ 0.271 & 0.533 $\pm$ 0.288 & 0.267 $\pm$ 0.091 & 0.844 $\pm$ 0.131 & 0.629 $\pm$ 0.227 & 0.160 $\pm$ 0.092 & 0.275 $\pm$ 0.269 & 0.355 $\pm$ 0.124 \\
-pooled (rel. oracle) & 0.579 & 0.589 & 0.283 & 0.866 & -- & -- & -- & -- \\
+per-image & 0.595 $\pm$ 0.279 & 0.595 $\pm$ 0.276 & 0.290 $\pm$ 0.135 & 0.836 $\pm$ 0.160 & 0.692 $\pm$ 0.227 & 0.114 $\pm$ 0.085 & 0.375 $\pm$ 0.259 & 0.394 $\pm$ 0.130 \\
+pooled (pair target) & 0.648 & 0.636 & 0.319 & 0.862 & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -27,21 +27,258 @@ pooled (rel. oracle) & 0.579 & 0.589 & 0.283 & 0.866 & -- & -- & -- & -- \\
 \toprule
 \textbf{Stratum} & \textbf{n} & \textbf{PLCC} & \textbf{SROCC} & \textbf{RMSE} & \textbf{AUROC} & \textbf{mIoU} \\
 \midrule
-Glass thickness: 2--4 mm & 32 & 0.606 & 0.625 & 0.255 & 0.868 & 0.365 \\
-Glass thickness: 4--7 mm & 65 & 0.548 & 0.514 & 0.274 & 0.835 & 0.354 \\
-Glass thickness: 7--10 mm & 23 & 0.480 & 0.460 & 0.265 & 0.837 & 0.343 \\
-Defocus $\sigma$r: 2.5--4 & 60 & 0.586 & 0.553 & 0.293 & 0.864 & 0.353 \\
-Defocus $\sigma$r: $\sigma$r$>$4 & 29 & 0.544 & 0.574 & 0.268 & 0.838 & 0.359 \\
-Defocus $\sigma$r: $\sigma$r$<$2.5 & 31 & 0.488 & 0.457 & 0.219 & 0.812 & 0.357 \\
-Reflection strength: strong & 48 & 0.605 & 0.631 & 0.318 & 0.853 & 0.357 \\
-Reflection strength: weak & 28 & 0.443 & 0.383 & 0.194 & 0.826 & 0.343 \\
-Reflection strength: moderate & 44 & 0.559 & 0.523 & 0.259 & 0.846 & 0.361 \\
-Glass type: double & 44 & 0.599 & 0.582 & 0.273 & 0.866 & 0.388 \\
-Glass type: single & 76 & 0.522 & 0.505 & 0.265 & 0.832 & 0.336 \\
-Mask type: diffuse & 33 & 0.529 & 0.525 & 0.292 & 0.822 & 0.342 \\
-Mask type: sheet & 27 & 0.598 & 0.613 & 0.306 & 0.870 & 0.354 \\
-Mask type: specular & 24 & 0.515 & 0.460 & 0.220 & 0.815 & 0.372 \\
-Mask type: mixed & 36 & 0.558 & 0.530 & 0.248 & 0.864 & 0.357 \\
+Glass thickness: 2--4 mm & 32 & 0.682 & 0.702 & 0.252 & 0.897 & 0.429 \\
+Glass thickness: 4--7 mm & 65 & 0.580 & 0.576 & 0.296 & 0.815 & 0.389 \\
+Glass thickness: 7--10 mm & 23 & 0.514 & 0.496 & 0.325 & 0.811 & 0.361 \\
+Defocus $\sigma$r: 2.5--4 & 60 & 0.641 & 0.632 & 0.316 & 0.859 & 0.399 \\
+Defocus $\sigma$r: $\sigma$r$>$4 & 29 & 0.580 & 0.586 & 0.301 & 0.814 & 0.396 \\
+Defocus $\sigma$r: $\sigma$r$<$2.5 & 31 & 0.516 & 0.528 & 0.229 & 0.811 & 0.385 \\
+Reflection strength: strong & 35 & 0.657 & 0.670 & 0.342 & 0.838 & 0.403 \\
+Reflection strength: moderate & 40 & 0.655 & 0.663 & 0.307 & 0.856 & 0.422 \\
+Reflection strength: weak & 45 & 0.486 & 0.466 & 0.233 & 0.815 & 0.363 \\
+Glass type: double & 44 & 0.671 & 0.678 & 0.298 & 0.862 & 0.409 \\
+Glass type: single & 76 & 0.550 & 0.546 & 0.285 & 0.820 & 0.386 \\
+Mask type: diffuse & 33 & 0.570 & 0.571 & 0.330 & 0.805 & 0.379 \\
+Mask type: sheet & 27 & 0.676 & 0.701 & 0.310 & 0.874 & 0.424 \\
+Mask type: specular & 24 & 0.536 & 0.546 & 0.238 & 0.845 & 0.393 \\
+Mask type: mixed & 36 & 0.595 & 0.565 & 0.272 & 0.830 & 0.388 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ2 -- primary metrics on the test split: PSNR and SSIM inside the reflection mask (pixels where the input differs from the ground truth by more than 5/255), mean $\pm$ std over the images that have a mask (120 of 120 images, 18 source photographs). $\Delta$: difference to the Input (unchanged) row. Global PSNR / SSIM are secondary. Oracle rows are upper bounds, not methods.}
+\label{tab:rq2primary}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method} & \textbf{masked PSNR $\uparrow$} & \textbf{$\Delta$ vs input} & \textbf{masked SSIM $\uparrow$} & \textbf{$\Delta$ vs input} & \textbf{images with mask} & \textbf{PSNR (global)} & \textbf{SSIM (global)} \\
+\midrule
+Input (unchanged) & 17.65 $\pm$ 4.35 & 0.00 & 0.8155 $\pm$ 0.1061 & 0.0000 & 120 & 20.39 & 0.8697 \\
+Uniform classical $\lambda$\_low & 17.50 $\pm$ 4.04 & -0.15 & 0.8060 $\pm$ 0.1092 & -0.0096 & 120 & 19.81 & 0.8556 \\
+Uniform classical $\lambda$\_med & 17.26 $\pm$ 3.87 & -0.39 & 0.7913 $\pm$ 0.1112 & -0.0242 & 120 & 19.15 & 0.8381 \\
+Uniform classical $\lambda$\_high & 16.82 $\pm$ 3.70 & -0.83 & 0.7662 $\pm$ 0.1139 & -0.0493 & 120 & 18.30 & 0.8102 \\
+Li \& Brown 2014 & 18.74 $\pm$ 4.15 & 1.09 & 0.8033 $\pm$ 0.1156 & -0.0122 & 120 & 18.53 & 0.8220 \\
+Li \& Brown 2014 (Eq. 7 threshold) & 12.79 $\pm$ 2.74 & -4.86 & 0.5279 $\pm$ 0.0989 & -0.2876 & 120 & 11.86 & 0.5233 \\
+Yang 2019 & 18.25 $\pm$ 4.52 & 0.60 & 0.8100 $\pm$ 0.1049 & -0.0055 & 120 & 20.62 & 0.8592 \\
+Uniform RSGAR-ops S$\equiv$0.25 & 17.79 $\pm$ 4.39 & 0.15 & 0.8167 $\pm$ 0.1058 & 0.0012 & 120 & 20.52 & 0.8704 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 18.52 $\pm$ 4.36 & 0.87 & 0.8202 $\pm$ 0.1060 & 0.0047 & 120 & 20.84 & 0.8707 \\
+Uniform RSGAR-ops S$\equiv$0.75 & 18.74 $\pm$ 4.15 & 1.09 & 0.8033 $\pm$ 0.1156 & -0.0122 & 120 & 18.53 & 0.8220 \\
+Uniform RSGAR-ops S$\equiv$1.0 & 18.74 $\pm$ 4.15 & 1.09 & 0.8033 $\pm$ 0.1156 & -0.0122 & 120 & 18.53 & 0.8220 \\
+RSGAR & 19.13 $\pm$ 4.22 & 1.48 & 0.8233 $\pm$ 0.1061 & 0.0078 & 120 & 21.52 & 0.8746 \\
+RSGAR (oracle S) & 20.91 $\pm$ 4.18 & 3.26 & 0.8389 $\pm$ 0.0991 & 0.0234 & 120 & 23.62 & 0.8845 \\
+RSGAR (native high operator) & 18.85 $\pm$ 4.26 & 1.21 & 0.8064 $\pm$ 0.1152 & -0.0091 & 120 & 21.24 & 0.8611 \\
+RSGAR + Yang high operator & 19.12 $\pm$ 4.23 & 1.47 & 0.8126 $\pm$ 0.1126 & -0.0030 & 120 & 21.51 & 0.8648 \\
+RSGAR + Yang high operator (oracle S) & 21.75 $\pm$ 3.24 & 4.10 & 0.8412 $\pm$ 0.1064 & 0.0257 & 120 & 24.47 & 0.8851 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ2 -- primary inference: exact sign-flip tests on per-source mean differences ($\Delta$ = first − second; two-sided), Holm-corrected within each family of the frozen evaluation plan (A: masked PSNR, confirmatory; B: secondary metrics; C: method by regime, confirmatory). The 95\% CI is a cluster bootstrap over source photographs. Test split: 120 images from 18 source photographs.}
+\label{tab:rq2exact}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Family} & \textbf{Comparison} & \textbf{Metric} & \textbf{mean $\Delta$ (images)} & \textbf{mean $\Delta$ (sources)} & \textbf{95\% CI (sources resampled)} & \textbf{sources favouring the first} & \textbf{p (sign-flip)} & \textbf{p (Holm, family)} \\
+\midrule
+A & RSGAR vs Input & masked PSNR & 1.48 & 1.61 & [0.88, 2.05] & 89\% of 18 & $<$1e-4 & 0.0005 \\
+A & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & masked PSNR & 0.61 & 0.70 & [-0.13, 1.16] & 83\% of 18 & 0.0311 & 0.0622 \\
+A & RSGAR vs Li \& Brown 2014 & masked PSNR & 0.39 & 0.39 & [-0.36, 1.36] & 39\% of 18 & 0.3745 & 0.3745 \\
+A & RSGAR vs Yang 2019 & masked PSNR & 0.88 & 0.98 & [0.14, 1.48] & 89\% of 18 & 0.0058 & 0.0174 \\
+A & RSGAR vs Uniform classical $\lambda$\_med & masked PSNR & 1.87 & 1.91 & [1.02, 2.50] & 94\% of 18 & 0.0002 & 0.0006 \\
+B & RSGAR vs Input & masked SSIM & 0.0078 & 0.0101 & [-0.0045, 0.0167] & 83\% of 18 & 0.0408 & 0.2448 \\
+B & RSGAR vs Input & global PSNR & 1.13 & 1.22 & [0.33, 1.82] & 89\% of 18 & 0.0132 & 0.1048 \\
+B & RSGAR vs Input & global SSIM & 0.0048 & 0.0059 & [-0.0017, 0.0102] & 83\% of 18 & 0.0555 & 0.2775 \\
+B & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & masked SSIM & 0.0030 & 0.0048 & [-0.0095, 0.0112] & 83\% of 18 & 0.3481 & 0.3481 \\
+B & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & global PSNR & 0.68 & 0.72 & [-0.15, 1.36] & 83\% of 18 & 0.0979 & 0.2936 \\
+B & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & global SSIM & 0.0039 & 0.0045 & [-0.0024, 0.0086] & 83\% of 18 & 0.1046 & 0.2936 \\
+B & RSGAR vs Li \& Brown 2014 & masked SSIM & 0.0200 & 0.0216 & [0.0046, 0.0429] & 67\% of 18 & 0.0031 & 0.0344 \\
+B & RSGAR vs Li \& Brown 2014 & global PSNR & 2.99 & 2.97 & [2.05, 4.11] & 100\% of 18 & $<$1e-4 & 0.0001 \\
+B & RSGAR vs Li \& Brown 2014 & global SSIM & 0.0525 & 0.0530 & [0.0284, 0.0888] & 100\% of 18 & $<$1e-4 & 0.0001 \\
+B & RSGAR vs Yang 2019 & masked SSIM & 0.0133 & 0.0186 & [-0.0122, 0.0310] & 89\% of 18 & 0.0695 & 0.2780 \\
+B & RSGAR vs Yang 2019 & global PSNR & 0.90 & 1.00 & [0.15, 1.55] & 78\% of 18 & 0.0131 & 0.1048 \\
+B & RSGAR vs Yang 2019 & global SSIM & 0.0154 & 0.0190 & [-0.0006, 0.0278] & 83\% of 18 & 0.0101 & 0.0908 \\
+B & RSGAR vs Uniform classical $\lambda$\_med & masked SSIM & 0.0320 & 0.0333 & [0.0072, 0.0508] & 89\% of 18 & 0.0039 & 0.0386 \\
+B & RSGAR vs Uniform classical $\lambda$\_med & global PSNR & 2.36 & 2.39 & [1.61, 3.02] & 94\% of 18 & $<$1e-4 & 0.0003 \\
+B & RSGAR vs Uniform classical $\lambda$\_med & global SSIM & 0.0364 & 0.0374 & [0.0207, 0.0502] & 94\% of 18 & 0.0001 & 0.0017 \\
+C & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & high-severity PSNR & 1.26 & 1.41 & [0.68, 1.80] & 94\% of 18 & 0.0002 & 0.0007 \\
+C & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & low-severity PSNR & -0.37 & -0.36 & [-1.48, 0.62] & 44\% of 18 & 0.5935 & 0.5935 \\
+C & RSGAR vs Uniform RSGAR-ops S$\equiv$0.5 & high-minus-low PSNR contrast & 1.71 & 1.85 & [0.70, 2.82] & 78\% of 18 & 0.0088 & 0.0176 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ2 -- 'does no harm in clean regions': two one-sided tests against the margins fixed in the evaluation plan (0.5 dB PSNR, 0.01 SSIM) in the oracle low-severity stratum, sources resampled. Family E is the confirmatory pair (both must hold); the rows marked descriptive are the same tests for the baselines and support no claim. Test split: 120 images from 18 source photographs.}
+\label{tab:rq2tost}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccccc}
+\toprule
+\textbf{Family} & \textbf{Comparison} & \textbf{Metric (clean regions)} & \textbf{margin} & \textbf{mean $\Delta$ (sources)} & \textbf{90\% CI} & \textbf{p lower (not worse)} & \textbf{p upper (not better)} & \textbf{verdict (bootstrap)} & \textbf{t-based p lower / upper} & \textbf{verdict (t-based)} & \textbf{sources} \\
+\midrule
+E & RSGAR vs Input & low-severity PSNR & $\pm$ 0.5 & -1.715 & [-2.960, -0.688] & 0.9813 & $<$1e-4 & not shown & 0.9485 / 0.0030 & not shown & 18 \\
+E & RSGAR vs Input & low-severity SSIM & $\pm$ 0.01 & -0.00438 & [-0.00772, -0.00149] & 0.0049 & $<$1e-4 & equivalent within the margin & 0.0051 / $<$1e-4 & equivalent within the margin & 18 \\
+descriptive & Uniform RSGAR-ops S$\equiv$0.5 vs Input & low-severity PSNR & $\pm$ 0.5 & -1.354 & [-1.946, -0.781] & 0.9942 & $<$1e-4 & not shown & 0.9836 / $<$1e-4 & not shown & 18 \\
+descriptive & Uniform RSGAR-ops S$\equiv$0.5 vs Input & low-severity SSIM & $\pm$ 0.01 & -0.00317 & [-0.00406, -0.00235] & $<$1e-4 & $<$1e-4 & equivalent within the margin & $<$1e-4 / $<$1e-4 & equivalent within the margin & 18 \\
+descriptive & Uniform classical $\lambda$\_med vs Input & low-severity PSNR & $\pm$ 0.5 & -7.135 & [-7.819, -6.475] & 1.0000 & $<$1e-4 & not shown & 1.0000 / $<$1e-4 & not shown & 18 \\
+descriptive & Uniform classical $\lambda$\_med vs Input & low-severity SSIM & $\pm$ 0.01 & -0.04511 & [-0.05496, -0.03540] & 1.0000 & $<$1e-4 & not shown & 1.0000 / $<$1e-4 & not shown & 18 \\
+descriptive & Li \& Brown 2014 vs Input & low-severity PSNR & $\pm$ 0.5 & -11.954 & [-13.603, -10.410] & 1.0000 & $<$1e-4 & not shown & 1.0000 / $<$1e-4 & not shown & 18 \\
+descriptive & Li \& Brown 2014 vs Input & low-severity SSIM & $\pm$ 0.01 & -0.09639 & [-0.13130, -0.06927] & 1.0000 & $<$1e-4 & not shown & 0.9998 / $<$1e-4 & not shown & 18 \\
+descriptive & Yang 2019 vs Input & low-severity PSNR & $\pm$ 0.5 & -2.998 & [-3.662, -2.439] & 1.0000 & $<$1e-4 & not shown & 1.0000 / $<$1e-4 & not shown & 18 \\
+descriptive & Yang 2019 vs Input & low-severity SSIM & $\pm$ 0.01 & -0.01809 & [-0.02627, -0.01006] & 0.9512 & $<$1e-4 & not shown & 0.9325 / $<$1e-4 & not shown & 18 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ2 -- exploratory family D: RSGAR against the other uniform settings, the operator variants and the component ablations (exact sign-flip tests, one Holm family). Test split: 120 images from 18 source photographs.}
+\label{tab:rq2familyd}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Family} & \textbf{Comparison} & \textbf{Metric} & \textbf{mean $\Delta$ (images)} & \textbf{mean $\Delta$ (sources)} & \textbf{95\% CI (sources resampled)} & \textbf{sources favouring the first} & \textbf{p (sign-flip)} & \textbf{p (Holm, family)} \\
+\midrule
+D & RSGAR vs Uniform classical $\lambda$\_low & masked PSNR & 1.63 & 1.71 & [0.93, 2.17] & 94\% of 18 & 0.0001 & 0.0127 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & masked SSIM & 0.0173 & 0.0190 & [-0.0014, 0.0311] & 83\% of 18 & 0.0157 & 0.8619 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & global PSNR & 1.71 & 1.76 & [0.95, 2.34] & 89\% of 18 & 0.0004 & 0.0368 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & global SSIM & 0.0189 & 0.0199 & [0.0078, 0.0283] & 94\% of 18 & 0.0008 & 0.0702 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & EPI & -0.0017 & -0.0026 & [-0.0045, 0.0014] & 33\% of 18 & 0.0929 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & GMSD & 0.0035 & 0.0038 & [-0.0031, 0.0113] & 33\% of 18 & 0.2543 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & low-severity PSNR & 2.65 & 2.86 & [1.26, 3.95] & 83\% of 18 & 0.0013 & 0.1069 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & medium-severity PSNR & 1.30 & 1.48 & [0.11, 2.22] & 89\% of 18 & 0.0060 & 0.3694 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & high-severity PSNR & 1.60 & 1.75 & [1.03, 2.16] & 94\% of 18 & $<$1e-4 & 0.0048 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & low-severity SSIM & 0.0165 & 0.0175 & [0.0081, 0.0247] & 89\% of 18 & 0.0006 & 0.0537 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & high-severity SSIM & 0.0096 & 0.0122 & [-0.0097, 0.0249] & 78\% of 18 & 0.1177 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & EPI\_low & -0.0015 & -0.0020 & [-0.0038, 0.0006] & 39\% of 18 & 0.1951 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_low & EPI\_high & -0.0043 & -0.0053 & [-0.0068, -0.0020] & 11\% of 18 & 0.0012 & 0.1001 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & masked PSNR & 2.31 & 2.31 & [1.28, 3.08] & 94\% of 18 & 0.0001 & 0.0123 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & masked SSIM & 0.0571 & 0.0582 & [0.0250, 0.0827] & 89\% of 18 & 0.0007 & 0.0624 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & global PSNR & 3.21 & 3.22 & [2.39, 3.95] & 94\% of 18 & $<$1e-4 & 0.0017 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & global SSIM & 0.0644 & 0.0654 & [0.0423, 0.0842] & 94\% of 18 & $<$1e-4 & 0.0033 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & EPI & 0.0094 & 0.0070 & [0.0024, 0.0180] & 78\% of 18 & 0.0464 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & GMSD & -0.0330 & -0.0328 & [-0.0484, -0.0155] & 89\% of 18 & 0.0010 & 0.0817 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & low-severity PSNR & 7.53 & 7.80 & [5.95, 8.95] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & medium-severity PSNR & 2.79 & 2.97 & [1.34, 3.92] & 94\% of 18 & 0.0004 & 0.0344 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & high-severity PSNR & 0.86 & 0.97 & [-0.10, 1.65] & 78\% of 18 & 0.0300 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & low-severity SSIM & 0.0732 & 0.0750 & [0.0524, 0.0926] & 94\% of 18 & $<$1e-4 & 0.0017 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & high-severity SSIM & 0.0082 & 0.0092 & [-0.0249, 0.0355] & 72\% of 18 & 0.5090 & 1.0000 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & EPI\_low & 0.0117 & 0.0098 & [0.0048, 0.0188] & 72\% of 18 & 0.0124 & 0.7054 \\
+D & RSGAR vs Uniform classical $\lambda$\_high & EPI\_high & 0.0000 & -0.0007 & [-0.0034, 0.0029] & 56\% of 18 & 0.7693 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & masked PSNR & 1.33 & 1.46 & [0.72, 1.90] & 89\% of 18 & 0.0002 & 0.0225 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & masked SSIM & 0.0066 & 0.0088 & [-0.0059, 0.0155] & 83\% of 18 & 0.0719 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & global PSNR & 1.00 & 1.08 & [0.19, 1.69] & 89\% of 18 & 0.0236 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & global SSIM & 0.0041 & 0.0051 & [-0.0025, 0.0095] & 83\% of 18 & 0.0910 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & EPI & -0.0015 & -0.0016 & [-0.0024, -0.0006] & 22\% of 18 & 0.0021 & 0.1585 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & GMSD & -0.0001 & -0.0008 & [-0.0041, 0.0036] & 67\% of 18 & 0.6996 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & low-severity PSNR & -1.96 & -1.83 & [-3.32, -0.76] & 28\% of 18 & 0.0019 & 0.1475 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & medium-severity PSNR & 0.27 & 0.44 & [-0.77, 1.11] & 83\% of 18 & 0.2910 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & high-severity PSNR & 2.04 & 2.20 & [1.54, 2.56] & 94\% of 18 & $<$1e-4 & 0.0017 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & low-severity SSIM & -0.0051 & -0.0048 & [-0.0089, -0.0016] & 28\% of 18 & 0.0035 & 0.2231 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & high-severity SSIM & 0.0283 & 0.0319 & [0.0142, 0.0410] & 94\% of 18 & 0.0002 & 0.0192 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & EPI\_low & -0.0015 & -0.0013 & [-0.0037, 0.0001] & 22\% of 18 & 0.1556 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.25 & EPI\_high & -0.0028 & -0.0034 & [-0.0048, -0.0009] & 11\% of 18 & 0.0029 & 0.1995 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & masked PSNR & 0.39 & 0.39 & [-0.36, 1.36] & 39\% of 18 & 0.3745 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & masked SSIM & 0.0200 & 0.0216 & [0.0046, 0.0429] & 67\% of 18 & 0.0031 & 0.2096 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & global PSNR & 2.99 & 2.97 & [2.05, 4.11] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & global SSIM & 0.0525 & 0.0530 & [0.0284, 0.0888] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & EPI & -0.0020 & -0.0021 & [-0.0032, -0.0010] & 22\% of 18 & 0.0004 & 0.0344 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & GMSD & 0.0068 & 0.0056 & [0.0011, 0.0156] & 28\% of 18 & 0.0184 & 0.9929 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & low-severity PSNR & 10.02 & 10.24 & [8.72, 11.60] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & medium-severity PSNR & -0.43 & -0.37 & [-1.49, 0.95] & 39\% of 18 & 0.4974 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & high-severity PSNR & -2.37 & -2.36 & [-3.23, -1.34] & 6\% of 18 & 0.0001 & 0.0123 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & low-severity SSIM & 0.0909 & 0.0920 & [0.0566, 0.1434] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & high-severity SSIM & -0.0354 & -0.0333 & [-0.0536, -0.0153] & 17\% of 18 & 0.0012 & 0.0968 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & EPI\_low & -0.0021 & -0.0018 & [-0.0053, 0.0002] & 22\% of 18 & 0.1440 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$0.75 & EPI\_high & -0.0022 & -0.0027 & [-0.0038, -0.0006] & 17\% of 18 & 0.0028 & 0.1993 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & masked PSNR & 0.39 & 0.39 & [-0.36, 1.36] & 39\% of 18 & 0.3745 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & masked SSIM & 0.0200 & 0.0216 & [0.0046, 0.0429] & 67\% of 18 & 0.0031 & 0.2096 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & global PSNR & 2.99 & 2.97 & [2.05, 4.11] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & global SSIM & 0.0525 & 0.0530 & [0.0284, 0.0888] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & EPI & -0.0020 & -0.0021 & [-0.0032, -0.0010] & 22\% of 18 & 0.0004 & 0.0344 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & GMSD & 0.0068 & 0.0056 & [0.0011, 0.0156] & 28\% of 18 & 0.0184 & 0.9929 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & low-severity PSNR & 10.02 & 10.24 & [8.72, 11.60] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & medium-severity PSNR & -0.43 & -0.37 & [-1.49, 0.95] & 39\% of 18 & 0.4974 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & high-severity PSNR & -2.37 & -2.36 & [-3.23, -1.34] & 6\% of 18 & 0.0001 & 0.0123 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & low-severity SSIM & 0.0909 & 0.0920 & [0.0566, 0.1434] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & high-severity SSIM & -0.0354 & -0.0333 & [-0.0536, -0.0153] & 17\% of 18 & 0.0012 & 0.0968 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & EPI\_low & -0.0021 & -0.0018 & [-0.0053, 0.0002] & 22\% of 18 & 0.1440 & 1.0000 \\
+D & RSGAR vs Uniform RSGAR-ops S$\equiv$1.0 & EPI\_high & -0.0022 & -0.0027 & [-0.0038, -0.0006] & 17\% of 18 & 0.0028 & 0.1993 \\
+D & RSGAR vs RSGAR (native high operator) & masked PSNR & 0.27 & 0.22 & [-0.22, 0.76] & 61\% of 18 & 0.3486 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & masked SSIM & 0.0169 & 0.0147 & [0.0019, 0.0347] & 67\% of 18 & 0.0280 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & global PSNR & 0.28 & 0.20 & [-0.23, 0.79] & 61\% of 18 & 0.4030 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & global SSIM & 0.0135 & 0.0109 & [0.0013, 0.0284] & 61\% of 18 & 0.0315 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & EPI & 0.0042 & 0.0030 & [-0.0019, 0.0148] & 44\% of 18 & 0.7008 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & GMSD & -0.0188 & -0.0172 & [-0.0318, -0.0080] & 89\% of 18 & 0.0002 & 0.0212 \\
+D & RSGAR vs RSGAR (native high operator) & FSIM & 0.0130 & 0.0117 & [0.0046, 0.0228] & 72\% of 18 & 0.0023 & 0.1722 \\
+D & RSGAR vs RSGAR (native high operator) & low-severity PSNR & 0.99 & 0.84 & [0.41, 1.64] & 78\% of 18 & 0.0030 & 0.2049 \\
+D & RSGAR vs RSGAR (native high operator) & medium-severity PSNR & 1.04 & 1.03 & [0.57, 1.54] & 94\% of 18 & $<$1e-4 & 0.0071 \\
+D & RSGAR vs RSGAR (native high operator) & high-severity PSNR & -0.04 & -0.04 & [-0.53, 0.46] & 56\% of 18 & 0.9026 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & low-severity SSIM & 0.0115 & 0.0083 & [0.0027, 0.0252] & 83\% of 18 & 0.0020 & 0.1548 \\
+D & RSGAR vs RSGAR (native high operator) & high-severity SSIM & 0.0157 & 0.0171 & [-0.0061, 0.0438] & 67\% of 18 & 0.1082 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & EPI\_low & 0.0080 & 0.0055 & [0.0005, 0.0180] & 61\% of 18 & 0.0595 & 1.0000 \\
+D & RSGAR vs RSGAR (native high operator) & EPI\_high & 0.0054 & 0.0064 & [0.0016, 0.0108] & 67\% of 18 & 0.0554 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & masked PSNR & 0.01 & -0.05 & [-0.52, 0.50] & 56\% of 18 & 0.8289 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & masked SSIM & 0.0107 & 0.0095 & [-0.0021, 0.0257] & 61\% of 18 & 0.1148 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & global PSNR & 0.01 & -0.07 & [-0.53, 0.53] & 56\% of 18 & 0.7609 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & global SSIM & 0.0098 & 0.0080 & [-0.0013, 0.0230] & 61\% of 18 & 0.1175 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & EPI & 0.0087 & 0.0080 & [0.0012, 0.0211] & 72\% of 18 & 0.0137 & 0.7648 \\
+D & RSGAR vs RSGAR + Yang high operator & GMSD & -0.0101 & -0.0090 & [-0.0208, -0.0010] & 67\% of 18 & 0.0297 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & FSIM & 0.0062 & 0.0055 & [-0.0004, 0.0137] & 56\% of 18 & 0.0799 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & low-severity PSNR & 0.76 & 0.61 & [0.21, 1.40] & 67\% of 18 & 0.0251 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & medium-severity PSNR & 0.86 & 0.84 & [0.41, 1.35] & 83\% of 18 & 0.0004 & 0.0371 \\
+D & RSGAR vs RSGAR + Yang high operator & high-severity PSNR & -0.32 & -0.33 & [-0.87, 0.23] & 39\% of 18 & 0.3005 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & low-severity SSIM & 0.0091 & 0.0064 & [0.0018, 0.0208] & 78\% of 18 & 0.0025 & 0.1829 \\
+D & RSGAR vs RSGAR + Yang high operator & high-severity SSIM & 0.0048 & 0.0078 & [-0.0152, 0.0294] & 44\% of 18 & 0.4521 & 1.0000 \\
+D & RSGAR vs RSGAR + Yang high operator & EPI\_low & 0.0094 & 0.0069 & [0.0014, 0.0202] & 78\% of 18 & 0.0033 & 0.2157 \\
+D & RSGAR vs RSGAR + Yang high operator & EPI\_high & 0.0152 & 0.0199 & [0.0080, 0.0265] & 94\% of 18 & $<$1e-4 & 0.0025 \\
+D & RSGAR vs RSGAR veil-only & masked PSNR & 0.36 & 0.31 & [-0.13, 0.86] & 61\% of 18 & 0.1835 & 1.0000 \\
+D & RSGAR vs RSGAR veil-only & masked SSIM & 0.0248 & 0.0229 & [0.0064, 0.0466] & 72\% of 18 & 0.0086 & 0.5055 \\
+D & RSGAR vs RSGAR veil-only & global PSNR & 0.36 & 0.29 & [-0.14, 0.88] & 61\% of 18 & 0.2149 & 1.0000 \\
+D & RSGAR vs RSGAR veil-only & global SSIM & 0.0191 & 0.0168 & [0.0048, 0.0361] & 72\% of 18 & 0.0074 & 0.4510 \\
+D & RSGAR vs RSGAR veil-only & EPI & 0.0112 & 0.0102 & [0.0024, 0.0257] & 72\% of 18 & 0.0048 & 0.3043 \\
+D & RSGAR vs RSGAR veil-only & GMSD & -0.0249 & -0.0238 & [-0.0400, -0.0127] & 94\% of 18 & $<$1e-4 & 0.0033 \\
+D & RSGAR vs RSGAR veil-only & low-severity PSNR & 1.07 & 0.93 & [0.49, 1.73] & 83\% of 18 & 0.0013 & 0.1069 \\
+D & RSGAR vs RSGAR veil-only & medium-severity PSNR & 1.14 & 1.14 & [0.66, 1.66] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR veil-only & high-severity PSNR & 0.04 & 0.05 & [-0.46, 0.56] & 56\% of 18 & 0.8547 & 1.0000 \\
+D & RSGAR vs RSGAR veil-only & low-severity SSIM & 0.0130 & 0.0099 & [0.0039, 0.0266] & 83\% of 18 & 0.0005 & 0.0462 \\
+D & RSGAR vs RSGAR veil-only & high-severity SSIM & 0.0284 & 0.0315 & [-0.0010, 0.0668] & 67\% of 18 & 0.0462 & 1.0000 \\
+D & RSGAR vs RSGAR veil-only & EPI\_low & 0.0118 & 0.0087 & [0.0017, 0.0257] & 89\% of 18 & 0.0015 & 0.1184 \\
+D & RSGAR vs RSGAR veil-only & EPI\_high & 0.0149 & 0.0179 & [0.0081, 0.0255] & 94\% of 18 & $<$1e-4 & 0.0063 \\
+D & RSGAR vs RSGAR w/o variational & masked PSNR & 0.00 & 0.00 & [-0.00, 0.00] & 83\% of 18 & 0.2489 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & masked SSIM & -0.0001 & -0.0000 & [-0.0003, 0.0001] & 56\% of 18 & 0.7509 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & global PSNR & 0.00 & 0.00 & [-0.00, 0.00] & 78\% of 18 & 0.6169 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & global SSIM & -0.0000 & -0.0000 & [-0.0001, 0.0000] & 56\% of 18 & 0.4621 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & EPI & 0.0000 & 0.0000 & [-0.0000, 0.0001] & 89\% of 18 & 0.0773 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & GMSD & 0.0002 & 0.0002 & [0.0000, 0.0004] & 28\% of 18 & 0.0082 & 0.4903 \\
+D & RSGAR vs RSGAR w/o variational & low-severity PSNR & -0.01 & -0.01 & [-0.02, -0.01] & 17\% of 18 & $<$1e-4 & 0.0086 \\
+D & RSGAR vs RSGAR w/o variational & medium-severity PSNR & -0.00 & -0.00 & [-0.01, -0.00] & 33\% of 18 & 0.0316 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & high-severity PSNR & 0.00 & 0.01 & [-0.00, 0.01] & 89\% of 18 & 0.0327 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & low-severity SSIM & -0.0001 & -0.0001 & [-0.0001, -0.0000] & 33\% of 18 & 0.0014 & 0.1115 \\
+D & RSGAR vs RSGAR w/o variational & high-severity SSIM & 0.0000 & 0.0000 & [-0.0002, 0.0002] & 67\% of 18 & 0.8994 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & EPI\_low & 0.0000 & 0.0000 & [-0.0000, 0.0000] & 83\% of 18 & 0.5681 & 1.0000 \\
+D & RSGAR vs RSGAR w/o variational & EPI\_high & 0.0001 & 0.0001 & [0.0001, 0.0001] & 89\% of 18 & 0.0024 & 0.1766 \\
+D & RSGAR vs RSGAR w/o pyramid & masked PSNR & 0.29 & 0.28 & [0.13, 0.51] & 94\% of 18 & $<$1e-4 & 0.0017 \\
+D & RSGAR vs RSGAR w/o pyramid & masked SSIM & 0.0111 & 0.0112 & [0.0060, 0.0190] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & global PSNR & 0.30 & 0.28 & [0.15, 0.52] & 94\% of 18 & $<$1e-4 & 0.0017 \\
+D & RSGAR vs RSGAR w/o pyramid & global SSIM & 0.0073 & 0.0076 & [0.0044, 0.0116] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & EPI & 0.0091 & 0.0073 & [0.0012, 0.0250] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & GMSD & -0.0132 & -0.0130 & [-0.0215, -0.0073] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & low-severity PSNR & 0.70 & 0.75 & [0.50, 0.93] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & medium-severity PSNR & 0.59 & 0.60 & [0.42, 0.83] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & high-severity PSNR & 0.14 & 0.12 & [-0.03, 0.42] & 56\% of 18 & 0.3239 & 1.0000 \\
+D & RSGAR vs RSGAR w/o pyramid & low-severity SSIM & 0.0055 & 0.0057 & [0.0031, 0.0085] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & high-severity SSIM & 0.0106 & 0.0110 & [0.0037, 0.0219] & 100\% of 18 & $<$1e-4 & 0.0010 \\
+D & RSGAR vs RSGAR w/o pyramid & EPI\_low & 0.0085 & 0.0065 & [0.0006, 0.0228] & 83\% of 18 & 0.0119 & 0.6899 \\
+D & RSGAR vs RSGAR w/o pyramid & EPI\_high & 0.0086 & 0.0101 & [0.0052, 0.0136] & 100\% of 18 & $<$1e-4 & 0.0010 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -62,14 +299,16 @@ Uniform classical $\lambda$\_med & 19.15 $\pm$ 4.43 & 0.8381 $\pm$ 0.1041 & 0.91
 Uniform classical $\lambda$\_high & 18.30 $\pm$ 3.94 & 0.8102 $\pm$ 0.1048 & -- & -- & 0.1220 & 0.8577 & -1.239 \\
 Li \& Brown 2014 & 18.53 $\pm$ 4.11 & 0.8220 $\pm$ 0.1177 & 0.9372 & 0.9247 & 0.0822 & 0.8691 & -3.252 \\
 Li \& Brown 2014 (Eq. 7 threshold) & 11.86 $\pm$ 2.54 & 0.5233 $\pm$ 0.0894 & -- & -- & 0.2074 & 0.8280 & -23.919 \\
-Uniform RSGAR-ops S$\equiv$0.25 & 20.58 $\pm$ 5.69 & 0.8705 $\pm$ 0.1054 & -- & -- & 0.0890 & 0.8685 & 0.043 \\
-Uniform RSGAR-ops S$\equiv$0.5 & 20.93 $\pm$ 4.88 & 0.8711 $\pm$ 0.1045 & 0.9345 & 0.9283 & 0.0880 & 0.8675 & -0.010 \\
-Uniform RSGAR-ops S$\equiv$0.75 & 19.96 $\pm$ 3.74 & 0.8614 $\pm$ 0.0969 & -- & -- & 0.0969 & 0.8633 & -2.081 \\
-Uniform RSGAR-ops S$\equiv$1.0 & 16.75 $\pm$ 4.98 & 0.7461 $\pm$ 0.1669 & -- & -- & 0.1335 & 0.8335 & -12.690 \\
-RSGAR & 21.13 $\pm$ 5.26 & 0.8735 $\pm$ 0.1024 & 0.9346 & 0.9282 & 0.0894 & 0.8698 & 0.121 \\
-RSGAR (oracle S) & 24.71 $\pm$ 4.73 & 0.8894 $\pm$ 0.0996 & 0.9426 & 0.9369 & 0.0828 & 0.8666 & 0.553 \\
-RSGAR + Li \& Brown high operator & 21.03 $\pm$ 5.19 & 0.8744 $\pm$ 0.1015 & 0.9365 & 0.9302 & 0.0865 & 0.8691 & 0.067 \\
-RSGAR + Li \& Brown high operator (oracle S) & 24.07 $\pm$ 5.62 & 0.8862 $\pm$ 0.0987 & 0.9404 & 0.9349 & 0.0830 & 0.8637 & 0.495 \\
+Yang 2019 & 20.62 $\pm$ 5.51 & 0.8592 $\pm$ 0.0995 & 0.9267 & 0.9207 & 0.0884 & 0.8640 & 0.010 \\
+Uniform RSGAR-ops S$\equiv$0.25 & 20.52 $\pm$ 5.70 & 0.8704 $\pm$ 0.1054 & -- & -- & 0.0892 & 0.8686 & 0.030 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 20.84 $\pm$ 5.17 & 0.8707 $\pm$ 0.1046 & 0.9346 & 0.9284 & 0.0878 & 0.8679 & 0.043 \\
+Uniform RSGAR-ops S$\equiv$0.75 & 18.53 $\pm$ 4.11 & 0.8220 $\pm$ 0.1177 & -- & -- & 0.0822 & 0.8691 & -3.252 \\
+Uniform RSGAR-ops S$\equiv$1.0 & 18.53 $\pm$ 4.11 & 0.8220 $\pm$ 0.1177 & -- & -- & 0.0822 & 0.8691 & -3.252 \\
+RSGAR & 21.52 $\pm$ 5.16 & 0.8746 $\pm$ 0.0992 & 0.9353 & 0.9282 & 0.0890 & 0.8671 & 0.001 \\
+RSGAR (oracle S) & 23.62 $\pm$ 5.39 & 0.8845 $\pm$ 0.0995 & 0.9406 & 0.9349 & 0.0832 & 0.8651 & 0.448 \\
+RSGAR (native high operator) & 21.24 $\pm$ 5.20 & 0.8611 $\pm$ 0.1111 & 0.9223 & 0.9150 & 0.1079 & 0.8629 & -0.278 \\
+RSGAR + Yang high operator & 21.51 $\pm$ 5.16 & 0.8648 $\pm$ 0.1104 & 0.9291 & 0.9218 & 0.0991 & 0.8584 & -0.197 \\
+RSGAR + Yang high operator (oracle S) & 24.47 $\pm$ 4.42 & 0.8851 $\pm$ 0.1057 & 0.9447 & 0.9390 & 0.0785 & 0.8627 & 0.529 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -84,20 +323,22 @@ RSGAR + Li \& Brown high operator (oracle S) & 24.07 $\pm$ 5.62 & 0.8862 $\pm$ 0
 \toprule
 \textbf{Method} & \textbf{PSNR low} & \textbf{PSNR med} & \textbf{PSNR high} & \textbf{SSIM low} & \textbf{SSIM high} & \textbf{EPI low} & \textbf{EPI high} & \textbf{RSR high} \\
 \midrule
-Input & 35.43 & 22.84 & 13.31 & 0.9593 & 0.6634 & 0.8960 & 0.8036 & 0.000 \\
-Uniform classical $\lambda$\_low & 29.04 & 21.28 & 13.79 & 0.9388 & 0.6781 & 0.8963 & 0.8050 & 0.088 \\
-Uniform classical $\lambda$\_med & 26.05 & 20.22 & 14.11 & 0.9163 & 0.6798 & 0.8919 & 0.8040 & 0.121 \\
-Uniform classical $\lambda$\_high & 23.38 & 19.05 & 14.32 & 0.8826 & 0.6707 & 0.8830 & 0.7997 & 0.115 \\
-Li \& Brown 2014 & 20.09 & 21.80 & 17.68 & 0.8627 & 0.7221 & 0.8970 & 0.8038 & 0.464 \\
-Li \& Brown 2014 (Eq. 7 threshold) & 11.00 & 12.57 & 14.62 & 0.5097 & 0.5308 & 0.8533 & 0.7605 & -0.201 \\
-Uniform RSGAR-ops S$\equiv$0.25 & 35.56 & 23.11 & 13.50 & 0.9593 & 0.6662 & 0.8962 & 0.8039 & 0.042 \\
-Uniform RSGAR-ops S$\equiv$0.5 & 30.99 & 24.61 & 14.60 & 0.9531 & 0.6819 & 0.8939 & 0.8034 & 0.250 \\
-Uniform RSGAR-ops S$\equiv$0.75 & 23.39 & 24.49 & 17.03 & 0.9229 & 0.7123 & 0.8853 & 0.8024 & 0.547 \\
-Uniform RSGAR-ops S$\equiv$1.0 & 17.33 & 19.45 & 17.88 & 0.7676 & 0.6987 & 0.8487 & 0.7819 & 0.405 \\
-RSGAR & 34.73 & 22.97 & 14.30 & 0.9594 & 0.6750 & 0.8968 & 0.8043 & 0.172 \\
-RSGAR (oracle S) & 36.16 & 24.91 & 18.36 & 0.9601 & 0.7314 & 0.8968 & 0.7909 & 0.602 \\
-RSGAR + Li \& Brown high operator & 34.50 & 22.90 & 14.26 & 0.9589 & 0.6777 & 0.8970 & 0.8033 & 0.158 \\
-RSGAR + Li \& Brown high operator (oracle S) & 36.05 & 25.66 & 17.36 & 0.9595 & 0.7163 & 0.8968 & 0.7905 & 0.517 \\
+Input & 31.96 & 20.66 & 12.77 & 0.9524 & 0.6375 & 0.8891 & 0.7958 & 0.000 \\
+Uniform classical $\lambda$\_low & 27.48 & 19.77 & 13.34 & 0.9311 & 0.6585 & 0.8895 & 0.7977 & 0.108 \\
+Uniform classical $\lambda$\_med & 24.96 & 19.10 & 13.76 & 0.9083 & 0.6648 & 0.8852 & 0.7970 & 0.161 \\
+Uniform classical $\lambda$\_high & 22.61 & 18.27 & 14.09 & 0.8745 & 0.6599 & 0.8764 & 0.7934 & 0.180 \\
+Li \& Brown 2014 & 20.11 & 21.50 & 17.32 & 0.8568 & 0.7035 & 0.8901 & 0.7956 & 0.476 \\
+Li \& Brown 2014 (Eq. 7 threshold) & 11.15 & 12.77 & 14.66 & 0.5118 & 0.5238 & 0.8474 & 0.7519 & -0.088 \\
+Yang 2019 & 29.11 & 20.48 & 13.90 & 0.9368 & 0.6556 & 0.8842 & 0.7705 & 0.197 \\
+Uniform RSGAR-ops S$\equiv$0.25 & 32.09 & 20.79 & 12.91 & 0.9528 & 0.6398 & 0.8896 & 0.7962 & 0.031 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 30.51 & 21.65 & 13.68 & 0.9490 & 0.6521 & 0.8882 & 0.7957 & 0.185 \\
+Uniform RSGAR-ops S$\equiv$0.75 & 20.11 & 21.50 & 17.32 & 0.8568 & 0.7035 & 0.8901 & 0.7956 & 0.476 \\
+Uniform RSGAR-ops S$\equiv$1.0 & 20.11 & 21.50 & 17.32 & 0.8568 & 0.7035 & 0.8901 & 0.7956 & 0.476 \\
+RSGAR & 30.14 & 21.07 & 14.94 & 0.9477 & 0.6681 & 0.8880 & 0.7934 & 0.274 \\
+RSGAR (oracle S) & 32.63 & 22.79 & 16.83 & 0.9531 & 0.6935 & 0.8893 & 0.7860 & 0.516 \\
+RSGAR (native high operator) & 29.15 & 20.03 & 14.98 & 0.9362 & 0.6524 & 0.8801 & 0.7880 & 0.260 \\
+RSGAR + Yang high operator & 29.37 & 20.20 & 15.26 & 0.9386 & 0.6633 & 0.8786 & 0.7781 & 0.285 \\
+RSGAR + Yang high operator (oracle S) & 32.41 & 21.97 & 18.18 & 0.9533 & 0.7111 & 0.8898 & 0.7732 & 0.638 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -105,55 +346,85 @@ RSGAR + Li \& Brown high operator (oracle S) & 36.05 & 25.66 & 17.36 & 0.9595 & 
 \begin{table}[t]
 \centering
 \small
-\caption{RQ2 -- paired comparisons of RSGAR against baselines ($\Delta$ = RSGAR − baseline; two-sided Wilcoxon signed-rank, Holm-corrected over all RQ2 tests). Source-level columns: cluster-bootstrap 95\% CI of the mean $\Delta$ (sources resampled) and Wilcoxon signed-rank on the per-source mean $\Delta$ (18 sources), Holm-corrected over the same family.}
+\caption{RQ2 -- secondary analysis: paired comparisons of RSGAR against baselines ($\Delta$ = RSGAR − baseline; two-sided Wilcoxon signed-rank, Holm-corrected over all RQ2 tests). Source-level columns: cluster-bootstrap 95\% CI of the mean $\Delta$ (sources resampled) and Wilcoxon signed-rank on the per-source mean $\Delta$ (18 sources), Holm-corrected over the same family.}
 \label{tab:rq2stats}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccccccc}
 \toprule
 \textbf{Baseline} & \textbf{Metric} & \textbf{mean $\Delta$} & \textbf{95\% CI} & \textbf{win rate} & \textbf{p (Wilcoxon)} & \textbf{p (Holm)} & \textbf{r\_rb} & \textbf{d\_z} & \textbf{95\% CI (source)} & \textbf{p (source)} & \textbf{p (source, Holm)} \\
 \midrule
-Uniform classical $\lambda$\_med & PSNR & 1.980 & [1.640, 2.349] & 93\% & $<$1e-4 & $<$1e-4 & 0.97 & 1.00 & [1.487, 2.490] & $<$1e-4 & 0.0009 \\
-Uniform classical $\lambda$\_med & SSIM & 0.035 & [0.030, 0.041] & 90\% & $<$1e-4 & $<$1e-4 & 0.90 & 1.20 & [0.023, 0.047] & $<$1e-4 & 0.0044 \\
-Uniform classical $\lambda$\_med & EPI & 0.005 & [0.001, 0.008] & 78\% & $<$1e-4 & $<$1e-4 & 0.51 & 0.25 & [0.000, 0.009] & 0.1187 & 1.0000 \\
-Uniform classical $\lambda$\_med & PSNR\_low & 8.678 & [7.912, 9.442] & 98\% & $<$1e-4 & $<$1e-4 & 0.99 & 2.07 & [7.684, 9.631] & $<$1e-4 & 0.0009 \\
-Uniform classical $\lambda$\_med & PSNR\_high & 0.191 & [-0.182, 0.561] & 61\% & 0.0608 & 1.0000 & 0.20 & 0.09 & [-0.302, 0.647] & 0.5226 & 1.0000 \\
-Uniform classical $\lambda$\_med & EPI\_low & 0.005 & [0.001, 0.009] & 80\% & $<$1e-4 & $<$1e-4 & 0.53 & 0.22 & [-0.000, 0.010] & 0.2288 & 1.0000 \\
-Uniform classical $\lambda$\_high & PSNR & 2.831 & [2.382, 3.320] & 98\% & $<$1e-4 & $<$1e-4 & 0.99 & 1.08 & [2.195, 3.513] & $<$1e-4 & 0.0009 \\
-Uniform classical $\lambda$\_high & SSIM & 0.063 & [0.055, 0.071] & 92\% & $<$1e-4 & $<$1e-4 & 0.94 & 1.42 & [0.044, 0.082] & $<$1e-4 & 0.0020 \\
-Uniform classical $\lambda$\_high & EPI & 0.012 & [0.007, 0.018] & 84\% & $<$1e-4 & $<$1e-4 & 0.68 & 0.40 & [0.006, 0.020] & 0.0040 & 0.2523 \\
-Uniform classical $\lambda$\_high & PSNR\_low & 11.345 & [10.531, 12.158] & 99\% & $<$1e-4 & $<$1e-4 & 1.00 & 2.55 & [10.291, 12.324] & $<$1e-4 & 0.0009 \\
-Uniform classical $\lambda$\_high & PSNR\_high & -0.023 & [-0.466, 0.430] & 56\% & 0.3888 & 1.0000 & 0.09 & -0.01 & [-0.705, 0.612] & 1.0000 & 1.0000 \\
-Uniform classical $\lambda$\_high & EPI\_low & 0.014 & [0.007, 0.021] & 86\% & $<$1e-4 & $<$1e-4 & 0.68 & 0.37 & [0.006, 0.023] & 0.0056 & 0.3360 \\
-Uniform RSGAR-ops S$\equiv$0.5 & PSNR & 0.205 & [-0.117, 0.566] & 40\% & 0.4214 & 1.0000 & -0.08 & 0.11 & [-0.250, 0.706] & 1.0000 & 1.0000 \\
-Uniform RSGAR-ops S$\equiv$0.5 & SSIM & 0.002 & [0.001, 0.004] & 59\% & 0.0095 & 0.3114 & 0.27 & 0.26 & [0.000, 0.005] & 0.0599 & 1.0000 \\
-Uniform RSGAR-ops S$\equiv$0.5 & EPI & 0.002 & [0.001, 0.003] & 63\% & $<$1e-4 & 0.0015 & 0.44 & 0.40 & [0.001, 0.004] & 0.0005 & 0.0411 \\
-Uniform RSGAR-ops S$\equiv$0.5 & PSNR\_low & 3.734 & [2.905, 4.596] & 79\% & $<$1e-4 & $<$1e-4 & 0.78 & 0.79 & [2.258, 5.312] & 0.0002 & 0.0153 \\
-Uniform RSGAR-ops S$\equiv$0.5 & PSNR\_high & -0.302 & [-0.509, -0.073] & 31\% & 0.0004 & 0.0175 & -0.38 & -0.25 & [-0.533, -0.043] & 0.0066 & 0.3814 \\
-Uniform RSGAR-ops S$\equiv$0.5 & EPI\_low & 0.003 & [0.002, 0.004] & 90\% & $<$1e-4 & $<$1e-4 & 0.86 & 0.52 & [0.002, 0.004] & $<$1e-4 & 0.0014 \\
-Uniform RSGAR-ops S$\equiv$1.0 & PSNR & 4.385 & [3.063, 5.687] & 64\% & $<$1e-4 & $<$1e-4 & 0.55 & 0.60 & [1.875, 7.108] & 0.0003 & 0.0256 \\
-Uniform RSGAR-ops S$\equiv$1.0 & SSIM & 0.127 & [0.099, 0.158] & 85\% & $<$1e-4 & $<$1e-4 & 0.88 & 0.78 & [0.059, 0.211] & $<$1e-4 & 0.0020 \\
-Uniform RSGAR-ops S$\equiv$1.0 & EPI & 0.036 & [0.028, 0.045] & 97\% & $<$1e-4 & $<$1e-4 & 0.94 & 0.78 & [0.023, 0.054] & $<$1e-4 & 0.0009 \\
-Uniform RSGAR-ops S$\equiv$1.0 & PSNR\_low & 17.399 & [16.093, 18.724] & 100\% & $<$1e-4 & $<$1e-4 & 1.00 & 2.35 & [14.921, 20.129] & $<$1e-4 & 0.0009 \\
-Uniform RSGAR-ops S$\equiv$1.0 & PSNR\_high & -3.578 & [-4.334, -2.812] & 13\% & $<$1e-4 & $<$1e-4 & -0.75 & -0.85 & [-4.810, -1.646] & 0.0019 & 0.1255 \\
-Uniform RSGAR-ops S$\equiv$1.0 & EPI\_low & 0.048 & [0.038, 0.060] & 97\% & $<$1e-4 & $<$1e-4 & 0.96 & 0.78 & [0.031, 0.072] & $<$1e-4 & 0.0009 \\
-Li \& Brown 2014 & PSNR & 2.605 & [1.752, 3.514] & 60\% & $<$1e-4 & 0.0003 & 0.48 & 0.53 & [1.225, 4.409] & 0.0013 & 0.0915 \\
-Li \& Brown 2014 & SSIM & 0.051 & [0.036, 0.070] & 81\% & $<$1e-4 & $<$1e-4 & 0.79 & 0.54 & [0.025, 0.091] & $<$1e-4 & 0.0009 \\
-Li \& Brown 2014 & EPI & 0.001 & [-0.001, 0.002] & 70\% & $<$1e-4 & 0.0005 & 0.47 & 0.09 & [-0.001, 0.002] & 0.0342 & 1.0000 \\
-Li \& Brown 2014 & PSNR\_low & 14.636 & [13.486, 15.815] & 100\% & $<$1e-4 & $<$1e-4 & 1.00 & 2.26 & [13.037, 16.511] & $<$1e-4 & 0.0009 \\
-Li \& Brown 2014 & PSNR\_high & -3.385 & [-4.041, -2.729] & 13\% & $<$1e-4 & $<$1e-4 & -0.82 & -0.92 & [-4.478, -1.742] & 0.0008 & 0.0629 \\
-Li \& Brown 2014 & EPI\_low & -0.000 & [-0.002, 0.001] & 70\% & 0.0054 & 0.1931 & 0.29 & -0.04 & [-0.002, 0.001] & 0.6705 & 1.0000 \\
-Input & PSNR & 0.748 & [0.519, 0.997] & 86\% & $<$1e-4 & $<$1e-4 & 0.83 & 0.55 & [0.405, 1.122] & 0.0010 & 0.0753 \\
-Input & SSIM & 0.004 & [0.002, 0.006] & 72\% & $<$1e-4 & $<$1e-4 & 0.57 & 0.39 & [0.002, 0.006] & 0.0013 & 0.0915 \\
-Input & EPI & 0.002 & [0.001, 0.002] & 72\% & $<$1e-4 & $<$1e-4 & 0.54 & 0.45 & [0.001, 0.002] & 0.0008 & 0.0629 \\
-Input & PSNR\_low & -0.706 & [-1.208, -0.283] & 67\% & 0.0087 & 0.2944 & 0.28 & -0.27 & [-1.760, -0.060] & 0.3038 & 1.0000 \\
-Input & PSNR\_high & 0.992 & [0.764, 1.251] & 95\% & $<$1e-4 & $<$1e-4 & 0.98 & 0.73 & [0.618, 1.462] & $<$1e-4 & 0.0009 \\
-Input & EPI\_low & 0.001 & [0.000, 0.001] & 66\% & 0.0010 & 0.0396 & 0.35 & 0.36 & [0.000, 0.001] & 0.0077 & 0.4384 \\
-RSGAR + Li \& Brown high operator & PSNR & 0.099 & [-0.051, 0.267] & 28\% & 0.7749 & 1.0000 & -0.04 & 0.11 & [-0.097, 0.364] & 0.5798 & 1.0000 \\
-RSGAR + Li \& Brown high operator & SSIM & -0.001 & [-0.002, 0.000] & 35\% & 0.8551 & 1.0000 & -0.02 & -0.12 & [-0.002, 0.000] & 0.3247 & 1.0000 \\
-RSGAR + Li \& Brown high operator & EPI & 0.001 & [-0.000, 0.001] & 52\% & $<$1e-4 & $<$1e-4 & 0.64 & 0.16 & [-0.000, 0.002] & 0.0034 & 0.2153 \\
-RSGAR + Li \& Brown high operator & PSNR\_low & 0.227 & [0.060, 0.420] & 23\% & 0.6695 & 1.0000 & -0.05 & 0.22 & [-0.048, 0.627] & 0.9323 & 1.0000 \\
-RSGAR + Li \& Brown high operator & PSNR\_high & 0.043 & [-0.114, 0.224] & 24\% & 0.1978 & 1.0000 & -0.16 & 0.05 & [-0.130, 0.289] & 0.2462 & 1.0000 \\
-RSGAR + Li \& Brown high operator & EPI\_low & -0.000 & [-0.001, 0.000] & 28\% & 0.5881 & 1.0000 & 0.07 & -0.06 & [-0.001, 0.000] & 0.1674 & 1.0000 \\
+Uniform classical $\lambda$\_med & PSNR\_masked & 1.871 & [1.396, 2.324] & 87\% & $<$1e-4 & $<$1e-4 & 0.80 & 0.72 & [1.020, 2.503] & 0.0007 & 0.0833 \\
+Uniform classical $\lambda$\_med & SSIM\_masked & 0.032 & [0.020, 0.042] & 83\% & $<$1e-4 & $<$1e-4 & 0.78 & 0.51 & [0.007, 0.051] & 0.0034 & 0.3297 \\
+Uniform classical $\lambda$\_med & PSNR & 2.364 & [1.870, 2.846] & 92\% & $<$1e-4 & $<$1e-4 & 0.87 & 0.86 & [1.605, 3.023] & $<$1e-4 & 0.0033 \\
+Uniform classical $\lambda$\_med & SSIM & 0.036 & [0.030, 0.043] & 90\% & $<$1e-4 & $<$1e-4 & 0.86 & 1.01 & [0.021, 0.050] & 0.0003 & 0.0335 \\
+Uniform classical $\lambda$\_med & EPI & 0.002 & [-0.002, 0.006] & 63\% & 0.0278 & 1.0000 & 0.23 & 0.10 & [-0.003, 0.008] & 1.0000 & 1.0000 \\
+Uniform classical $\lambda$\_med & PSNR\_low & 5.177 & [4.197, 6.072] & 88\% & $<$1e-4 & $<$1e-4 & 0.85 & 0.97 & [3.690, 6.543] & $<$1e-4 & 0.0055 \\
+Uniform classical $\lambda$\_med & PSNR\_high & 1.186 & [0.654, 1.702] & 70\% & $<$1e-4 & 0.0002 & 0.50 & 0.40 & [0.456, 1.834] & 0.0008 & 0.0999 \\
+Uniform classical $\lambda$\_med & EPI\_low & 0.003 & [-0.001, 0.007] & 71\% & 0.0001 & 0.0076 & 0.41 & 0.13 & [-0.001, 0.007] & 0.4683 & 1.0000 \\
+Uniform classical $\lambda$\_high & PSNR\_masked & 2.311 & [1.771, 2.823] & 87\% & $<$1e-4 & $<$1e-4 & 0.83 & 0.77 & [1.281, 3.080] & 0.0002 & 0.0263 \\
+Uniform classical $\lambda$\_high & SSIM\_masked & 0.057 & [0.043, 0.069] & 87\% & $<$1e-4 & $<$1e-4 & 0.84 & 0.76 & [0.025, 0.083] & 0.0016 & 0.1753 \\
+Uniform classical $\lambda$\_high & PSNR & 3.215 & [2.650, 3.775] & 97\% & $<$1e-4 & $<$1e-4 & 0.90 & 1.01 & [2.388, 3.954] & $<$1e-4 & 0.0023 \\
+Uniform classical $\lambda$\_high & SSIM & 0.064 & [0.055, 0.073] & 91\% & $<$1e-4 & $<$1e-4 & 0.91 & 1.30 & [0.042, 0.084] & $<$1e-4 & 0.0055 \\
+Uniform classical $\lambda$\_high & EPI & 0.009 & [0.004, 0.015] & 77\% & $<$1e-4 & $<$1e-4 & 0.55 & 0.29 & [0.002, 0.018] & 0.0539 & 1.0000 \\
+Uniform classical $\lambda$\_high & PSNR\_low & 7.528 & [6.490, 8.489] & 94\% & $<$1e-4 & $<$1e-4 & 0.90 & 1.32 & [5.951, 8.954] & $<$1e-4 & 0.0012 \\
+Uniform classical $\lambda$\_high & PSNR\_high & 0.856 & [0.228, 1.440] & 69\% & 0.0003 & 0.0170 & 0.39 & 0.25 & [-0.104, 1.646] & 0.0139 & 1.0000 \\
+Uniform classical $\lambda$\_high & EPI\_low & 0.012 & [0.006, 0.018] & 82\% & $<$1e-4 & $<$1e-4 & 0.64 & 0.32 & [0.005, 0.019] & 0.0182 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$0.5 & PSNR\_masked & 0.610 & [0.170, 1.023] & 61\% & 0.0002 & 0.0139 & 0.39 & 0.26 & [-0.133, 1.161] & 0.0104 & 0.8117 \\
+Uniform RSGAR-ops S$\equiv$0.5 & SSIM\_masked & 0.003 & [-0.006, 0.010] & 68\% & $<$1e-4 & 0.0019 & 0.44 & 0.07 & [-0.009, 0.011] & 0.0120 & 0.9264 \\
+Uniform RSGAR-ops S$\equiv$0.5 & PSNR & 0.681 & [0.191, 1.150] & 68\% & $<$1e-4 & 0.0013 & 0.45 & 0.25 & [-0.149, 1.357] & 0.0304 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$0.5 & SSIM & 0.004 & [-0.000, 0.007] & 76\% & $<$1e-4 & 0.0001 & 0.51 & 0.18 & [-0.002, 0.009] & 0.0304 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$0.5 & EPI & -0.001 & [-0.002, 0.000] & 41\% & 0.0250 & 0.9491 & -0.24 & -0.13 & [-0.002, 0.000] & 0.1415 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$0.5 & PSNR\_low & -0.369 & [-1.138, 0.365] & 49\% & 0.6867 & 1.0000 & -0.04 & -0.09 & [-1.485, 0.618] & 0.8317 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$0.5 & PSNR\_high & 1.260 & [0.786, 1.713] & 66\% & $<$1e-4 & $<$1e-4 & 0.57 & 0.49 & [0.675, 1.798] & 0.0003 & 0.0433 \\
+Uniform RSGAR-ops S$\equiv$0.5 & EPI\_low & -0.000 & [-0.002, 0.002] & 63\% & 0.0413 & 1.0000 & 0.21 & -0.02 & [-0.002, 0.002] & 0.7660 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$1.0 & PSNR\_masked & 0.388 & [-0.070, 0.892] & 45\% & 0.6059 & 1.0000 & 0.05 & 0.14 & [-0.364, 1.362] & 0.7660 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$1.0 & SSIM\_masked & 0.020 & [0.011, 0.030] & 61\% & 0.0002 & 0.0122 & 0.39 & 0.39 & [0.005, 0.043] & 0.0139 & 1.0000 \\
+Uniform RSGAR-ops S$\equiv$1.0 & PSNR & 2.988 & [2.302, 3.704] & 72\% & $<$1e-4 & $<$1e-4 & 0.72 & 0.76 & [2.048, 4.106] & $<$1e-4 & 0.0012 \\
+Uniform RSGAR-ops S$\equiv$1.0 & SSIM & 0.053 & [0.039, 0.069] & 85\% & $<$1e-4 & $<$1e-4 & 0.85 & 0.63 & [0.028, 0.089] & $<$1e-4 & 0.0012 \\
+Uniform RSGAR-ops S$\equiv$1.0 & EPI & -0.002 & [-0.003, -0.001] & 37\% & $<$1e-4 & 0.0008 & -0.46 & -0.38 & [-0.003, -0.001] & 0.0004 & 0.0537 \\
+Uniform RSGAR-ops S$\equiv$1.0 & PSNR\_low & 10.024 & [9.072, 11.021] & 97\% & $<$1e-4 & $<$1e-4 & 0.99 & 1.82 & [8.722, 11.602] & $<$1e-4 & 0.0012 \\
+Uniform RSGAR-ops S$\equiv$1.0 & PSNR\_high & -2.375 & [-2.918, -1.826] & 12\% & $<$1e-4 & $<$1e-4 & -0.84 & -0.81 & [-3.233, -1.338] & 0.0002 & 0.0263 \\
+Uniform RSGAR-ops S$\equiv$1.0 & EPI\_low & -0.002 & [-0.004, -0.000] & 45\% & 0.0179 & 0.7702 & -0.25 & -0.20 & [-0.005, 0.000] & 0.0237 & 1.0000 \\
+Li \& Brown 2014 & PSNR\_masked & 0.388 & [-0.070, 0.892] & 45\% & 0.6059 & 1.0000 & 0.05 & 0.14 & [-0.364, 1.362] & 0.7660 & 1.0000 \\
+Li \& Brown 2014 & SSIM\_masked & 0.020 & [0.011, 0.030] & 61\% & 0.0002 & 0.0122 & 0.39 & 0.39 & [0.005, 0.043] & 0.0139 & 1.0000 \\
+Li \& Brown 2014 & PSNR & 2.988 & [2.302, 3.704] & 72\% & $<$1e-4 & $<$1e-4 & 0.72 & 0.76 & [2.048, 4.106] & $<$1e-4 & 0.0012 \\
+Li \& Brown 2014 & SSIM & 0.053 & [0.039, 0.069] & 85\% & $<$1e-4 & $<$1e-4 & 0.85 & 0.63 & [0.028, 0.089] & $<$1e-4 & 0.0012 \\
+Li \& Brown 2014 & EPI & -0.002 & [-0.003, -0.001] & 37\% & $<$1e-4 & 0.0008 & -0.46 & -0.38 & [-0.003, -0.001] & 0.0004 & 0.0537 \\
+Li \& Brown 2014 & PSNR\_low & 10.024 & [9.072, 11.021] & 97\% & $<$1e-4 & $<$1e-4 & 0.99 & 1.82 & [8.722, 11.602] & $<$1e-4 & 0.0012 \\
+Li \& Brown 2014 & PSNR\_high & -2.375 & [-2.918, -1.826] & 12\% & $<$1e-4 & $<$1e-4 & -0.84 & -0.81 & [-3.233, -1.338] & 0.0002 & 0.0263 \\
+Li \& Brown 2014 & EPI\_low & -0.002 & [-0.004, -0.000] & 45\% & 0.0179 & 0.7702 & -0.25 & -0.20 & [-0.005, 0.000] & 0.0237 & 1.0000 \\
+Input & PSNR\_masked & 1.481 & [1.068, 1.867] & 88\% & $<$1e-4 & $<$1e-4 & 0.82 & 0.67 & [0.876, 2.047] & 0.0001 & 0.0201 \\
+Input & SSIM\_masked & 0.008 & [-0.001, 0.014] & 78\% & $<$1e-4 & $<$1e-4 & 0.65 & 0.17 & [-0.004, 0.017] & 0.0034 & 0.3297 \\
+Input & PSNR & 1.132 & [0.645, 1.601] & 82\% & $<$1e-4 & $<$1e-4 & 0.68 & 0.43 & [0.325, 1.824] & 0.0077 & 0.6383 \\
+Input & SSIM & 0.005 & [0.001, 0.009] & 75\% & $<$1e-4 & $<$1e-4 & 0.55 & 0.22 & [-0.002, 0.010] & 0.0304 & 1.0000 \\
+Input & EPI & -0.001 & [-0.002, -0.000] & 37\% & 0.0009 & 0.0531 & -0.35 & -0.21 & [-0.002, -0.000] & 0.0665 & 1.0000 \\
+Input & PSNR\_low & -1.825 & [-2.640, -1.102] & 49\% & 0.0210 & 0.8207 & -0.24 & -0.42 & [-3.184, -0.641] & 0.0090 & 0.7261 \\
+Input & PSNR\_high & 2.174 & [1.713, 2.612] & 97\% & $<$1e-4 & $<$1e-4 & 0.92 & 0.87 & [1.685, 2.700] & $<$1e-4 & 0.0012 \\
+Input & EPI\_low & -0.001 & [-0.003, 0.001] & 45\% & 0.2159 & 1.0000 & -0.13 & -0.11 & [-0.003, 0.001] & 0.4423 & 1.0000 \\
+RSGAR (native high operator) & PSNR\_masked & 0.274 & [-0.119, 0.644] & 53\% & 0.0911 & 1.0000 & 0.19 & 0.13 & [-0.218, 0.761] & 0.2121 & 1.0000 \\
+RSGAR (native high operator) & SSIM\_masked & 0.017 & [0.008, 0.027] & 52\% & 0.0085 & 0.4185 & 0.30 & 0.30 & [0.002, 0.035] & 0.0483 & 1.0000 \\
+RSGAR (native high operator) & PSNR & 0.277 & [-0.116, 0.654] & 52\% & 0.1275 & 1.0000 & 0.17 & 0.13 & [-0.230, 0.786] & 0.2462 & 1.0000 \\
+RSGAR (native high operator) & SSIM & 0.013 & [0.006, 0.023] & 51\% & 0.0151 & 0.6949 & 0.27 & 0.27 & [0.001, 0.028] & 0.0599 & 1.0000 \\
+RSGAR (native high operator) & EPI & 0.004 & [-0.001, 0.010] & 32\% & 0.1837 & 1.0000 & -0.15 & 0.14 & [-0.002, 0.015] & 0.8650 & 1.0000 \\
+RSGAR (native high operator) & PSNR\_low & 0.992 & [0.590, 1.445] & 62\% & $<$1e-4 & 0.0019 & 0.48 & 0.41 & [0.409, 1.641] & 0.0034 & 0.3297 \\
+RSGAR (native high operator) & PSNR\_high & -0.036 & [-0.458, 0.342] & 48\% & 0.9960 & 1.0000 & -0.00 & -0.02 & [-0.532, 0.464] & 0.6705 & 1.0000 \\
+RSGAR (native high operator) & EPI\_low & 0.008 & [0.002, 0.015] & 52\% & 0.0032 & 0.1709 & 0.34 & 0.21 & [0.001, 0.018] & 0.0987 & 1.0000 \\
+Yang 2019 & PSNR\_masked & 0.876 & [0.413, 1.319] & 72\% & $<$1e-4 & $<$1e-4 & 0.53 & 0.36 & [0.140, 1.482] & 0.0028 & 0.2920 \\
+Yang 2019 & SSIM\_masked & 0.013 & [0.001, 0.023] & 77\% & $<$1e-4 & $<$1e-4 & 0.54 & 0.21 & [-0.012, 0.031] & 0.0047 & 0.4129 \\
+Yang 2019 & PSNR & 0.902 & [0.425, 1.345] & 72\% & $<$1e-4 & $<$1e-4 & 0.55 & 0.36 & [0.155, 1.554] & 0.0182 & 1.0000 \\
+Yang 2019 & SSIM & 0.015 & [0.009, 0.022] & 78\% & $<$1e-4 & $<$1e-4 & 0.60 & 0.42 & [-0.001, 0.028] & 0.0034 & 0.3297 \\
+Yang 2019 & EPI & 0.003 & [-0.003, 0.011] & 66\% & 0.0274 & 1.0000 & 0.23 & 0.08 & [-0.002, 0.009] & 0.3038 & 1.0000 \\
+Yang 2019 & PSNR\_low & 1.028 & [0.259, 1.721] & 79\% & $<$1e-4 & 0.0001 & 0.51 & 0.25 & [-0.045, 2.020] & 0.0432 & 1.0000 \\
+Yang 2019 & PSNR\_high & 1.046 & [0.527, 1.539] & 66\% & $<$1e-4 & 0.0019 & 0.45 & 0.37 & [0.318, 1.703] & 0.0019 & 0.2123 \\
+Yang 2019 & EPI\_low & 0.004 & [-0.004, 0.013] & 63\% & 0.0170 & 0.7499 & 0.25 & 0.08 & [-0.002, 0.011] & 0.3465 & 1.0000 \\
+RSGAR + Yang high operator & PSNR\_masked & 0.006 & [-0.371, 0.357] & 50\% & 0.7605 & 1.0000 & 0.03 & 0.00 & [-0.522, 0.502] & 0.8986 & 1.0000 \\
+RSGAR + Yang high operator & SSIM\_masked & 0.011 & [0.003, 0.020] & 49\% & 0.0650 & 1.0000 & 0.21 & 0.22 & [-0.002, 0.026] & 0.1674 & 1.0000 \\
+RSGAR + Yang high operator & PSNR & 0.012 & [-0.369, 0.375] & 48\% & 0.9148 & 1.0000 & 0.01 & 0.01 & [-0.531, 0.533] & 0.9661 & 1.0000 \\
+RSGAR + Yang high operator & SSIM & 0.010 & [0.003, 0.019] & 49\% & 0.0851 & 1.0000 & 0.19 & 0.22 & [-0.001, 0.023] & 0.1540 & 1.0000 \\
+RSGAR + Yang high operator & EPI & 0.009 & [0.003, 0.016] & 48\% & 0.0272 & 1.0000 & 0.25 & 0.25 & [0.001, 0.021] & 0.0208 & 1.0000 \\
+RSGAR + Yang high operator & PSNR\_low & 0.765 & [0.386, 1.182] & 62\% & 0.0004 & 0.0222 & 0.40 & 0.34 & [0.208, 1.399] & 0.0599 & 1.0000 \\
+RSGAR + Yang high operator & PSNR\_high & -0.317 & [-0.741, 0.060] & 42\% & 0.0995 & 1.0000 & -0.19 & -0.14 & [-0.872, 0.235] & 0.3247 & 1.0000 \\
+RSGAR + Yang high operator & EPI\_low & 0.009 & [0.003, 0.018] & 55\% & $<$1e-4 & 0.0015 & 0.49 & 0.22 & [0.001, 0.020] & 0.0028 & 0.2920 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -168,10 +439,11 @@ RSGAR + Li \& Brown high operator & EPI\_low & -0.000 & [-0.001, 0.000] & 28\% &
 \toprule
 \textbf{Variant} & \textbf{PSNR} & \textbf{SSIM} & \textbf{EPI} & \textbf{PSNR low} & \textbf{PSNR high} & \textbf{EPI low} \\
 \midrule
-veil subtraction only & 21.12 & 0.8708 & 0.8675 & 34.71 & 14.29 & 0.8963 \\
-w/o Track 1 (variational) (component already off in the tuned pipeline: row = full RSGAR) & 21.13 & 0.8735 & 0.8698 & 34.73 & 14.30 & 0.8968 \\
-w/o pyramid blending (per-pixel mix) & 21.12 & 0.8730 & 0.8696 & 34.62 & 14.30 & 0.8968 \\
-full RSGAR & 21.13 & 0.8735 & 0.8698 & 34.73 & 14.30 & 0.8968 \\
+veil subtraction only & 21.16 & 0.8555 & 0.8559 & 29.06 & 14.90 & 0.8762 \\
+w/o Track 1 (variational) & 21.52 & 0.8746 & 0.8671 & 30.15 & 14.94 & 0.8880 \\
+w/o pyramid blending (per-pixel mix) & 21.22 & 0.8672 & 0.8580 & 29.44 & 14.81 & 0.8795 \\
+full RSGAR & 21.52 & 0.8746 & 0.8671 & 30.14 & 14.94 & 0.8880 \\
+Input (unchanged) & 20.39 & 0.8697 & 0.8681 & 31.96 & 12.77 & 0.8891 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -179,54 +451,86 @@ full RSGAR & 21.13 & 0.8735 & 0.8698 & 34.73 & 14.30 & 0.8968 \\
 \begin{table}[t]
 \centering
 \small
-\caption{RQ3 -- feature-combination ablation ranked by severity PLCC, with downstream restoration (supervised L1-logistic fusion retrained per subset on the calibration split unless noted). FP clean = share of clean pixels (oracle $<$ 0.1) with estimated severity $>$ 0.17.}
+\caption{RQ3 -- feature-combination ablation ranked by severity PLCC, with downstream restoration (supervised L1-logistic fusion retrained per subset on the calibration split unless noted). FP clean = share of clean pixels (oracle $<$ 0.1) with estimated severity $>$ 0.17. Masked PSNR (inside the reflection mask) is the primary restoration metric; 120 of 120 images have a mask. 120 images from 18 source photographs.}
 \label{tab:rq3}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccccccccc}
+\begin{tabular}{lccccccccccccc}
 \toprule
-\textbf{Rank} & \textbf{Configuration} & \textbf{#fam} & \textbf{PLCC} & \textbf{SROCC} & \textbf{AUROC} & \textbf{mIoU} & \textbf{FP clean $\downarrow$} & \textbf{PSNR} & \textbf{SSIM} & \textbf{EPI} & \textbf{PSNR low} & \textbf{PSNR high} \\
+\textbf{Rank} & \textbf{Configuration} & \textbf{#fam} & \textbf{PLCC} & \textbf{SROCC} & \textbf{AUROC} & \textbf{mIoU} & \textbf{FP clean $\downarrow$} & \textbf{masked PSNR} & \textbf{PSNR} & \textbf{SSIM} & \textbf{EPI} & \textbf{PSNR low} & \textbf{PSNR high} \\
 \midrule
-1 & All 5, gradient boosting & 5 & 0.550 & 0.533 & 0.844 & 0.355 & 0.293 & 21.13 & 0.8735 & 0.8698 & 34.73 & 14.30 \\
-2 & Full RSGAR (all 5 + gate + GF) & 5 & 0.526 & 0.520 & 0.834 & 0.329 & 0.505 & 21.01 & 0.8723 & 0.8690 & 34.23 & 14.26 \\
-3 & All 5, no gate & 5 & 0.525 & 0.511 & 0.829 & 0.315 & 0.592 & 20.93 & 0.8684 & 0.8684 & 33.99 & 14.20 \\
-4 & All 5, no GF & 5 & 0.521 & 0.512 & 0.832 & 0.331 & 0.493 & 21.01 & 0.8717 & 0.8687 & 34.13 & 14.28 \\
-5 & Spatial/Ghosting + Edge/Structural + Local Contrast + Colour/Luminance & 4 & 0.520 & 0.517 & 0.833 & 0.327 & 0.486 & 20.97 & 0.8719 & 0.8688 & 34.26 & 14.21 \\
-6 & All 5, no gate, no GF & 5 & 0.520 & 0.503 & 0.827 & 0.317 & 0.579 & 20.93 & 0.8678 & 0.8681 & 33.89 & 14.22 \\
-7 & Spatial/Ghosting + Edge/Structural + Local Contrast + Frequency & 4 & 0.504 & 0.484 & 0.815 & 0.301 & 0.552 & 20.94 & 0.8728 & 0.8690 & 34.39 & 14.18 \\
-8 & Edge/Structural + Local Contrast + Frequency + Colour/Luminance & 4 & 0.499 & 0.495 & 0.816 & 0.316 & 0.528 & 21.01 & 0.8721 & 0.8691 & 34.13 & 14.29 \\
-9 & Spatial/Ghosting + Edge/Structural + Frequency + Colour/Luminance & 4 & 0.496 & 0.490 & 0.813 & 0.305 & 0.537 & 20.65 & 0.8696 & 0.8685 & 34.27 & 13.87 \\
-10 & Spatial/Ghosting + Edge/Structural + Local Contrast & 3 & 0.495 & 0.476 & 0.812 & 0.295 & 0.562 & 20.88 & 0.8724 & 0.8689 & 34.45 & 14.11 \\
-11 & Edge/Structural + Frequency + Colour/Luminance & 3 & 0.495 & 0.491 & 0.814 & 0.304 & 0.544 & 20.69 & 0.8700 & 0.8688 & 34.27 & 13.89 \\
-12 & Edge/Structural + Local Contrast + Colour/Luminance & 3 & 0.493 & 0.491 & 0.814 & 0.310 & 0.504 & 20.93 & 0.8717 & 0.8689 & 34.23 & 14.19 \\
-13 & Spatial/Ghosting + Local Contrast + Frequency + Colour/Luminance & 4 & 0.493 & 0.495 & 0.817 & 0.322 & 0.558 & 21.03 & 0.8723 & 0.8690 & 34.15 & 14.26 \\
-14 & Edge/Structural + Local Contrast + Frequency & 3 & 0.486 & 0.466 & 0.803 & 0.298 & 0.571 & 20.95 & 0.8727 & 0.8692 & 34.36 & 14.20 \\
-15 & Edge/Structural + Local Contrast & 2 & 0.481 & 0.460 & 0.801 & 0.296 & 0.569 & 20.85 & 0.8722 & 0.8689 & 34.48 & 14.07 \\
-16 & Spatial/Ghosting + Local Contrast + Colour/Luminance & 3 & 0.476 & 0.479 & 0.812 & 0.318 & 0.551 & 20.89 & 0.8720 & 0.8688 & 34.38 & 14.09 \\
-17 & Spatial/Ghosting + Edge/Structural + Colour/Luminance & 3 & 0.475 & 0.476 & 0.799 & 0.296 & 0.533 & 20.67 & 0.8699 & 0.8686 & 34.49 & 13.82 \\
-18 & Edge/Structural + Colour/Luminance & 2 & 0.475 & 0.476 & 0.801 & 0.293 & 0.540 & 20.71 & 0.8702 & 0.8689 & 34.49 & 13.83 \\
-19 & Spatial/Ghosting + Edge/Structural + Frequency & 3 & 0.461 & 0.431 & 0.778 & 0.277 & 0.695 & 20.69 & 0.8714 & 0.8686 & 34.54 & 13.87 \\
-20 & Spatial/Ghosting + Local Contrast + Frequency & 3 & 0.460 & 0.450 & 0.794 & 0.292 & 0.590 & 20.94 & 0.8727 & 0.8691 & 34.45 & 14.14 \\
-21 & Local Contrast + Frequency + Colour/Luminance & 3 & 0.457 & 0.469 & 0.800 & 0.312 & 0.581 & 20.92 & 0.8716 & 0.8690 & 34.18 & 14.15 \\
-22 & Edge/Structural + Frequency & 2 & 0.457 & 0.427 & 0.785 & 0.270 & 0.783 & 20.70 & 0.8719 & 0.8687 & 34.83 & 13.82 \\
-23 & Spatial/Ghosting + Frequency + Colour/Luminance & 3 & 0.448 & 0.452 & 0.783 & 0.279 & 0.544 & 20.64 & 0.8702 & 0.8687 & 34.54 & 13.77 \\
-24 & Frequency + Colour/Luminance & 2 & 0.448 & 0.449 & 0.785 & 0.274 & 0.563 & 20.68 & 0.8709 & 0.8687 & 34.65 & 13.78 \\
-25 & Spatial/Ghosting + Edge/Structural & 2 & 0.446 & 0.426 & 0.770 & 0.268 & 0.701 & 20.72 & 0.8718 & 0.8689 & 34.79 & 13.82 \\
-26 & Spatial/Ghosting + Local Contrast & 2 & 0.446 & 0.436 & 0.790 & 0.293 & 0.627 & 20.87 & 0.8722 & 0.8688 & 34.53 & 14.05 \\
-27 & Edge/Structural & 1 & 0.445 & 0.418 & 0.777 & 0.262 & 0.786 & 20.66 & 0.8716 & 0.8687 & 35.01 & 13.70 \\
-28 & Local Contrast + Colour/Luminance & 2 & 0.440 & 0.452 & 0.789 & 0.304 & 0.577 & 20.86 & 0.8718 & 0.8689 & 34.50 & 14.03 \\
-29 & Local Contrast + Frequency & 2 & 0.431 & 0.434 & 0.775 & 0.292 & 0.590 & 20.87 & 0.8721 & 0.8690 & 34.52 & 14.06 \\
-30 & All 5, entropy fusion (unsup.) & 5 & 0.426 & 0.335 & 0.750 & 0.257 & 0.403 & 20.66 & 0.8711 & 0.8686 & 34.24 & 13.83 \\
-31 & Local Contrast & 1 & 0.420 & 0.425 & 0.771 & 0.284 & 0.589 & 20.79 & 0.8718 & 0.8688 & 34.67 & 13.93 \\
-32 & Spatial/Ghosting + Frequency & 2 & 0.415 & 0.401 & 0.760 & 0.261 & 0.722 & 20.68 & 0.8713 & 0.8686 & 34.78 & 13.79 \\
-33 & Frequency & 1 & 0.356 & 0.337 & 0.728 & 0.230 & 0.872 & 20.60 & 0.8711 & 0.8683 & 35.02 & 13.65 \\
-34 & Spatial/Ghosting + Colour/Luminance & 2 & 0.349 & 0.377 & 0.730 & 0.246 & 0.613 & 20.67 & 0.8707 & 0.8688 & 35.18 & 13.66 \\
-35 & Edge/Structural only (unsup. map) & 1 & 0.346 & 0.283 & 0.713 & 0.265 & 0.593 & 20.85 & 0.8721 & 0.8685 & 34.93 & 13.96 \\
-36 & Colour/Luminance & 1 & 0.342 & 0.374 & 0.724 & 0.241 & 0.594 & 20.65 & 0.8705 & 0.8689 & 35.22 & 13.64 \\
-37 & Frequency only (unsup. map) & 1 & 0.328 & 0.272 & 0.697 & 0.260 & 0.450 & 20.35 & 0.8646 & 0.8678 & 32.98 & 13.86 \\
-38 & Spatial/Ghosting & 1 & 0.325 & 0.329 & 0.714 & 0.231 & 0.888 & 20.64 & 0.8712 & 0.8687 & 35.38 & 13.58 \\
-39 & Local Contrast only (unsup. map) & 1 & 0.323 & 0.294 & 0.717 & 0.233 & 0.356 & 20.12 & 0.8608 & 0.8667 & 31.44 & 13.93 \\
-40 & Spatial/Ghosting only (unsup. map) & 1 & 0.322 & 0.234 & 0.699 & 0.247 & 0.368 & 20.13 & 0.8651 & 0.8663 & 30.40 & 14.24 \\
-41 & Colour/Luminance only (unsup. map) & 1 & 0.288 & 0.250 & 0.683 & 0.238 & 0.461 & 20.62 & 0.8675 & 0.8678 & 34.33 & 13.77 \\
+1 & All 5, gradient boosting & 5 & 0.595 & 0.595 & 0.836 & 0.394 & 0.193 & 19.13 & 21.52 & 0.8746 & 0.8671 & 30.14 & 14.94 \\
+2 & Spatial/Ghosting + Edge/Structural + Local Contrast + Colour/Luminance & 4 & 0.557 & 0.521 & 0.846 & 0.319 & 0.293 & 17.91 & 20.62 & 0.8719 & 0.8693 & 31.80 & 13.13 \\
+3 & Spatial/Ghosting + Edge/Structural + Local Contrast & 3 & 0.553 & 0.509 & 0.849 & 0.313 & 0.233 & 17.91 & 20.62 & 0.8721 & 0.8692 & 31.76 & 13.12 \\
+4 & Full RSGAR (all 5 + gate + GF) & 5 & 0.551 & 0.512 & 0.838 & 0.340 & 0.323 & 18.16 & 20.83 & 0.8732 & 0.8691 & 31.68 & 13.41 \\
+5 & Spatial/Ghosting + Edge/Structural + Local Contrast + Frequency & 4 & 0.549 & 0.508 & 0.845 & 0.332 & 0.266 & 18.10 & 20.78 & 0.8732 & 0.8692 & 31.64 & 13.34 \\
+6 & All 5, no GF & 5 & 0.548 & 0.508 & 0.837 & 0.342 & 0.317 & 18.19 & 20.86 & 0.8733 & 0.8692 & 31.66 & 13.45 \\
+7 & Edge/Structural + Local Contrast + Frequency + Colour/Luminance & 4 & 0.548 & 0.513 & 0.836 & 0.337 & 0.329 & 18.15 & 20.83 & 0.8730 & 0.8691 & 31.71 & 13.39 \\
+8 & All 5, no gate & 5 & 0.548 & 0.507 & 0.839 & 0.337 & 0.338 & 18.18 & 20.88 & 0.8734 & 0.8690 & 31.77 & 13.43 \\
+9 & Edge/Structural + Local Contrast & 2 & 0.547 & 0.511 & 0.849 & 0.308 & 0.229 & 17.90 & 20.60 & 0.8718 & 0.8691 & 31.77 & 13.10 \\
+10 & Edge/Structural + Local Contrast + Colour/Luminance & 3 & 0.545 & 0.512 & 0.845 & 0.308 & 0.303 & 17.89 & 20.61 & 0.8716 & 0.8691 & 31.87 & 13.08 \\
+11 & All 5, no gate, no GF & 5 & 0.545 & 0.502 & 0.837 & 0.339 & 0.331 & 18.22 & 20.92 & 0.8735 & 0.8690 & 31.76 & 13.47 \\
+12 & Edge/Structural + Local Contrast + Frequency & 3 & 0.545 & 0.509 & 0.844 & 0.333 & 0.266 & 18.09 & 20.77 & 0.8729 & 0.8692 & 31.68 & 13.32 \\
+13 & Edge/Structural + Colour/Luminance & 2 & 0.506 & 0.483 & 0.822 & 0.301 & 0.362 & 17.88 & 20.59 & 0.8714 & 0.8690 & 31.86 & 13.05 \\
+14 & Edge/Structural + Frequency + Colour/Luminance & 3 & 0.505 & 0.481 & 0.818 & 0.313 & 0.386 & 17.99 & 20.70 & 0.8719 & 0.8690 & 31.78 & 13.21 \\
+15 & Spatial/Ghosting + Edge/Structural + Frequency + Colour/Luminance & 4 & 0.504 & 0.480 & 0.818 & 0.319 & 0.386 & 18.00 & 20.68 & 0.8721 & 0.8693 & 31.63 & 13.25 \\
+16 & Spatial/Ghosting + Edge/Structural + Colour/Luminance & 3 & 0.503 & 0.480 & 0.819 & 0.305 & 0.365 & 17.87 & 20.57 & 0.8714 & 0.8691 & 31.77 & 13.07 \\
+17 & Spatial/Ghosting + Edge/Structural + Frequency & 3 & 0.491 & 0.461 & 0.813 & 0.302 & 0.329 & 17.90 & 20.56 & 0.8717 & 0.8692 & 31.59 & 13.12 \\
+18 & Spatial/Ghosting + Edge/Structural & 2 & 0.484 & 0.455 & 0.807 & 0.294 & 0.298 & 17.85 & 20.53 & 0.8715 & 0.8692 & 31.68 & 13.05 \\
+19 & Spatial/Ghosting + Local Contrast + Frequency + Colour/Luminance & 4 & 0.479 & 0.463 & 0.817 & 0.291 & 0.417 & 17.92 & 20.62 & 0.8710 & 0.8689 & 31.68 & 13.11 \\
+20 & Local Contrast + Frequency + Colour/Luminance & 3 & 0.470 & 0.466 & 0.805 & 0.293 & 0.431 & 17.92 & 20.62 & 0.8710 & 0.8688 & 31.70 & 13.10 \\
+21 & Edge/Structural + Frequency & 2 & 0.463 & 0.433 & 0.795 & 0.287 & 0.371 & 17.77 & 20.50 & 0.8708 & 0.8688 & 31.90 & 12.91 \\
+22 & Edge/Structural & 1 & 0.463 & 0.433 & 0.795 & 0.278 & 0.346 & 17.73 & 20.46 & 0.8706 & 0.8688 & 31.92 & 12.87 \\
+23 & Spatial/Ghosting + Local Contrast + Colour/Luminance & 3 & 0.460 & 0.450 & 0.813 & 0.273 & 0.372 & 17.83 & 20.56 & 0.8708 & 0.8689 & 31.92 & 13.01 \\
+24 & Spatial/Ghosting + Local Contrast + Frequency & 3 & 0.458 & 0.439 & 0.810 & 0.283 & 0.384 & 17.93 & 20.61 & 0.8713 & 0.8689 & 31.70 & 13.13 \\
+25 & Spatial/Ghosting + Local Contrast & 2 & 0.454 & 0.432 & 0.808 & 0.274 & 0.317 & 17.86 & 20.56 & 0.8711 & 0.8690 & 31.86 & 13.03 \\
+26 & Local Contrast + Colour/Luminance & 2 & 0.449 & 0.455 & 0.798 & 0.268 & 0.381 & 17.80 & 20.53 & 0.8706 & 0.8688 & 31.98 & 12.95 \\
+27 & Local Contrast + Frequency & 2 & 0.438 & 0.434 & 0.790 & 0.276 & 0.397 & 17.90 & 20.58 & 0.8710 & 0.8688 & 31.69 & 13.09 \\
+28 & Frequency + Colour/Luminance & 2 & 0.435 & 0.439 & 0.781 & 0.271 & 0.448 & 17.82 & 20.55 & 0.8708 & 0.8687 & 31.86 & 12.97 \\
+29 & Spatial/Ghosting + Frequency + Colour/Luminance & 3 & 0.431 & 0.429 & 0.787 & 0.267 & 0.440 & 17.83 & 20.53 & 0.8708 & 0.8688 & 31.71 & 12.99 \\
+30 & Local Contrast & 1 & 0.429 & 0.433 & 0.790 & 0.260 & 0.331 & 17.80 & 20.52 & 0.8707 & 0.8689 & 31.90 & 12.97 \\
+31 & All 5, entropy fusion (unsup.) & 5 & 0.411 & 0.365 & 0.785 & 0.267 & 0.380 & 17.96 & 20.54 & 0.8711 & 0.8692 & 31.32 & 13.22 \\
+32 & Spatial/Ghosting + Frequency & 2 & 0.408 & 0.387 & 0.771 & 0.264 & 0.400 & 17.82 & 20.50 & 0.8708 & 0.8689 & 31.70 & 13.00 \\
+33 & Edge/Structural only (unsup. map) & 1 & 0.382 & 0.331 & 0.738 & 0.307 & 0.348 & 18.27 & 20.80 & 0.8721 & 0.8683 & 31.31 & 13.56 \\
+34 & Spatial/Ghosting + Colour/Luminance & 2 & 0.363 & 0.369 & 0.749 & 0.245 & 0.454 & 17.73 & 20.45 & 0.8704 & 0.8688 & 31.90 & 12.86 \\
+35 & Frequency & 1 & 0.360 & 0.345 & 0.736 & 0.243 & 0.564 & 17.67 & 20.41 & 0.8702 & 0.8688 & 31.95 & 12.80 \\
+36 & Colour/Luminance & 1 & 0.355 & 0.366 & 0.723 & 0.245 & 0.482 & 17.70 & 20.44 & 0.8703 & 0.8688 & 31.99 & 12.83 \\
+37 & Spatial/Ghosting & 1 & 0.335 & 0.321 & 0.730 & 0.239 & 0.380 & 17.70 & 20.44 & 0.8704 & 0.8689 & 31.96 & 12.83 \\
+38 & Frequency only (unsup. map) & 1 & 0.317 & 0.282 & 0.717 & 0.274 & 0.317 & 17.92 & 20.42 & 0.8703 & 0.8685 & 31.11 & 13.25 \\
+39 & Spatial/Ghosting only (unsup. map) & 1 & 0.283 & 0.255 & 0.724 & 0.259 & 0.400 & 18.40 & 20.76 & 0.8709 & 0.8670 & 30.46 & 13.71 \\
+40 & Local Contrast only (unsup. map) & 1 & 0.280 & 0.302 & 0.732 & 0.240 & 0.390 & 18.02 & 20.40 & 0.8676 & 0.8693 & 30.06 & 13.34 \\
+41 & Colour/Luminance only (unsup. map) & 1 & 0.275 & 0.270 & 0.696 & 0.236 & 0.510 & 17.89 & 20.57 & 0.8692 & 0.8686 & 31.78 & 13.06 \\
+-- & Input (unchanged) & -- & -- & -- & -- & -- & -- & 17.65 & 20.39 & 0.8697 & 0.8681 & 31.96 & 12.77 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ3 -- primary inference: exact sign-flip tests on per-source mean differences, Holm-corrected within each family (F: components of the severity estimator, confirmatory; G: gradient boosting vs L1-logistic, secondary).}
+\label{tab:rq3exact}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Family} & \textbf{Comparison} & \textbf{Metric} & \textbf{mean $\Delta$ (images)} & \textbf{mean $\Delta$ (sources)} & \textbf{95\% CI (sources resampled)} & \textbf{sources favouring the first} & \textbf{p (sign-flip)} & \textbf{p (Holm, family)} \\
+\midrule
+F & Full RSGAR (all 5 + gate + GF) vs All 5, no gate & PLCC & 0.003 & 0.002 & [-0.015, 0.027] & 44\% of 18 & 0.8688 & 1.0000 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, no gate & masked PSNR & -0.03 & -0.04 & [-0.11, 0.03] & 56\% of 18 & 0.3605 & 1.0000 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, no GF & PLCC & 0.003 & 0.002 & [0.001, 0.004] & 67\% of 18 & 0.0056 & 0.0393 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, no GF & masked PSNR & -0.04 & -0.04 & [-0.05, -0.02] & 0\% of 18 & $<$1e-4 & $<$1e-4 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, no gate, no GF & PLCC & 0.006 & 0.004 & [-0.013, 0.030] & 44\% of 18 & 0.6893 & 1.0000 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, no gate, no GF & masked PSNR & -0.07 & -0.07 & [-0.15, -0.01] & 28\% of 18 & 0.0356 & 0.1423 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, entropy fusion (unsup.) & PLCC & 0.140 & 0.110 & [0.066, 0.214] & 72\% of 18 & 0.0048 & 0.0383 \\
+F & Full RSGAR (all 5 + gate + GF) vs All 5, entropy fusion (unsup.) & masked PSNR & 0.20 & 0.23 & [0.03, 0.36] & 78\% of 18 & 0.0083 & 0.0486 \\
+F & Full RSGAR (all 5 + gate + GF) vs Edge/Structural & PLCC & 0.088 & 0.077 & [0.034, 0.147] & 72\% of 18 & 0.0081 & 0.0486 \\
+F & Full RSGAR (all 5 + gate + GF) vs Edge/Structural & masked PSNR & 0.42 & 0.47 & [0.29, 0.58] & 100\% of 18 & $<$1e-4 & $<$1e-4 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & PLCC & 0.029 & 0.041 & [-0.013, 0.073] & 67\% of 18 & 0.0641 & 0.1924 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & FP\_clean & -0.130 & -0.137 & [-0.193, -0.063] & 83\% of 18 & 0.0005 & 0.0029 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & RMSE & 0.013 & 0.012 & [-0.014, 0.040] & 44\% of 18 & 0.4836 & 0.9673 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & AUROC\_high & -0.002 & 0.001 & [-0.032, 0.027] & 44\% of 18 & 0.9602 & 0.9673 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & masked PSNR & 0.97 & 1.05 & [0.41, 1.45] & 89\% of 18 & 0.0012 & 0.0059 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & low-severity PSNR & -1.54 & -1.27 & [-2.61, -0.53] & 33\% of 18 & 0.0276 & 0.1102 \\
+G & All 5, gradient boosting vs Full RSGAR (all 5 + gate + GF) & high-severity PSNR & 1.54 & 1.63 & [1.09, 1.94] & 94\% of 18 & $<$1e-4 & 0.0001 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -241,8 +545,9 @@ full RSGAR & 21.13 & 0.8735 & 0.8698 & 34.73 & 14.30 & 0.8968 \\
 \toprule
 \textbf{Learner} & \textbf{PLCC $\uparrow$} & \textbf{SROCC $\uparrow$} & \textbf{RMSE $\downarrow$} & \textbf{AUROC $\uparrow$} & \textbf{FP clean $\downarrow$} & \textbf{PSNR} & \textbf{PSNR low} & \textbf{PSNR high} & \textbf{CV log-loss $\downarrow$} & \textbf{CV FP clean $\downarrow$} \\
 \midrule
-L1-logistic & 0.526 & 0.520 & 0.278 & 0.834 & 0.505 & 21.01 & 34.23 & 14.26 & 0.615 & 0.524 \\
-Gradient boosting (HGB) & 0.550 & 0.533 & 0.267 & 0.844 & 0.293 & 21.13 & 34.73 & 14.30 & 0.485 & 0.303 \\
+L1-logistic & 0.551 & 0.512 & 0.276 & 0.838 & 0.323 & 20.83 & 31.68 & 13.41 & 0.396 & 0.255 \\
+Gradient boosting (HGB) & 0.595 & 0.595 & 0.290 & 0.836 & 0.193 & 21.52 & 30.14 & 14.94 & 0.371 & 0.165 \\
+Input (unchanged) & -- & -- & -- & -- & -- & 20.39 & 31.96 & 12.77 & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -257,11 +562,12 @@ Gradient boosting (HGB) & 0.550 & 0.533 & 0.267 & 0.844 & 0.293 & 21.13 & 34.73 
 \toprule
 \textbf{Step / family} & \textbf{Families} & \textbf{PLCC} & \textbf{PSNR} & \textbf{LOO $\Delta$PLCC} & \textbf{LOO $\Delta$PSNR} \\
 \midrule
-+Edge/Structural & Edge/Structural & 0.445 & 20.66 & 0.033 & -0.014 \\
-+Local Contrast & Edge/Structural, Local Contrast & 0.481 & 20.85 & 0.030 & 0.365 \\
-+Spatial/Ghosting & Edge/Structural, Local Contrast, Spatial/Ghosting & 0.495 & 20.88 & 0.027 & 0.004 \\
-+Colour/Luminance & Edge/Structural, Local Contrast, Spatial/Ghosting, Colour/Luminance & 0.520 & 20.97 & 0.022 & 0.072 \\
-+Frequency & Edge/Structural, Local Contrast, Spatial/Ghosting, Colour/Luminance, Frequency & 0.526 & 21.01 & 0.006 & 0.044 \\
++Edge/Structural & Edge/Structural & 0.463 & 20.46 & 0.072 & 0.219 \\
++Local Contrast & Edge/Structural, Local Contrast & 0.547 & 20.60 & 0.046 & 0.151 \\
++Spatial/Ghosting & Edge/Structural, Local Contrast, Spatial/Ghosting & 0.553 & 20.62 & 0.003 & 0.000 \\
++Colour/Luminance & Edge/Structural, Local Contrast, Spatial/Ghosting, Colour/Luminance & 0.557 & 20.62 & 0.002 & 0.052 \\
++Frequency & Edge/Structural, Local Contrast, Spatial/Ghosting, Colour/Luminance, Frequency & 0.551 & 20.83 & -0.006 & 0.215 \\
+Input (unchanged) & -- & -- & 20.39 & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -269,21 +575,65 @@ Gradient boosting (HGB) & 0.550 & 0.533 & 0.267 & 0.844 & 0.293 & 21.13 & 34.73 
 \begin{table}[t]
 \centering
 \small
-\caption{RQ4 -- robustness across controlled scenarios (24 images each). $\Delta$PSNR\_low = RSGAR − input inside low-severity masks.}
+\caption{RQ4 -- primary metric: masked PSNR (dB) per condition (48 images each), with the input-unchanged column. $\Delta$ columns: RSGAR minus the comparator (mean over images) with the Holm-corrected p-value of the exact sign-flip test over the source photographs of the condition (family H). The oracle column is an upper bound, not a method.}
+\label{tab:rq4primary}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\textbf{Condition} & \textbf{Input (unchanged)} & \textbf{Uniform} & \textbf{Const. S} & \textbf{RSGAR} & \textbf{Oracle (upper bound)} & \textbf{images with mask} & \textbf{sources} & \textbf{$\Delta$ vs input (Holm p)} & \textbf{$\Delta$ vs uniform (Holm p)} & \textbf{$\Delta$ vs const. S (Holm p)} \\
+\midrule
+glass\_double & 15.31 & 15.29 & 16.34 & 17.67 & 19.10 & 48 & 18 & 2.36 (p = 0.0023) & 2.38 (p = 0.0019) & 1.33 (p = 0.1972) \\
+glass\_single & 18.92 & 18.55 & 19.78 & 19.89 & 22.31 & 48 & 18 & 0.98 (p = 0.2519) & 1.34 (p = 0.1647) & 0.11 (p = 1.0000) \\
+lighting\_daylight & 18.24 & 17.63 & 19.09 & 20.06 & 22.44 & 48 & 18 & 1.82 (p = 0.0025) & 2.43 (p = 0.0005) & 0.97 (p = 0.2344) \\
+lighting\_lowlight & 18.18 & 17.87 & 19.04 & 19.56 & 20.76 & 48 & 16 & 1.37 (p = 0.0007) & 1.69 (p = 0.0007) & 0.52 (p = 0.2344) \\
+reflection\_diffuse & 16.74 & 16.23 & 17.60 & 18.25 & 20.27 & 48 & 17 & 1.51 (p = 0.2344) & 2.02 (p = 0.0291) & 0.65 (p = 1.0000) \\
+reflection\_specular & 17.93 & 18.37 & 18.91 & 19.61 & 21.79 & 48 & 17 & 1.67 (p = 0.1647) & 1.24 (p = 0.2654) & 0.69 (p = 1.0000) \\
+texture\_smooth & 17.50 & 18.36 & 18.98 & 18.69 & 20.90 & 48 & 8 & 1.19 (p = 0.1875) & 0.33 (p = 0.2344) & -0.28 (p = 0.3125) \\
+texture\_textured & 16.97 & 16.66 & 17.84 & 19.00 & 20.19 & 48 & 13 & 2.03 (p = 0.0044) & 2.34 (p = 0.0044) & 1.15 (p = 0.0195) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ4 -- family I (secondary; unpaired, image level): Mann--Whitney U between the two levels of a factor, Holm-corrected over the family.}
+\label{tab:rq4familyi}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Factor} & \textbf{Quantity} & \textbf{Levels} & \textbf{means} & \textbf{p (Mann--Whitney)} & \textbf{p (Holm, family)} \\
+\midrule
+glass & masked PSNR gain over the input & glass\_double vs glass\_single & 2.365 / 0.975 & 0.0174 & 0.1219 \\
+glass & PLCC & glass\_double vs glass\_single & 0.668 / 0.533 & 0.0312 & 0.1869 \\
+lighting & masked PSNR gain over the input & lighting\_daylight vs lighting\_lowlight & 1.818 / 1.375 & 0.8289 & 1.0000 \\
+lighting & PLCC & lighting\_daylight vs lighting\_lowlight & 0.436 / 0.624 & 0.0039 & 0.0313 \\
+reflection & masked PSNR gain over the input & reflection\_diffuse vs reflection\_specular & 1.511 / 1.673 & 0.7835 & 1.0000 \\
+reflection & PLCC & reflection\_diffuse vs reflection\_specular & 0.521 / 0.593 & 0.1889 & 0.9446 \\
+texture & masked PSNR gain over the input & texture\_smooth vs texture\_textured & 1.190 / 2.026 & 0.9562 & 1.0000 \\
+texture & PLCC & texture\_smooth vs texture\_textured & 0.708 / 0.706 & 0.9296 & 1.0000 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ4 -- robustness across controlled scenarios (48 images each), global PSNR (secondary). $\Delta$PSNR\_low = RSGAR − input inside low-severity masks.}
 \label{tab:rq4}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccccc}
 \toprule
 \textbf{Condition} & \textbf{Input} & \textbf{Uniform} & \textbf{Const. S} & \textbf{RSGAR} & \textbf{Oracle} & \textbf{$\Delta$PSNR low} & \textbf{PLCC} & \textbf{p vs uniform} & \textbf{p vs input} \\
 \midrule
-glass\_double & 17.75 & 17.31 & 18.51 & 18.97 & 23.31 & -0.20 & 0.629 & $<$1e-4 & $<$1e-4 \\
-glass\_single & 22.09 & 20.64 & 22.15 & 22.54 & 26.27 & -0.63 & 0.515 & $<$1e-4 & $<$1e-4 \\
-lighting\_daylight & 21.36 & 19.68 & 21.37 & 21.81 & 26.10 & -1.34 & 0.496 & $<$1e-4 & $<$1e-4 \\
-lighting\_lowlight & 19.79 & 19.25 & 20.67 & 20.74 & 24.43 & -0.03 & 0.573 & $<$1e-4 & $<$1e-4 \\
-reflection\_diffuse & 18.17 & 17.45 & 19.16 & 19.09 & 22.76 & -0.56 & 0.533 & $<$1e-4 & $<$1e-4 \\
-reflection\_specular & 23.98 & 22.47 & 24.14 & 24.34 & 27.81 & -1.08 & 0.570 & $<$1e-4 & $<$1e-4 \\
-texture\_smooth & 20.16 & 20.06 & 20.32 & 21.59 & 23.16 & -1.13 & 0.688 & $<$1e-4 & $<$1e-4 \\
-texture\_textured & 19.79 & 18.85 & 20.71 & 20.42 & 25.09 & -0.25 & 0.549 & $<$1e-4 & $<$1e-4 \\
+glass\_double & 17.75 & 17.31 & 18.39 & 19.88 & 21.51 & -1.68 & 0.668 & $<$1e-4 & $<$1e-4 \\
+glass\_single & 22.09 & 20.64 & 22.27 & 22.63 & 25.44 & -2.90 & 0.533 & $<$1e-4 & 0.0016 \\
+lighting\_daylight & 21.36 & 19.68 & 21.37 & 22.50 & 25.53 & -2.81 & 0.436 & $<$1e-4 & 0.0002 \\
+lighting\_lowlight & 19.79 & 19.25 & 20.51 & 21.09 & 22.34 & -0.31 & 0.624 & $<$1e-4 & $<$1e-4 \\
+reflection\_diffuse & 18.17 & 17.45 & 18.88 & 19.46 & 21.69 & -2.97 & 0.521 & $<$1e-4 & $<$1e-4 \\
+reflection\_specular & 23.98 & 22.47 & 24.28 & 25.18 & 27.79 & -2.72 & 0.593 & $<$1e-4 & 0.0005 \\
+texture\_smooth & 20.16 & 20.06 & 20.73 & 21.13 & 23.50 & -3.63 & 0.708 & 0.0166 & 0.0192 \\
+texture\_textured & 19.79 & 18.85 & 20.42 & 21.76 & 22.99 & -0.27 & 0.706 & $<$1e-4 & $<$1e-4 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -298,10 +648,10 @@ texture\_textured & 19.79 & 18.85 & 20.71 & 20.42 & 25.09 & -0.25 & 0.549 & $<$1
 \toprule
 \textbf{Factor} & \textbf{Levels} & \textbf{mean gain (dB)} & \textbf{p (gain)} & \textbf{mean PLCC} & \textbf{p (PLCC)} \\
 \midrule
-glass & glass\_double vs glass\_single & 1.21 / 0.45 & 0.0406 & 0.629 / 0.515 & 0.0686 \\
-lighting & lighting\_daylight vs lighting\_lowlight & 0.46 / 0.94 & 0.0612 & 0.496 / 0.573 & 0.0756 \\
-reflection & reflection\_diffuse vs reflection\_specular & 0.92 / 0.36 & 0.0006 & 0.533 / 0.570 & 0.4395 \\
-texture & texture\_smooth vs texture\_textured & 1.42 / 0.62 & 0.0007 & 0.688 / 0.549 & 0.0030 \\
+glass & glass\_double vs glass\_single & 2.12 / 0.54 & 0.0282 & 0.668 / 0.533 & 0.0312 \\
+lighting & lighting\_daylight vs lighting\_lowlight & 1.14 / 1.30 & 0.5651 & 0.436 / 0.624 & 0.0039 \\
+reflection & reflection\_diffuse vs reflection\_specular & 1.29 / 1.20 & 0.4750 & 0.521 / 0.593 & 0.1889 \\
+texture & texture\_smooth vs texture\_textured & 0.97 / 1.97 & 0.6157 & 0.708 / 0.706 & 0.9296 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -316,9 +666,10 @@ texture & texture\_smooth vs texture\_textured & 1.42 / 0.62 & 0.0007 & 0.688 / 
 \toprule
 \textbf{Method} & \textbf{median PSNR} & \textbf{min PSNR} & \textbf{mean EPI} & \textbf{min EPI} & \textbf{\% PSNR $>$ 42 dB} \\
 \midrule
-RSGAR (estimated S) & 89.26 & 30.16 & 0.9997 & 0.9976 & 92 \\
+RSGAR (estimated S) & 88.52 & 28.37 & 0.9996 & 0.9976 & 88 \\
 RSGAR operators with S $\equiv$ 0 & 89.92 & 45.27 & 0.9997 & 0.9976 & 100 \\
 Uniform classical $\lambda$\_med & 29.46 & 22.17 & 0.9867 & 0.9584 & 0 \\
+Input (unchanged) & 100.00 & 100.00 & 1.0000 & 1.0000 & 100 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -326,53 +677,85 @@ Uniform classical $\lambda$\_med & 29.46 & 22.17 & 0.9867 & 0.9584 & 0 \\
 \begin{table}[t]
 \centering
 \small
-\caption{Operating-point selection on the calibration split (60 images). Rule: max mean global PSNR subject to, in every one of 3 source-grouped folds of the calibration split (worst fold), a mean low-severity PSNR loss $<$= 1 dB and a share of images losing more than 1 dB in low-severity regions $<$= 0.1; if no setting qualifies, the setting with the smallest summed relative excess over the two limits. Loss columns: low-severity PSNR of the input minus that of the output (dB), pooled and per source-grouped fold. Tail columns: share of a fold's images losing more than 1 dB in low-severity regions.}
+\caption{False positives on reflection-free images (RSGAR with the estimated severity; output scored against the input). Every pixel is clean, so the false-positive pixel share is the share of pixels whose estimated severity exceeds 0.17 (the threshold of the clean-pixel false-positive rate), and the High-regime share the share at or above the High threshold. Hard negatives: reflection-free images with bokeh, haze, glare or matched blur / haze; the degraded area is where that degradation was applied.}
+\label{tab:falsepositives}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\textbf{Split / kind} & \textbf{n} & \textbf{median PSNR vs input} & \textbf{min PSNR vs input} & \textbf{\% PSNR $>$ 42 dB} & \textbf{mean S} & \textbf{false-positive pixel share} & \textbf{High-regime pixel share} & \textbf{share of pixels processed} & \textbf{FP share inside degraded area} & \textbf{FP share elsewhere} \\
+\midrule
+clean split (all) & 24 & 88.52 & 28.37 & 88 & 0.026 & 4.7\% & 1.5\% & 1.8\% & -- & -- \\
+test\_negatives (all) & 120 & 62.15 & 13.16 & 63 & 0.106 & 17.7\% & 7.3\% & 8.9\% & 29.1\% & 15.1\% \\
+test\_negatives: blur\_matched & 24 & 62.15 & 13.16 & 62 & 0.105 & 16.5\% & 8.1\% & 9.6\% & 20.4\% & 11.7\% \\
+test\_negatives: bokeh & 24 & 56.57 & 22.34 & 71 & 0.105 & 19.7\% & 6.0\% & 7.8\% & 21.3\% & 11.5\% \\
+test\_negatives: glare & 24 & 27.06 & 13.28 & 17 & 0.237 & 38.1\% & 17.6\% & 21.1\% & 77.3\% & 29.0\% \\
+test\_negatives: haze & 24 & 93.48 & 82.68 & 100 & 0.002 & 0.5\% & 0.0\% & 0.0\% & 0.5\% & -- \\
+test\_negatives: haze\_matched & 24 & 55.81 & 24.16 & 67 & 0.079 & 13.9\% & 4.7\% & 6.0\% & 25.9\% & 7.8\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Operating-point selection on the calibration split (60 images). Rule: max mean global PSNR subject to, in every one of 3 source-grouped folds of the calibration split (worst fold), a mean low-severity PSNR loss $<$= 1 dB and a share of images losing more than 1 dB in low-severity regions $<$= 0.1; if no setting qualifies, the setting with the smallest summed relative excess over the two limits. The masked PSNR column is reported for information; the rule does not use it (60 of 60 images have a reflection mask). Loss columns: low-severity PSNR of the input minus that of the output (dB), pooled and per source-grouped fold. Tail columns: share of a fold's images losing more than 1 dB in low-severity regions. Last row: the unchanged input.}
 \label{tab:tuning}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccccccccccccc}
+\begin{tabular}{lccccccccccccccccc}
 \toprule
-\textbf{severity\_floor} & \textbf{dcp\_power} & \textbf{high operator} & \textbf{medium mix} & \textbf{PSNR} & \textbf{PSNR low} & \textbf{PSNR high} & \textbf{low loss vs input} & \textbf{loss fold 1} & \textbf{loss fold 2} & \textbf{loss fold 3} & \textbf{worst fold} & \textbf{tail fold 1} & \textbf{tail fold 2} & \textbf{tail fold 3} & \textbf{worst tail} & \textbf{admissible} \\
+\textbf{severity\_floor} & \textbf{dcp\_power} & \textbf{high operator} & \textbf{medium mix} & \textbf{PSNR} & \textbf{PSNR low} & \textbf{PSNR high} & \textbf{masked PSNR} & \textbf{low loss vs input} & \textbf{loss fold 1} & \textbf{loss fold 2} & \textbf{loss fold 3} & \textbf{worst fold} & \textbf{tail fold 1} & \textbf{tail fold 2} & \textbf{tail fold 3} & \textbf{worst tail} & \textbf{admissible} \\
 \midrule
-0.0 & 1.0 & native & -- & 22.72 & 34.69 & 16.05 & 0.58 & 0.29 & 1.05 & 0.41 & 1.05 & 30\% & 30\% & 15\% & 30\% & no \\
-0.0 & 2.0 & native & -- & 22.42 & 34.96 & 15.65 & 0.30 & 0.07 & 0.71 & 0.13 & 0.71 & 15\% & 25\% & 10\% & 25\% & no \\
-0.1 & 1.0 & native & -- & 22.49 & 34.88 & 15.77 & 0.39 & 0.14 & 0.77 & 0.27 & 0.77 & 15\% & 25\% & 10\% & 25\% & no \\
-0.1 & 2.0 & native & -- & 22.23 & 35.10 & 15.41 & 0.17 & 0.01 & 0.47 & 0.02 & 0.47 & 10\% & 25\% & 5\% & 25\% & no \\
-0.2 & 1.0 & native & -- & 22.27 & 35.04 & 15.48 & 0.23 & 0.08 & 0.52 & 0.10 & 0.52 & 10\% & 25\% & 10\% & 25\% & no \\
-0.2 & 2.0 & native & -- & 22.03 & 35.20 & 15.17 & 0.06 & -0.01 & 0.28 & -0.08 & 0.28 & 0\% & 15\% & 5\% & 15\% & no \\
-0.3 & 1.0 & native & -- & 22.04 & 35.18 & 15.20 & 0.09 & 0.01 & 0.30 & -0.02 & 0.30 & 0\% & 20\% & 5\% & 20\% & no \\
-0.3 & 2.0 & native & -- & 21.83 & 35.28 & 14.94 & -0.01 & -0.04 & 0.14 & -0.12 & 0.14 & 0\% & 15\% & 0\% & 15\% & no \\
-0.4 & 1.0 & native & -- & 21.81 & 35.28 & 14.93 & -0.01 & -0.05 & 0.12 & -0.09 & 0.12 & 0\% & 5\% & 0\% & 5\% & yes \\
-0.4 & 2.0 & native & -- & 21.63 & 35.32 & 14.72 & -0.05 & -0.06 & 0.02 & -0.12 & 0.02 & 0\% & 0\% & 0\% & 0\% & yes \\
-0.0 & 1.0 & li\_brown & 0 & 22.66 & 34.43 & 15.99 & 0.84 & 0.59 & 1.40 & 0.52 & 1.40 & 25\% & 30\% & 15\% & 30\% & no \\
-0.0 & 2.0 & li\_brown & 0 & 22.52 & 34.56 & 15.79 & 0.71 & 0.45 & 1.24 & 0.43 & 1.24 & 15\% & 30\% & 10\% & 30\% & no \\
-0.1 & 1.0 & li\_brown & 0 & 22.43 & 34.64 & 15.69 & 0.62 & 0.37 & 1.10 & 0.40 & 1.10 & 15\% & 25\% & 10\% & 25\% & no \\
-0.1 & 2.0 & li\_brown & 0 & 22.30 & 34.75 & 15.52 & 0.52 & 0.29 & 0.94 & 0.32 & 0.94 & 15\% & 20\% & 10\% & 20\% & no \\
-0.2 & 1.0 & li\_brown & 0 & 22.20 & 34.83 & 15.40 & 0.44 & 0.21 & 0.83 & 0.27 & 0.83 & 15\% & 20\% & 10\% & 20\% & no \\
-0.2 & 2.0 & li\_brown & 0 & 22.09 & 34.92 & 15.26 & 0.35 & 0.15 & 0.72 & 0.20 & 0.72 & 10\% & 15\% & 10\% & 15\% & no \\
-0.3 & 1.0 & li\_brown & 0 & 21.98 & 35.01 & 15.13 & 0.26 & 0.05 & 0.60 & 0.14 & 0.60 & 5\% & 15\% & 10\% & 15\% & no \\
-0.3 & 2.0 & li\_brown & 0 & 21.87 & 35.08 & 15.00 & 0.19 & 0.00 & 0.52 & 0.06 & 0.52 & 0\% & 15\% & 5\% & 15\% & no \\
-0.4 & 1.0 & li\_brown & 0 & 21.74 & 35.17 & 14.86 & 0.09 & -0.05 & 0.35 & -0.02 & 0.35 & 0\% & 15\% & 0\% & 15\% & no \\
-0.4 & 2.0 & li\_brown & 0 & 21.65 & 35.23 & 14.74 & 0.04 & -0.07 & 0.28 & -0.08 & 0.28 & 0\% & 10\% & 0\% & 10\% & yes \\
-0.0 & 1.0 & li\_brown & 0.5 & 23.30 & 33.40 & 17.10 & 1.87 & 1.13 & 2.71 & 1.78 & 2.71 & 40\% & 35\% & 45\% & 45\% & no \\
-0.0 & 2.0 & li\_brown & 0.5 & 23.27 & 33.59 & 17.00 & 1.68 & 0.95 & 2.51 & 1.58 & 2.51 & 35\% & 35\% & 45\% & 45\% & no \\
-0.1 & 1.0 & li\_brown & 0.5 & 23.02 & 34.12 & 16.61 & 1.15 & 0.67 & 1.76 & 1.01 & 1.76 & 20\% & 30\% & 35\% & 35\% & no \\
-0.1 & 2.0 & li\_brown & 0.5 & 22.99 & 34.23 & 16.53 & 1.04 & 0.59 & 1.64 & 0.88 & 1.64 & 20\% & 30\% & 30\% & 30\% & no \\
-0.2 & 1.0 & li\_brown & 0.5 & 22.72 & 34.42 & 16.11 & 0.85 & 0.66 & 1.37 & 0.52 & 1.37 & 20\% & 30\% & 15\% & 30\% & no \\
-0.2 & 2.0 & li\_brown & 0.5 & 22.69 & 34.50 & 16.04 & 0.76 & 0.60 & 1.27 & 0.42 & 1.27 & 20\% & 25\% & 15\% & 25\% & no \\
-0.3 & 1.0 & li\_brown & 0.5 & 22.42 & 34.71 & 15.68 & 0.56 & 0.45 & 0.99 & 0.25 & 0.99 & 20\% & 20\% & 10\% & 20\% & no \\
-0.3 & 2.0 & li\_brown & 0.5 & 22.39 & 34.78 & 15.62 & 0.49 & 0.39 & 0.90 & 0.17 & 0.90 & 20\% & 20\% & 10\% & 20\% & no \\
-0.4 & 1.0 & li\_brown & 0.5 & 22.14 & 34.97 & 15.32 & 0.30 & 0.13 & 0.65 & 0.12 & 0.65 & 10\% & 20\% & 10\% & 20\% & no \\
-0.4 & 2.0 & li\_brown & 0.5 & 22.10 & 35.03 & 15.26 & 0.24 & 0.09 & 0.59 & 0.05 & 0.59 & 10\% & 15\% & 5\% & 15\% & no \\
-0.0 & 1.0 & li\_brown & 1 & 23.08 & 30.80 & 17.76 & 4.47 & 3.59 & 5.46 & 4.36 & 5.46 & 55\% & 70\% & 60\% & 70\% & no \\
-0.0 & 2.0 & li\_brown & 1 & 23.08 & 30.80 & 17.76 & 4.47 & 3.59 & 5.46 & 4.36 & 5.46 & 55\% & 70\% & 60\% & 70\% & no \\
-0.1 & 1.0 & li\_brown & 1 & 23.10 & 32.76 & 17.21 & 2.51 & 1.60 & 3.33 & 2.61 & 3.33 & 30\% & 45\% & 50\% & 50\% & no \\
-0.1 & 2.0 & li\_brown & 1 & 23.10 & 32.76 & 17.21 & 2.51 & 1.60 & 3.33 & 2.61 & 3.33 & 30\% & 45\% & 50\% & 50\% & no \\
-0.2 & 1.0 & li\_brown & 1 & 22.89 & 33.55 & 16.63 & 1.72 & 1.41 & 2.30 & 1.43 & 2.30 & 20\% & 30\% & 35\% & 35\% & no \\
-0.2 & 2.0 & li\_brown & 1 & 22.89 & 33.55 & 16.63 & 1.72 & 1.41 & 2.30 & 1.43 & 2.30 & 20\% & 30\% & 35\% & 35\% & no \\
-0.3 & 1.0 & li\_brown & 1 & 22.63 & 34.05 & 16.11 & 1.22 & 1.16 & 1.78 & 0.71 & 1.78 & 20\% & 30\% & 15\% & 30\% & no \\
-0.3 & 2.0 & li\_brown & 1 & 22.63 & 34.05 & 16.11 & 1.22 & 1.16 & 1.78 & 0.71 & 1.78 & 20\% & 30\% & 15\% & 30\% & no \\
-0.4 & 1.0 & li\_brown & 1 & 22.38 & 34.49 & 15.68 & 0.78 & 0.57 & 1.30 & 0.46 & 1.30 & 15\% & 25\% & 10\% & 25\% & no \\
-0.4 & 2.0 & li\_brown & 1 & 22.38 & 34.49 & 15.68 & 0.78 & 0.57 & 1.30 & 0.46 & 1.30 & 15\% & 25\% & 10\% & 25\% & no \\
+0.0 & 1.0 & native & -- & 23.33 & 32.10 & 15.95 & 20.16 & 1.63 & 1.00 & 2.65 & 1.25 & 2.65 & 20\% & 50\% & 25\% & 50\% & no \\
+0.0 & 2.0 & native & -- & 23.24 & 32.27 & 15.80 & 20.04 & 1.47 & 0.87 & 2.28 & 1.26 & 2.28 & 20\% & 40\% & 25\% & 40\% & no \\
+0.1 & 1.0 & native & -- & 23.27 & 32.24 & 15.84 & 20.07 & 1.50 & 0.88 & 2.36 & 1.25 & 2.36 & 20\% & 40\% & 25\% & 40\% & no \\
+0.1 & 2.0 & native & -- & 23.19 & 32.39 & 15.70 & 19.96 & 1.35 & 0.77 & 2.03 & 1.26 & 2.03 & 15\% & 35\% & 25\% & 35\% & no \\
+0.2 & 1.0 & native & -- & 23.21 & 32.39 & 15.73 & 19.99 & 1.35 & 0.76 & 2.04 & 1.25 & 2.04 & 15\% & 35\% & 25\% & 35\% & no \\
+0.2 & 2.0 & native & -- & 23.13 & 32.51 & 15.61 & 19.89 & 1.23 & 0.67 & 1.77 & 1.25 & 1.77 & 15\% & 35\% & 25\% & 35\% & no \\
+0.3 & 1.0 & native & -- & 23.14 & 32.53 & 15.63 & 19.91 & 1.21 & 0.64 & 1.75 & 1.25 & 1.75 & 15\% & 30\% & 25\% & 30\% & no \\
+0.3 & 2.0 & native & -- & 23.07 & 32.61 & 15.52 & 19.83 & 1.12 & 0.58 & 1.55 & 1.24 & 1.55 & 15\% & 30\% & 25\% & 30\% & no \\
+0.4 & 1.0 & native & -- & 23.08 & 32.65 & 15.53 & 19.83 & 1.09 & 0.55 & 1.49 & 1.23 & 1.49 & 15\% & 30\% & 25\% & 30\% & no \\
+0.4 & 2.0 & native & -- & 23.01 & 32.70 & 15.44 & 19.76 & 1.04 & 0.53 & 1.37 & 1.21 & 1.37 & 10\% & 30\% & 25\% & 30\% & no \\
+0.0 & 1.0 & li\_brown & 0 & 23.06 & 32.16 & 15.77 & 19.96 & 1.58 & 0.65 & 2.81 & 1.28 & 2.81 & 20\% & 40\% & 20\% & 40\% & no \\
+0.0 & 2.0 & li\_brown & 0 & 23.05 & 32.27 & 15.71 & 19.92 & 1.47 & 0.56 & 2.59 & 1.25 & 2.59 & 20\% & 40\% & 20\% & 40\% & no \\
+0.1 & 1.0 & li\_brown & 0 & 23.04 & 32.39 & 15.66 & 19.88 & 1.35 & 0.45 & 2.45 & 1.15 & 2.45 & 20\% & 40\% & 20\% & 40\% & no \\
+0.1 & 2.0 & li\_brown & 0 & 23.03 & 32.50 & 15.61 & 19.85 & 1.24 & 0.36 & 2.24 & 1.13 & 2.24 & 15\% & 35\% & 20\% & 35\% & no \\
+0.2 & 1.0 & li\_brown & 0 & 23.00 & 32.61 & 15.55 & 19.80 & 1.13 & 0.25 & 2.08 & 1.05 & 2.08 & 15\% & 35\% & 20\% & 35\% & no \\
+0.2 & 2.0 & li\_brown & 0 & 22.99 & 32.71 & 15.51 & 19.77 & 1.03 & 0.15 & 1.90 & 1.04 & 1.90 & 15\% & 30\% & 20\% & 30\% & no \\
+0.3 & 1.0 & li\_brown & 0 & 22.95 & 32.79 & 15.45 & 19.73 & 0.95 & 0.09 & 1.75 & 0.99 & 1.75 & 15\% & 25\% & 20\% & 25\% & no \\
+0.3 & 2.0 & li\_brown & 0 & 22.93 & 32.86 & 15.41 & 19.70 & 0.87 & 0.02 & 1.62 & 0.99 & 1.62 & 15\% & 25\% & 20\% & 25\% & no \\
+0.4 & 1.0 & li\_brown & 0 & 22.89 & 32.92 & 15.34 & 19.66 & 0.82 & 0.01 & 1.50 & 0.94 & 1.50 & 10\% & 20\% & 20\% & 20\% & no \\
+0.4 & 2.0 & li\_brown & 0 & 22.87 & 32.96 & 15.31 & 19.63 & 0.78 & -0.02 & 1.42 & 0.93 & 1.42 & 5\% & 20\% & 20\% & 20\% & no \\
+0.0 & 1.0 & li\_brown & 0.5 & 23.14 & 31.60 & 16.13 & 20.18 & 2.13 & 1.17 & 3.66 & 1.57 & 3.66 & 20\% & 55\% & 35\% & 55\% & no \\
+0.0 & 2.0 & li\_brown & 0.5 & 23.16 & 31.69 & 16.11 & 20.18 & 2.04 & 1.09 & 3.52 & 1.52 & 3.52 & 20\% & 50\% & 35\% & 50\% & no \\
+0.1 & 1.0 & li\_brown & 0.5 & 23.13 & 31.89 & 15.99 & 20.11 & 1.85 & 0.94 & 3.21 & 1.39 & 3.21 & 20\% & 50\% & 30\% & 50\% & no \\
+0.1 & 2.0 & li\_brown & 0.5 & 23.14 & 31.96 & 15.97 & 20.11 & 1.77 & 0.88 & 3.09 & 1.36 & 3.09 & 20\% & 50\% & 25\% & 50\% & no \\
+0.2 & 1.0 & li\_brown & 0.5 & 23.10 & 32.17 & 15.84 & 20.01 & 1.57 & 0.75 & 2.73 & 1.24 & 2.73 & 20\% & 40\% & 20\% & 40\% & no \\
+0.2 & 2.0 & li\_brown & 0.5 & 23.11 & 32.23 & 15.82 & 20.01 & 1.51 & 0.69 & 2.63 & 1.21 & 2.63 & 20\% & 40\% & 20\% & 40\% & no \\
+0.3 & 1.0 & li\_brown & 0.5 & 23.06 & 32.41 & 15.69 & 19.91 & 1.32 & 0.56 & 2.29 & 1.12 & 2.29 & 20\% & 35\% & 20\% & 35\% & no \\
+0.3 & 2.0 & li\_brown & 0.5 & 23.06 & 32.46 & 15.67 & 19.90 & 1.27 & 0.52 & 2.21 & 1.10 & 2.21 & 20\% & 35\% & 20\% & 35\% & no \\
+0.4 & 1.0 & li\_brown & 0.5 & 23.01 & 32.66 & 15.54 & 19.81 & 1.08 & 0.30 & 1.92 & 1.02 & 1.92 & 15\% & 35\% & 20\% & 35\% & no \\
+0.4 & 2.0 & li\_brown & 0.5 & 23.00 & 32.69 & 15.53 & 19.80 & 1.05 & 0.27 & 1.87 & 1.01 & 1.87 & 15\% & 30\% & 20\% & 30\% & no \\
+0.0 & 1.0 & li\_brown & 1 & 22.85 & 30.47 & 16.16 & 19.98 & 3.27 & 2.18 & 5.08 & 2.54 & 5.08 & 30\% & 55\% & 40\% & 55\% & no \\
+0.0 & 2.0 & li\_brown & 1 & 22.85 & 30.47 & 16.16 & 19.98 & 3.27 & 2.18 & 5.08 & 2.54 & 5.08 & 30\% & 55\% & 40\% & 55\% & no \\
+0.1 & 1.0 & li\_brown & 1 & 22.93 & 30.96 & 16.08 & 20.01 & 2.78 & 1.79 & 4.41 & 2.12 & 4.41 & 20\% & 55\% & 35\% & 55\% & no \\
+0.1 & 2.0 & li\_brown & 1 & 22.93 & 30.96 & 16.08 & 20.01 & 2.78 & 1.79 & 4.41 & 2.12 & 4.41 & 20\% & 55\% & 35\% & 55\% & no \\
+0.2 & 1.0 & li\_brown & 1 & 22.98 & 31.42 & 15.98 & 20.01 & 2.32 & 1.47 & 3.68 & 1.80 & 3.68 & 20\% & 50\% & 35\% & 50\% & no \\
+0.2 & 2.0 & li\_brown & 1 & 22.98 & 31.42 & 15.98 & 20.01 & 2.32 & 1.47 & 3.68 & 1.80 & 3.68 & 20\% & 50\% & 35\% & 50\% & no \\
+0.3 & 1.0 & li\_brown & 1 & 23.01 & 31.82 & 15.85 & 19.97 & 1.92 & 1.13 & 3.07 & 1.55 & 3.07 & 20\% & 50\% & 35\% & 50\% & no \\
+0.3 & 2.0 & li\_brown & 1 & 23.01 & 31.82 & 15.85 & 19.97 & 1.92 & 1.13 & 3.07 & 1.55 & 3.07 & 20\% & 50\% & 35\% & 50\% & no \\
+0.4 & 1.0 & li\_brown & 1 & 23.02 & 32.22 & 15.70 & 19.89 & 1.52 & 0.65 & 2.54 & 1.36 & 2.54 & 20\% & 40\% & 30\% & 40\% & no \\
+0.4 & 2.0 & li\_brown & 1 & 23.02 & 32.22 & 15.70 & 19.89 & 1.52 & 0.65 & 2.54 & 1.36 & 2.54 & 20\% & 40\% & 30\% & 40\% & no \\
+0.0 & 1.0 & yang & -- & 23.74 & 32.43 & 16.37 & 20.56 & 1.31 & 0.74 & 2.26 & 0.92 & 2.26 & 15\% & 45\% & 25\% & 45\% & no \\
+0.0 & 2.0 & yang & -- & 23.64 & 32.58 & 16.21 & 20.43 & 1.15 & 0.65 & 1.89 & 0.92 & 1.89 & 10\% & 40\% & 25\% & 40\% & no \\
+0.1 & 1.0 & yang & -- & 23.65 & 32.55 & 16.22 & 20.44 & 1.18 & 0.65 & 1.97 & 0.93 & 1.97 & 10\% & 40\% & 25\% & 40\% & no \\
+0.1 & 2.0 & yang & -- & 23.55 & 32.69 & 16.08 & 20.32 & 1.05 & 0.57 & 1.65 & 0.93 & 1.65 & 10\% & 35\% & 25\% & 35\% & no \\
+0.2 & 1.0 & yang & -- & 23.55 & 32.68 & 16.08 & 20.32 & 1.05 & 0.55 & 1.67 & 0.93 & 1.67 & 10\% & 35\% & 25\% & 35\% & no \\
+0.2 & 2.0 & yang & -- & 23.46 & 32.80 & 15.95 & 20.22 & 0.94 & 0.49 & 1.40 & 0.93 & 1.40 & 10\% & 30\% & 25\% & 30\% & no \\
+0.3 & 1.0 & yang & -- & 23.45 & 32.81 & 15.95 & 20.21 & 0.93 & 0.47 & 1.39 & 0.94 & 1.39 & 10\% & 25\% & 25\% & 25\% & no \\
+0.3 & 2.0 & yang & -- & 23.37 & 32.89 & 15.83 & 20.11 & 0.85 & 0.43 & 1.19 & 0.93 & 1.19 & 10\% & 20\% & 25\% & 25\% & no \\
+0.4 & 1.0 & yang & -- & 23.35 & 32.91 & 15.81 & 20.10 & 0.83 & 0.40 & 1.16 & 0.93 & 1.16 & 10\% & 15\% & 25\% & 25\% & no \\
+0.4 & 2.0 & yang & -- & 23.28 & 32.96 & 15.71 & 20.02 & 0.78 & 0.39 & 1.02 & 0.92 & 1.02 & 5\% & 15\% & 25\% & 25\% & no \\
+Input (unchanged) & -- & -- & -- & 20.94 & 33.74 & 12.86 & 17.66 & 0.00 & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -380,17 +763,199 @@ Uniform classical $\lambda$\_med & 29.46 & 22.17 & 0.9867 & 0.9584 & 0 \\
 \begin{table}[t]
 \centering
 \small
-\caption{Data-driven simplification on the calibration split at the selected operating point (simplest variant first). $\Delta$ best: mean PSNR minus that of the best variant; loss and tail share as in the operating-point table.}
+\caption{Data-driven simplification on the calibration split at the selected operating point (simplest variant first). $\Delta$ best: mean PSNR minus that of the best variant; loss and tail share as in the operating-point table. Last row: the unchanged input.}
 \label{tab:simplification}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccccccccc}
 \toprule
 \textbf{Variant} & \textbf{PSNR} & \textbf{$\Delta$ best} & \textbf{PSNR low} & \textbf{PSNR high} & \textbf{low loss} & \textbf{worst-fold loss} & \textbf{worst-fold tail} & \textbf{within tolerance} & \textbf{meets fold rule} & \textbf{adopted} \\
 \midrule
-no variational track and per-pixel blending & 21.797 & -0.020 & 35.23 & 14.93 & 0.04 & 0.17 & 15\% & yes & no &  \\
-no variational track (track\_mix = 0) & 21.791 & -0.025 & 35.29 & 14.91 & -0.02 & 0.10 & 0\% & yes & yes & yes \\
-per-pixel blending instead of the Laplacian pyramid (pyramid\_levels = 1) & 21.817 & 0.000 & 35.21 & 14.95 & 0.06 & 0.20 & 15\% & yes & no &  \\
-full pipeline & 21.812 & -0.005 & 35.28 & 14.93 & -0.01 & 0.12 & 5\% & yes & yes &  \\
+no variational track and per-pixel blending & 22.507 & -0.367 & 32.40 & 15.02 & 1.34 & 1.87 & 30\% & no & no &  \\
+no variational track (track\_mix = 0) & 22.871 & -0.003 & 32.97 & 15.31 & 0.77 & 1.41 & 20\% & yes & no &  \\
+per-pixel blending instead of the Laplacian pyramid (pyramid\_levels = 1) & 22.513 & -0.361 & 32.40 & 15.03 & 1.34 & 1.89 & 40\% & no & no &  \\
+full pipeline & 22.874 & 0.000 & 32.96 & 15.31 & 0.78 & 1.42 & 20\% & yes & no & yes \\
+Input (unchanged) & 20.94 & -- & 33.74 & 12.86 & 0.00 & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Families of `docs/EVALUATION\_PLAN.md` (section 6) in this result set: the Holm correction is applied within a family and never across families; 'size used' is the number of tests corrected together after removing comparators and metrics that are not part of the run. Families J and K belong to the real-photo evaluation.}
+\label{tab:families}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Family} & \textbf{Question} & \textbf{Status} & \textbf{Test} & \textbf{planned size} & \textbf{size used} & \textbf{dropped} & \textbf{result at 0.05} \\
+\midrule
+A & RQ2: does RSGAR improve the contaminated region? (masked PSNR) & confirmatory & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & 5 & 5 & 0 & 3 of 5 significant \\
+B & RQ2, secondary metrics (masked SSIM, global PSNR, global SSIM) & secondary & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & 15 & 15 & 0 & 6 of 15 significant \\
+C & RQ2: is the benefit adaptive (method by regime)? & confirmatory & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & 3 & 3 & 0 & 2 of 3 significant \\
+D & RQ2, exploratory sweep (other uniform settings, operator variants, component ablations) & exploratory & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & all & 132 & 8 & 44 of 132 significant \\
+E & RQ2: no harm in clean regions (TOST, oracle low-severity stratum) & confirmatory & two one-sided tests (tost\_equivalence, cluster bootstrap over sources, statistic cluster\_mean) & 2 & 2 & 0 & claim not supported \\
+F & RQ3: do the components of the severity estimator matter? & confirmatory & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & 10 & 10 & 0 & 6 of 10 significant \\
+G & RQ3: fusion learner (gradient boosting vs L1-logistic) & secondary & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & 7 & 7 & 0 & 3 of 7 significant \\
+H & RQ4: robustness across conditions (masked PSNR) & confirmatory & exact sign-flip test on per-source mean differences (cluster\_sign\_flip\_test, two-sided) & 24 & 24 & 0 & 10 of 24 significant \\
+I & RQ4: factor contrasts (Mann-Whitney U, unpaired, image level) & secondary & Mann-Whitney U between the two levels of a factor (unpaired, image level) & 8 & 8 & 0 & 1 of 8 significant \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Oracle-gap diagnostic on the calibration split (40 images): mean PSNR (dB) of RSGAR under different severity inputs, globally, in the oracle low / medium / high strata and inside the reflection mask; last column: low-stratum PSNR minus that of the input.}
+\label{tab:diagoraclegap}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Severity input} & \textbf{PSNR global} & \textbf{PSNR low} & \textbf{PSNR medium} & \textbf{PSNR high} & \textbf{PSNR masked} & \textbf{low vs input} \\
+\midrule
+- Input unchanged & 21.32 & 35.37 & 22.91 & 14.12 & 18.45 & 0.00 \\
+(a) RSGAR, estimated S & 22.68 & 35.37 & 23.36 & 15.61 & 19.82 & 0.01 \\
+(b) RSGAR, oracle S & 26.87 & 36.15 & 25.63 & 20.90 & 24.05 & 0.78 \\
+(c) estimated S, oracle regime memberships & 22.81 & 35.48 & 23.42 & 15.73 & 19.95 & 0.11 \\
+(c') oracle S, estimated regime memberships & 24.15 & 35.55 & 23.72 & 17.29 & 21.29 & 0.18 \\
+(d) isotonic recalibration of the estimate (per image) & 25.32 & 35.11 & 24.49 & 18.45 & 22.48 & -0.25 \\
+(d') isotonic recalibration of the estimate (one map, all images) & 24.36 & 33.91 & 24.15 & 17.99 & 21.72 & -1.45 \\
+(e, sigma=2) oracle S blurred, sigma = 2 px & 26.83 & 36.14 & 25.62 & 20.78 & 24.01 & 0.78 \\
+(e, sigma=4) oracle S blurred, sigma = 4 px & 26.72 & 36.13 & 25.61 & 20.52 & 23.89 & 0.76 \\
+(e, sigma=8) oracle S blurred, sigma = 8 px & 26.46 & 36.14 & 25.56 & 20.03 & 23.62 & 0.77 \\
+(e, sigma=16) oracle S blurred, sigma = 16 px & 25.98 & 36.21 & 25.38 & 19.27 & 23.13 & 0.84 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, sir2\_objects: 200 images, 200 with a non-empty mask (mean mask fraction 0.896). LMSE: lower is better.}
+\label{tab:realsir2objects}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 23.21 & 0.8856 & 23.70 & 0.8948 & 0.9587 & 0.9837 & 0.0035 & 39.10 & 0.9649 \\
+RSGAR & 23.07 & 0.8847 & 23.51 & 0.8937 & 0.9579 & 0.9820 & 0.0036 & 37.24 & 0.9641 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 22.82 & 0.8832 & 23.13 & 0.8915 & 0.9550 & 0.9812 & 0.0040 & 31.24 & 0.9577 \\
+Li \& Brown 2014 & 18.96 & 0.7729 & 18.76 & 0.7817 & 0.9551 & 0.9734 & 0.0054 & 18.17 & 0.8091 \\
+Yang 2019 & 22.48 & 0.8570 & 22.79 & 0.8639 & 0.9405 & 0.9824 & 0.0052 & 28.41 & 0.9173 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, sir2\_postcard: 199 images, 199 with a non-empty mask (mean mask fraction 0.887). LMSE: lower is better.}
+\label{tab:realsir2postcard}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 20.46 & 0.8849 & 20.99 & 0.8951 & 0.9103 & 0.9284 & 0.0060 & 39.31 & 0.9705 \\
+RSGAR & 19.90 & 0.8765 & 20.36 & 0.8869 & 0.9073 & 0.8859 & 0.0064 & 31.68 & 0.9622 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 20.86 & 0.8843 & 21.26 & 0.8937 & 0.9077 & 0.9219 & 0.0060 & 28.40 & 0.9626 \\
+Li \& Brown 2014 & 14.38 & 0.7908 & 14.14 & 0.7994 & 0.9144 & 0.9221 & 0.0077 & 12.63 & 0.8614 \\
+Yang 2019 & 20.37 & 0.8646 & 20.87 & 0.8743 & 0.8969 & 0.9322 & 0.0064 & 32.49 & 0.9499 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, sir2\_wild: 55 images, 55 with a non-empty mask (mean mask fraction 0.631). LMSE: lower is better.}
+\label{tab:realsir2wild}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 24.04 & 0.8747 & 26.08 & 0.9045 & 0.9443 & 0.9242 & 0.0051 & 39.51 & 0.9606 \\
+RSGAR & 24.02 & 0.8747 & 26.01 & 0.9045 & 0.9443 & 0.9239 & 0.0051 & 39.09 & 0.9605 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 23.33 & 0.8733 & 24.65 & 0.9019 & 0.9403 & 0.9190 & 0.0055 & 31.86 & 0.9550 \\
+Li \& Brown 2014 & 18.92 & 0.7638 & 18.71 & 0.7587 & 0.9404 & 0.8970 & 0.0136 & 19.20 & 0.7535 \\
+Yang 2019 & 23.16 & 0.8558 & 24.48 & 0.8777 & 0.9309 & 0.9192 & 0.0066 & 30.67 & 0.9183 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, real20: 20 images, 20 with a non-empty mask (mean mask fraction 0.867). LMSE: lower is better.}
+\label{tab:realreal20}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 18.35 & 0.7378 & 19.00 & 0.7598 & 0.8825 & 0.8338 & 0.0238 & 40.16 & 0.9242 \\
+RSGAR & 18.68 & 0.7389 & 19.31 & 0.7605 & 0.8818 & 0.8346 & 0.0238 & 36.11 & 0.9215 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 18.62 & 0.7399 & 19.23 & 0.7612 & 0.8821 & 0.8355 & 0.0239 & 34.25 & 0.9206 \\
+Li \& Brown 2014 & 18.33 & 0.7117 & 18.44 & 0.7169 & 0.8762 & 0.8097 & 0.0281 & 19.80 & 0.7465 \\
+Yang 2019 & 17.97 & 0.7089 & 18.56 & 0.7285 & 0.8593 & 0.8280 & 0.0271 & 30.31 & 0.8590 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, nature: 20 images, 20 with a non-empty mask (mean mask fraction 0.849). LMSE: lower is better.}
+\label{tab:realnature}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 19.94 & 0.7940 & 20.66 & 0.8112 & 0.8660 & 0.8720 & 0.0104 & 39.92 & 0.9004 \\
+RSGAR & 19.98 & 0.7932 & 20.68 & 0.8103 & 0.8646 & 0.8726 & 0.0105 & 38.50 & 0.8997 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 20.11 & 0.7935 & 20.66 & 0.8096 & 0.8626 & 0.8697 & 0.0108 & 30.71 & 0.8927 \\
+Li \& Brown 2014 & 17.33 & 0.7199 & 17.40 & 0.7226 & 0.8576 & 0.8359 & 0.0163 & 17.59 & 0.7271 \\
+Yang 2019 & 19.55 & 0.7718 & 20.17 & 0.7869 & 0.8494 & 0.8596 & 0.0126 & 29.81 & 0.8668 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, pooled: sir2: 454 images, 454 with a non-empty mask (mean mask fraction 0.860). LMSE: lower is better.}
+\label{tab:realpooledsir2}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 22.10 & 0.8840 & 22.80 & 0.8961 & 0.9357 & 0.9523 & 0.0048 & 39.24 & 0.9668 \\
+RSGAR & 21.80 & 0.8799 & 22.43 & 0.8920 & 0.9341 & 0.9328 & 0.0050 & 35.02 & 0.9628 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 22.02 & 0.8825 & 22.50 & 0.8937 & 0.9325 & 0.9477 & 0.0050 & 30.07 & 0.9595 \\
+Li \& Brown 2014 & 16.95 & 0.7797 & 16.73 & 0.7867 & 0.9355 & 0.9416 & 0.0074 & 15.87 & 0.8253 \\
+Yang 2019 & 21.64 & 0.8602 & 22.15 & 0.8702 & 0.9202 & 0.9528 & 0.0059 & 30.47 & 0.9318 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Real photographs, pooled: all: 494 images, 494 with a non-empty mask (mean mask fraction 0.860). LMSE: lower is better.}
+\label{tab:realpooledall}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{PSNR masked} & \textbf{SSIM masked} & \textbf{PSNR} & \textbf{SSIM} & \textbf{SI} & \textbf{NCC} & \textbf{LMSE} & \textbf{PSNR outside} & \textbf{SSIM outside} \\
+\midrule
+Input (unchanged) & 21.86 & 0.8744 & 22.56 & 0.8872 & 0.9308 & 0.9442 & 0.0058 & 39.30 & 0.9624 \\
+RSGAR & 21.60 & 0.8707 & 22.24 & 0.8834 & 0.9292 & 0.9264 & 0.0060 & 35.21 & 0.9586 \\
+Uniform RSGAR-ops S$\equiv$0.5 & 21.81 & 0.8731 & 22.29 & 0.8850 & 0.9276 & 0.9400 & 0.0060 & 30.27 & 0.9552 \\
+Li \& Brown 2014 & 17.02 & 0.7745 & 16.83 & 0.7813 & 0.9299 & 0.9320 & 0.0086 & 16.10 & 0.8181 \\
+Yang 2019 & 21.40 & 0.8505 & 21.93 & 0.8611 & 0.9149 & 0.9439 & 0.0070 & 30.44 & 0.9262 \\
 \bottomrule
 \end{tabular}}
 \end{table}

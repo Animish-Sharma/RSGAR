@@ -2,8 +2,9 @@ r"""Operating-point selection on the calibration split (stage ``tune`` of
 ``scripts/run_rq_experiments.py``).
 
 The restoration operating point (``severity_floor`` × veil ``dcp_power`` ×
-``high_operator``) trades suppression in contaminated regions against damage to
-clean regions.  The selection rule is
+``high_operator``, the latter one of ``native`` | ``li_brown`` | ``yang``) trades
+suppression in contaminated regions against damage to clean regions.  The
+selection rule is
 
 1. split the calibration images into ``n_folds`` folds **grouped by
    transmission source** (:func:`rsgar.utils.group_folds`), so that crops of one
@@ -53,7 +54,9 @@ RULE_ID = "worst_fold_tail"
 
 DEFAULT_MAX_LOW_LOSS = 1.0      # dB
 DEFAULT_MAX_TAIL_SHARE = 0.10   # config key: tuning.max_tail_share
-HIGH_OPERATORS = ("native", "li_brown")     # values of restoration.high_operator
+# values of restoration.high_operator that the grid may search (the same tuple as
+# rsgar.restoration.regime_operators.HIGH_OPERATORS; "yang" = severity-weighted Yang et al. 2019 solve)
+HIGH_OPERATORS = ("native", "li_brown", "yang")
 
 #: keys that :func:`fold_statistics` returns; they appear in every candidate / variant record
 FOLD_STAT_KEYS = ("fold_low_loss", "fold_tail_share", "fold_n_low", "fold_n_tail", "worst_fold_low_loss",
@@ -168,9 +171,18 @@ def operating_point_grid(floors: Sequence[float], powers: Sequence[float],
     historical order (floors outer, powers inner) and ties in mean PSNR are
     resolved in favour of the native operator (lower index wins).
 
+    ``high_operators`` is a non-empty selection from :data:`HIGH_OPERATORS`
+    (``native``, ``li_brown``, ``yang``); the candidates of an operator follow
+    each other in the order given, so with ``("native",
+    "li_brown", "yang")`` the ``yang`` candidates come last and lose ties
+    against both other operators.  A ``yang`` candidate (the severity-weighted
+    solve of Yang et al. 2019 as the High-regime operator, settings
+    ``restoration.yang``) has the same shape as a native one: floor, DCP power
+    and the operator name, nothing else.
+
     ``medium_mixes`` are the values of ``restoration.li_brown_medium_mix`` searched
     for the ``li_brown`` operator (the share of the Li & Brown output in the
-    medium-regime branch); a native candidate has no mix.  With the default
+    medium-regime branch); a native or yang candidate has no mix.  With the default
     ``(0.0,)`` a Li & Brown candidate carries ``li_brown_medium_mix: 0.0``.
     """
     ops = [str(o) for o in high_operators]

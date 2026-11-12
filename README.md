@@ -230,11 +230,42 @@ used in calibration.
   run, tuned without it, reached 21.53 dB overall but lost 1.34 dB in clean
   regions and left only 79 % of clean images unchanged.
 
+## Confirmatory replication (protocol v2, 2026-11-13)
+
+The 120-image result above was exploratory. It had 18 sources, a source-level p of 0.031 (0.062 after Holm), and
+33 % power at 0.5 dB. The claims were therefore tested again under a pre-registered protocol, `docs/PROTOCOL_V2.md`,
+frozen with SHA-256 hashes of every artefact before the confirmatory data existed. The data were 150 new COCO source
+photographs × 5 images (`data/synthetic/confirm`, generated after the freeze) and 100 never-read real pairs
+(OpenRR-5k val 201–300). Everything was run once by `scripts/run_confirmatory.sh` and analysed by
+`scripts/analyse_replication.py`, with five families each at α = 0.01 and a fixed sequence inside each family.
+
+Full results: `results/confirmatory/RESULTS.md`. In short:
+
+| Claim | Result |
+|---|---|
+| Estimated severity beats constant strength | **confirmed**: +0.78 dB masked PSNR over S≡0.5 (p = 4e-16), +1.47 dB over the tuning rule's constant S≡0.25, +1.47 dB full-image over S≡0.75; on real photos +2.25 dB over S≡0.5 (p = 1e-5) |
+| No harm (input-fallback gate, conformal risk control) | **confirmed on synthetic data**: certified restored-and-harmful rate ≤ 6.6 % (4.8 % observed), gated output +0.86 dB over the input |
+| RSGAR's map as blend weight for a deep network (Zhu et al. 2024) | **confirmed**: +1.34 dB over a constant blend and +1.29 dB over the raw network on all images, 5.6 points less harm; on composites alone −0.49 dB against the raw network |
+| Gated deep pipeline | **confirmed**: +4.01 dB over the input on reflection images, certified harm ≤ 6.5 % |
+| Certified harm on real photos | **not confirmed**: 16/100 restored and harmful, against a 15 % margin. The test block has lighter reflections than the calibration block, so the conformal guarantee did not transfer |
+| *Second look, not confirmatory* (494 SIR2 / Real20 / Nature pairs, seen before) | real gates hold there (3.3 % and 1.4 % restored and harmful, bounds 0.065 and 0.056); RSGAR +0.49 dB over S≡0.5; gated deep pipeline +0.69 dB, against +2.91 dB for the raw network (`results/second_look/RESULTS.md`) |
+
+New pieces:
+- `rsgar.safety_gate` (conformal risk control, certificates);
+- `rsgar.deep_fusion` (closed-form severity-guided blending);
+- `rsgar.balanced_synthesis` (the replication splits);
+- `rsgar.real_severity_target` and `models/severity_unet_real_r3.pt` (a real-pair severity target and fine-tuned map);
+- the scripts named in the protocol.
+
 ## Limitations
 
-* The quantitative evaluation is synthetic and in-distribution (generator and
-  features designed by the same team); no real paired benchmark was available
-  in the development environment.
+* The confirmatory real-photo harm certificate failed (see above). The real-photo gates need calibration data from
+  the same distribution as the photographs they protect.
+
+* The main tables are synthetic and in-distribution (generator and features
+  designed by the same team). The real paired benchmarks (SIR2, Real20, Nature,
+  OpenRR-5k) are used for evaluation, and the classical RSGAR is not better than
+  the input on them; its gain on real photographs is over constant strength.
 * Local cues cannot always tell a defocused reflection from defocused or hazy
   *transmission* content (bokeh, clouds), so such clean regions are sometimes
   processed.
@@ -242,7 +273,9 @@ used in calibration.
   the proposal, not a state-of-the-art deep SIRR network. The one published
   method in the comparison (Li & Brown 2014) is a port of the authors' released
   MATLAB code, checked against a line-by-line transliteration but not run in
-  MATLAB; no learned SIRR method is compared.
+  MATLAB. Three released deep networks (DSRNet, Dong et al. 2021, Zhu et al.
+  2024) are evaluated and fused with RSGAR's map (`docs/DEEP_BASELINES.md`,
+  `docs/DEEP_FUSION.md`); they are not retrained.
 * Severity estimation is the bottleneck: with the oracle map the same pipeline
   gains about +4.3 dB over the input, with the estimated map about a quarter of
   that, and only about a third of truly high-severity pixels reach the high

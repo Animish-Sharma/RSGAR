@@ -43,6 +43,14 @@ above as the High-regime branch.  It is a global solve that does not depend on
 :math:`\mathcal{S}`; the severity map only decides *where* its output is used
 (see :func:`hybrid_settings`, :func:`li_brown_branch` and
 :mod:`rsgar.pipeline`).
+
+**High severity, gradient-threshold variant** (``restoration.high_operator:
+yang``) – the same veil subtraction :math:`J = I - \omega \hat R_{veil}`,
+followed by the closed-form reflection suppression of Yang et al. (CVPR 2019;
+:mod:`rsgar.restoration.baseline_yang`) with a severity-driven per-pixel
+gradient threshold :math:`h(\mathbf{x}) = h_{max}\mathcal{S}^{\gamma}` in place
+of the attenuation and screened Poisson solve above
+(:func:`yang_settings`, :func:`yang_high_operator`).
 """
 
 from __future__ import annotations
@@ -188,7 +196,7 @@ def high_operator(pp: PreprocessedImage, S: np.ndarray, veil: np.ndarray, sm: St
 # ==========================================================================
 # Optional High-regime operator: Li & Brown (2014) layer separation
 # ==========================================================================
-HIGH_OPERATORS = ("native", "li_brown")     # values of restoration.high_operator
+HIGH_OPERATORS = ("native", "li_brown", "yang")     # values of restoration.high_operator
 
 
 def hybrid_settings(rc: Mapping) -> Tuple[str, float]:
@@ -232,3 +240,58 @@ def li_brown_branch(img_srgb: np.ndarray, shape: Tuple[int, ...], params: Option
         out = li_brown_restore(img_srgb, **dict(params or {}))
     out = np.ascontiguousarray(out, np.float32)
     return out, srgb_to_linear(out)
+
+
+# ==========================================================================
+# Optional High-regime operator: Yang et al. (2019) with a severity-weighted threshold
+# ==========================================================================
+#: Defaults of ``restoration.yang`` (used for every key the config does not give).  ``h_max`` / ``gamma`` /
+#: ``eps`` are those of :func:`rsgar.restoration.baseline_yang.yang_severity_weighted`; ``omega`` is the veil
+#: subtraction weight, equal to the default of ``restoration.high.omega``.
+YANG_HIGH_DEFAULTS = {"h_max": 0.05, "gamma": 1.0, "eps": 1.0e-6, "omega": 1.0}
+
+
+def yang_settings(rc: Mapping) -> Dict[str, float]:
+    """Read and validate ``restoration.yang`` (the settings of ``high_operator: yang``).
+
+    A missing key means :data:`YANG_HIGH_DEFAULTS`.  ``h_max >= 0``, ``gamma > 0``, ``eps > 0`` and
+    ``omega >= 0`` are required; an unknown key, a non-number or a value outside these ranges raises
+    ``ValueError``.  The settings have no effect unless ``high_operator`` is ``yang``.
+    """
+    raw = rc.get("yang")
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"restoration.yang must be a mapping, got {raw!r}")
+    unknown = sorted(set(raw) - set(YANG_HIGH_DEFAULTS))
+    if unknown:
+        raise ValueError(f"restoration.yang: unknown key(s) {unknown}; allowed: {sorted(YANG_HIGH_DEFAULTS)}")
+    out = {}
+    for k, default in YANG_HIGH_DEFAULTS.items():
+        v = raw.get(k, default)
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            raise ValueError(f"restoration.yang.{k} must be a number, got {v!r}") from None
+        ok = np.isfinite(f) and (f > 0 if k in ("gamma", "eps") else f >= 0)
+        if isinstance(v, bool) or not ok:
+            raise ValueError(f"restoration.yang.{k} must be {'> 0' if k in ('gamma', 'eps') else '>= 0'}, got {v!r}")
+        out[k] = f
+    return out
+
+
+def yang_high_operator(pp: PreprocessedImage, S: np.ndarray, veil: np.ndarray, h_max: float = 0.05,
+                       gamma: float = 1.0, eps: float = 1.0e-6, omega: float = 1.0) -> np.ndarray:
+    r"""High-regime branch of ``high_operator: yang``: veil subtraction + severity-weighted Yang et al.
+
+    :math:`J = \max(I - \omega \hat R_{veil}, 0)` in linear irradiance, exactly as the first step of
+    :func:`high_operator`; then :func:`rsgar.restoration.baseline_yang.yang_severity_weighted` on the
+    sRGB encoding of :math:`J` (the paper's thresholds are for display-referred values) with
+    :math:`h(\mathbf{x}) = h_{max}\mathcal{S}^{\gamma}`; the result is returned in linear irradiance,
+    where the regime branches are blended.  ``omega = 0`` applies the Yang step to the observation
+    itself.  Where :math:`\mathcal{S} = 0` no gradient is thresholded and the veil is zero.
+    """
+    from .baseline_yang import yang_severity_weighted
+    j = np.clip(pp.linear - omega * veil, 0, 1) if omega > 0 else np.clip(pp.linear, 0, 1)
+    out = yang_severity_weighted(linear_to_srgb(j), S, h_max=h_max, gamma=gamma, eps=eps)
+    return srgb_to_linear(out).astype(np.float32)

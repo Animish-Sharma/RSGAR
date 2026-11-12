@@ -1,0 +1,60 @@
+{
+ "n": 750,
+ "coverage": 0.7386666666666667,
+ "harmful_restored": 36,
+ "harm_rate_gated": 0.048,
+ "harm_rate_gated_cp95": 0.06289684853525289,
+ "harm_rate_ungated": 0.11066666666666666,
+ "harm_rate_ungated_cp95": 0.13132751665704673,
+ "coverage_positives": 0.73,
+ "coverage_negatives": 0.7733333333333333,
+ "gate": "models/safety_gate_rsgar_v1.joblib",
+ "gate_sha256": "87f3f9b0cee099cbe62b249b74e34d2a4f791aeaa6ca0a8bfcc2e635a0bd3a55",
+ "split": "confirm",
+ "method": "RSGAR"
+}
+{
+ "n": 750,
+ "coverage": 0.7,
+ "harmful_restored": 36,
+ "harm_rate_gated": 0.048,
+ "harm_rate_gated_cp95": 0.06289684853525289,
+ "harm_rate_ungated": 0.17333333333333334,
+ "harm_rate_ungated_cp95": 0.1976807957234095,
+ "coverage_positives": 0.7683333333333333,
+ "coverage_negatives": 0.4266666666666667,
+ "gate": "models/safety_gate_zhu2024_raw_v1.joblib",
+ "gate_sha256": "f2a9248105bf1c71a7a3a76a991da80413d525bed5cfe8f6f75e5f005c6d2125",
+ "split": "confirm__zhu2024_raw",
+ "method": "Fused"
+}
+{
+ "n": 100,
+ "coverage": 0.91,
+ "harmful_restored": 16,
+ "harm_rate_gated": 0.16,
+ "harm_rate_gated_cp95": 0.2328158350065193,
+ "harm_rate_ungated": 0.24,
+ "harm_rate_ungated_cp95": 0.32060281059136697,
+ "coverage_positives": 0.91,
+ "coverage_negatives": NaN,
+ "gate": "models/safety_gate_rsgar_real_v1.joblib",
+ "gate_sha256": "a7f61b74499db12b3e2165ce0ac3b0e1a2821b3fbf79785e7383ed957b1c1acb",
+ "split": "openrr_test",
+ "method": "RSGAR"
+}
+{
+ "n": 100,
+ "coverage": 0.93,
+ "harmful_restored": 11,
+ "harm_rate_gated": 0.11,
+ "harm_rate_gated_cp95": 0.1755028025794425,
+ "harm_rate_ungated": 0.12,
+ "harm_rate_ungated_cp95": 0.18716610977885625,
+ "coverage_positives": 0.93,
+ "coverage_negatives": NaN,
+ "gate": "models/safety_gate_deep_real_v1.joblib",
+ "gate_sha256": "18bb0433302c31e439f909bf041ce7627dc768cb72fe634854ced35f55d9e844",
+ "split": "openrr_test__zhu2024_iso2d",
+ "method": "Fused"
+}
