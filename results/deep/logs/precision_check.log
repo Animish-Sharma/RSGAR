@@ -1,0 +1,7 @@
+[deep] dsrnet: loaded in 9.7 s (135.4 M parameters)
+[deep] dsrnet: fp16 vs fp32 ok=True compared 4 (fp32 OOM 4, fp16 OOM 0), min PSNR 69.2 dB, max |diff| 0.0020, peak VRAM {'fp32': 1089.1, 'fp16': 2268.5}
+[deep] dong2021: loaded in 0.3 s (10.9 M parameters)
+[deep] dong2021: fp16 vs fp32 ok=True compared 8 (fp32 OOM 0, fp16 OOM 0), min PSNR 53.7 dB, max |diff| 0.0427, peak VRAM {'fp32': 900.1, 'fp16': 707.4}
+[deep] zhu2024: loaded in 1.4 s (28.0 M parameters)
+[deep] zhu2024: fp16 vs fp32 ok=True compared 8 (fp32 OOM 0, fp16 OOM 0), min PSNR 56.1 dB, max |diff| 0.0068, peak VRAM {'fp32': 424.6, 'fp16': 454.2}
+[deep] wrote results/deep/precision_check.json

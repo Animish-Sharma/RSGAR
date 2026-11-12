@@ -1,0 +1,31 @@
+{
+ "mode": "run",
+ "argv": [
+  "run",
+  "--real-root",
+  "data/real",
+  "--subsets",
+  "real20",
+  "--out",
+  "results/second_look/replication/real20",
+  "--workers",
+  "4"
+ ],
+ "real_root": "data/real",
+ "subsets": [
+  "real20"
+ ],
+ "n_pairs": 20,
+ "max_side": 512,
+ "script_sha256": "c607aabddb9ef165f064505b337ed5f4400a157056ccd1cc9f3bc33592dae96f",
+ "started": "2026-11-13T03:10:17",
+ "config": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/tuned_config.yaml",
+ "config_sha256": "2084949c694250ce136739c5b536caad565cc09105ced86a91c2f84fed35ea07",
+ "calibration": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/src/rsgar/severity/default_calibration.json",
+ "calibration_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+ "constants": [
+  0.25,
+  0.5
+ ],
+ "elapsed_s": 165.8
+}

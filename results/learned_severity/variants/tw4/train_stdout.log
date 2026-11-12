@@ -1,0 +1,26 @@
+[split] 1309 train images / 406 sources, 191 validation images / 72 sources
+[  1/80] loss 0.8427 | val loss 0.7933 balMAE 0.3002 PLCC 0.399 SROCC 0.382 AUROC-hi 0.761 recall-hi 0.046 FP 0.475 | 49.6 s *
+[  2/80] loss 0.8053 | val loss 0.8008 balMAE 0.2898 PLCC 0.403 SROCC 0.391 AUROC-hi 0.753 recall-hi 0.234 FP 0.554 | 87.3 s *
+[  3/80] loss 0.7992 | val loss 0.7767 balMAE 0.2887 PLCC 0.452 SROCC 0.428 AUROC-hi 0.779 recall-hi 0.280 FP 0.391 | 49.7 s *
+[  4/80] loss 0.7732 | val loss 0.7626 balMAE 0.2754 PLCC 0.466 SROCC 0.434 AUROC-hi 0.800 recall-hi 0.389 FP 0.482 | 105.4 s *
+[  5/80] loss 0.7688 | val loss 0.7076 balMAE 0.2647 PLCC 0.498 SROCC 0.464 AUROC-hi 0.814 recall-hi 0.364 FP 0.464 | 54.3 s *
+[  6/80] loss 0.7600 | val loss 0.6872 balMAE 0.2611 PLCC 0.517 SROCC 0.471 AUROC-hi 0.822 recall-hi 0.492 FP 0.351 | 69.3 s *
+[  7/80] loss 0.7305 | val loss 0.6847 balMAE 0.2633 PLCC 0.545 SROCC 0.504 AUROC-hi 0.844 recall-hi 0.400 FP 0.387 | 47.2 s
+[  8/80] loss 0.7085 | val loss 0.7079 balMAE 0.2759 PLCC 0.490 SROCC 0.453 AUROC-hi 0.810 recall-hi 0.249 FP 0.385 | 47.2 s
+[  9/80] loss 0.6910 | val loss 0.6712 balMAE 0.2340 PLCC 0.596 SROCC 0.547 AUROC-hi 0.867 recall-hi 0.596 FP 0.351 | 48.8 s *
+[ 10/80] loss 0.6689 | val loss 0.7648 balMAE 0.2584 PLCC 0.531 SROCC 0.499 AUROC-hi 0.837 recall-hi 0.635 FP 0.402 | 65.4 s
+[ 11/80] loss 0.6511 | val loss 0.6072 balMAE 0.2269 PLCC 0.612 SROCC 0.567 AUROC-hi 0.878 recall-hi 0.558 FP 0.294 | 93.9 s *
+[ 12/80] loss 0.6238 | val loss 0.5849 balMAE 0.2263 PLCC 0.616 SROCC 0.573 AUROC-hi 0.882 recall-hi 0.547 FP 0.194 | 52.9 s *
+[ 13/80] loss 0.6234 | val loss 0.7117 balMAE 0.2354 PLCC 0.601 SROCC 0.565 AUROC-hi 0.875 recall-hi 0.693 FP 0.311 | 49.8 s
+[ 14/80] loss 0.6043 | val loss 0.6019 balMAE 0.2188 PLCC 0.618 SROCC 0.575 AUROC-hi 0.886 recall-hi 0.663 FP 0.270 | 72.2 s *
+[ 15/80] loss 0.5857 | val loss 0.5971 balMAE 0.2232 PLCC 0.628 SROCC 0.583 AUROC-hi 0.890 recall-hi 0.632 FP 0.258 | 49.7 s
+[ 16/80] loss 0.5689 | val loss 0.5862 balMAE 0.2146 PLCC 0.638 SROCC 0.589 AUROC-hi 0.895 recall-hi 0.681 FP 0.199 | 49.9 s *
+[ 17/80] loss 0.5595 | val loss 0.5508 balMAE 0.2082 PLCC 0.657 SROCC 0.602 AUROC-hi 0.898 recall-hi 0.608 FP 0.231 | 49.2 s *
+[ 18/80] loss 0.5526 | val loss 0.5335 balMAE 0.2049 PLCC 0.658 SROCC 0.611 AUROC-hi 0.897 recall-hi 0.622 FP 0.184 | 49.2 s *
+[ 19/80] loss 0.5464 | val loss 0.5415 balMAE 0.2007 PLCC 0.666 SROCC 0.605 AUROC-hi 0.903 recall-hi 0.621 FP 0.218 | 81.7 s *
+[ 20/80] loss 0.5296 | val loss 0.5245 balMAE 0.1967 PLCC 0.673 SROCC 0.615 AUROC-hi 0.907 recall-hi 0.647 FP 0.194 | 85.6 s *
+[ 21/80] loss 0.5269 | val loss 0.5316 balMAE 0.1911 PLCC 0.676 SROCC 0.618 AUROC-hi 0.909 recall-hi 0.720 FP 0.240 | 86.8 s *
+[ 22/80] loss 0.5164 | val loss 0.5122 balMAE 0.1930 PLCC 0.681 SROCC 0.621 AUROC-hi 0.909 recall-hi 0.639 FP 0.187 | 87.7 s
+[ 23/80] loss 0.5170 | val loss 0.5233 balMAE 0.1936 PLCC 0.679 SROCC 0.620 AUROC-hi 0.909 recall-hi 0.667 FP 0.186 | 86.5 s
+[stop] time budget of 24.0 min used up after epoch 23 of 80; the learning-rate decay follows the wall time and had finished
+[done] best epoch 21 (validation balanced MAE 0.1911); 2524217 parameters; training loop 25.3 min; peak VRAM reserved 1122 MB; wrote models/severity_unet_tw4.pt and results/learned_severity/variants/tw4/

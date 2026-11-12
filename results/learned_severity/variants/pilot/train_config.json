@@ -1,0 +1,206 @@
+{
+ "created": "2026-11-12T07:42:05",
+ "script": "scripts/train_severity_net.py",
+ "argv": [
+  "--epochs",
+  "6",
+  "--out",
+  "/tmp/claude-1000/-home-xeclipse-extra-2-Sem-5-DIP-Project/f552bea5-f120-4640-855c-04b6f33ce00a/scratchpad/gpu/pilot"
+ ],
+ "data": "data/synthetic/calib",
+ "data_note": "training and model selection use data/synthetic/calib only",
+ "target": "rsgar.severity_target.pair_severity_target(mixture, transmission), default parameters",
+ "seed": 0,
+ "limit": null,
+ "model": {
+  "arch": "SeverityUNet",
+  "in_channels": 3,
+  "input": "sRGB mixture in [0,1], channels R,G,B; mapped to [-1,1] inside the model",
+  "extra_channels": [],
+  "widths": [
+   24,
+   48,
+   96,
+   160,
+   224
+  ],
+  "context": true,
+  "context_reduction": 4,
+  "n_parameters": 2524217,
+  "output_stride": 16,
+  "file": "/tmp/claude-1000/-home-xeclipse-extra-2-Sem-5-DIP-Project/f552bea5-f120-4640-855c-04b6f33ce00a/scratchpad/gpu/pilot/severity_unet.pt"
+ },
+ "hyperparameters": {
+  "epochs": 6,
+  "epochs_run": 6,
+  "batch_size": 8,
+  "crop": 224,
+  "optimizer": "AdamW",
+  "lr": 0.002,
+  "weight_decay": 0.0001,
+  "schedule": "linear warm-up, then cosine to 1 %",
+  "warmup_steps": 97,
+  "steps_per_epoch": 163,
+  "grad_clip_norm": 5.0,
+  "amp_fp16": true,
+  "tail_weight": 4.0,
+  "l1_weight": 1.0,
+  "val_fraction_of_sources": 0.15,
+  "head_bias_init": "logit of the mean training target",
+  "augmentation": "random crop + random dihedral transform (h-flip, v-flip, transpose)"
+ },
+ "loss": "BCE(z, y) + l1_weight * sum(w |sigmoid(z) - y|) / sum(w), w = 1 + tail_weight * y (soft-target binary cross-entropy plus a tail-weighted absolute error)",
+ "selection_criterion": "lowest validation balanced MAE = mean of the mean absolute errors inside the three target strata y < 0.25, 0.25 <= y < 0.60, y >= 0.60 (pixels pooled over the validation images of the calibration split)",
+ "selection_data": "validation sources of the calibration split (split.json)",
+ "split": {
+  "n_train_images": 1309,
+  "n_val_images": 191,
+  "n_train_sources": 406,
+  "n_val_sources": 72,
+  "train_target_mean": 0.20331957734728048
+ },
+ "best_epoch": 6,
+ "best_validation": {
+  "val_loss": 0.6842517468941773,
+  "val_bce": 0.42159010992624374,
+  "val_tail_l1": 0.262661634471404,
+  "val_plcc": 0.5405297634628164,
+  "val_srocc": 0.5038872891622671,
+  "val_auroc_high": 0.8326454463646222,
+  "val_n_plcc": 143,
+  "val_n_auroc": 138,
+  "val_rmse": 0.30096213292709567,
+  "val_mae_low": 0.1947024017572403,
+  "val_bias_low": 0.18781062960624695,
+  "val_mae_med": 0.20336754620075226,
+  "val_bias_med": -0.044078338891267776,
+  "val_mae_high": 0.3550734221935272,
+  "val_bias_high": -0.3452998101711273,
+  "val_balanced_mae": 0.2510477900505066,
+  "val_recall_high": 0.5105340781899084,
+  "val_fp_clean": 0.39771289226350437,
+  "val_auroc_high_pooled": 0.8468277159860321
+ },
+ "final_epoch_validation": {
+  "val_loss": 0.6842517468941773,
+  "val_bce": 0.42159010992624374,
+  "val_tail_l1": 0.262661634471404,
+  "val_plcc": 0.5405297634628164,
+  "val_srocc": 0.5038872891622671,
+  "val_auroc_high": 0.8326454463646222,
+  "val_n_plcc": 143,
+  "val_n_auroc": 138,
+  "val_rmse": 0.30096213292709567,
+  "val_mae_low": 0.1947024017572403,
+  "val_bias_low": 0.18781062960624695,
+  "val_mae_med": 0.20336754620075226,
+  "val_bias_med": -0.044078338891267776,
+  "val_mae_high": 0.3550734221935272,
+  "val_bias_high": -0.3452998101711273,
+  "val_balanced_mae": 0.2510477900505066,
+  "val_recall_high": 0.5105340781899084,
+  "val_fp_clean": 0.39771289226350437,
+  "val_auroc_high_pooled": 0.8468277159860321
+ },
+ "validation_reliability": {
+  "bins": [
+   {
+    "bin": "[0.0, 0.1)",
+    "n_pixels": 3996785,
+    "mean_prediction": 0.05023233525443765,
+    "mean_target": 0.03764689293583836
+   },
+   {
+    "bin": "[0.1, 0.2)",
+    "n_pixels": 2554404,
+    "mean_prediction": 0.14444633694359305,
+    "mean_target": 0.1081511563637319
+   },
+   {
+    "bin": "[0.2, 0.3)",
+    "n_pixels": 1486244,
+    "mean_prediction": 0.24619093787205937,
+    "mean_target": 0.1685176136066071
+   },
+   {
+    "bin": "[0.3, 0.4)",
+    "n_pixels": 958314,
+    "mean_prediction": 0.34686434018118606,
+    "mean_target": 0.2346239579693038
+   },
+   {
+    "bin": "[0.4, 0.5)",
+    "n_pixels": 763471,
+    "mean_prediction": 0.44932797486762455,
+    "mean_target": 0.30351955975081735
+   },
+   {
+    "bin": "[0.5, 0.6)",
+    "n_pixels": 764928,
+    "mean_prediction": 0.5507741154791317,
+    "mean_target": 0.3635640030166217
+   },
+   {
+    "bin": "[0.6, 0.7)",
+    "n_pixels": 790329,
+    "mean_prediction": 0.6497646771178267,
+    "mean_target": 0.42993025660605044
+   },
+   {
+    "bin": "[0.7, 0.8)",
+    "n_pixels": 724517,
+    "mean_prediction": 0.7490926572024916,
+    "mean_target": 0.5450569757956784
+   },
+   {
+    "bin": "[0.8, 0.9)",
+    "n_pixels": 438876,
+    "mean_prediction": 0.8426981759781212,
+    "mean_target": 0.7181481561016617
+   },
+   {
+    "bin": "[0.9, 1.0]",
+    "n_pixels": 39508,
+    "mean_prediction": 0.9148247101425919,
+    "mean_target": 0.9599722230648442
+   }
+  ],
+  "expected_calibration_error": 0.07977344426671493,
+  "mean_prediction": 0.27918306959474454,
+  "mean_target": 0.1996946192341857,
+  "definition": "pixels of the validation images binned by the predicted severity; ECE = sum over bins of (pixel share) * |mean prediction - mean target|"
+ },
+ "stopped_early": null,
+ "wall_time_s": {
+  "total": 213.48153836099664,
+  "training_loop": 196.80433935100154,
+  "mean_epoch": 32.7707183866684
+ },
+ "device": "cuda",
+ "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+ "vram": {
+  "cap_gb": 1.1,
+  "peak_allocated_mb": 809.283203125,
+  "peak_reserved_mb": 1122.0,
+  "process_mb_nvidia_smi_end_of_training": 1280.0,
+  "gpu_total_gb": 5.6453857421875
+ },
+ "inference_benchmark": {
+  "gpu_fp16_256x256_ms": 46.239699050056515,
+  "cpu_4threads_256x256_ms": 219.7195313347038,
+  "max_abs_diff_cpu_vs_gpu_fp32": 9.544193744659424e-06
+ },
+ "versions": {
+  "torch": "2.11.0+cu128",
+  "cuda_build": "12.8",
+  "numpy": "2.5.4",
+  "python": "3.12.13"
+ },
+ "files": {
+  "model": "/tmp/claude-1000/-home-xeclipse-extra-2-Sem-5-DIP-Project/f552bea5-f120-4640-855c-04b6f33ce00a/scratchpad/gpu/pilot/severity_unet.pt",
+  "split": "/tmp/claude-1000/-home-xeclipse-extra-2-Sem-5-DIP-Project/f552bea5-f120-4640-855c-04b6f33ce00a/scratchpad/gpu/pilot/split.json",
+  "log": "/tmp/claude-1000/-home-xeclipse-extra-2-Sem-5-DIP-Project/f552bea5-f120-4640-855c-04b6f33ce00a/scratchpad/gpu/pilot/train_log.csv",
+  "curves": "/tmp/claude-1000/-home-xeclipse-extra-2-Sem-5-DIP-Project/f552bea5-f120-4640-855c-04b6f33ce00a/scratchpad/gpu/pilot/training_curves.png",
+  "cache": "models/severity_calib_cache"
+ }
+}

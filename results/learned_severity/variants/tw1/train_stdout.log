@@ -1,0 +1,18 @@
+[split] 1309 train images / 406 sources, 191 validation images / 72 sources
+[  1/80] loss 0.7791 | val loss 0.7311 balMAE 0.3158 PLCC 0.399 SROCC 0.376 AUROC-hi 0.758 recall-hi 0.056 FP 0.464 | 88.7 s *
+[  2/80] loss 0.7455 | val loss 0.7574 balMAE 0.2996 PLCC 0.358 SROCC 0.350 AUROC-hi 0.723 recall-hi 0.057 FP 0.562 | 88.9 s *
+[  3/80] loss 0.7397 | val loss 0.7145 balMAE 0.3033 PLCC 0.434 SROCC 0.406 AUROC-hi 0.771 recall-hi 0.069 FP 0.398 | 87.5 s
+[  4/80] loss 0.7189 | val loss 0.7276 balMAE 0.2988 PLCC 0.408 SROCC 0.392 AUROC-hi 0.761 recall-hi 0.234 FP 0.454 | 65.1 s *
+[  5/80] loss 0.7189 | val loss 0.7049 balMAE 0.3078 PLCC 0.387 SROCC 0.378 AUROC-hi 0.745 recall-hi 0.098 FP 0.407 | 60.4 s
+[  6/80] loss 0.7073 | val loss 0.6466 balMAE 0.2829 PLCC 0.501 SROCC 0.463 AUROC-hi 0.810 recall-hi 0.219 FP 0.323 | 94.2 s *
+[  7/80] loss 0.6843 | val loss 0.6341 balMAE 0.2872 PLCC 0.537 SROCC 0.505 AUROC-hi 0.834 recall-hi 0.204 FP 0.228 | 109.1 s
+[  8/80] loss 0.6580 | val loss 0.6103 balMAE 0.2579 PLCC 0.558 SROCC 0.513 AUROC-hi 0.850 recall-hi 0.414 FP 0.271 | 108.6 s *
+[  9/80] loss 0.6343 | val loss 0.5924 balMAE 0.2362 PLCC 0.583 SROCC 0.530 AUROC-hi 0.860 recall-hi 0.470 FP 0.280 | 108.2 s *
+[ 10/80] loss 0.5983 | val loss 0.5428 balMAE 0.2297 PLCC 0.619 SROCC 0.571 AUROC-hi 0.880 recall-hi 0.473 FP 0.221 | 107.9 s *
+[ 11/80] loss 0.5773 | val loss 0.5533 balMAE 0.2226 PLCC 0.639 SROCC 0.589 AUROC-hi 0.890 recall-hi 0.534 FP 0.240 | 107.7 s *
+[ 12/80] loss 0.5512 | val loss 0.5265 balMAE 0.2146 PLCC 0.649 SROCC 0.595 AUROC-hi 0.894 recall-hi 0.572 FP 0.199 | 107.7 s *
+[ 13/80] loss 0.5479 | val loss 0.5264 balMAE 0.2112 PLCC 0.651 SROCC 0.602 AUROC-hi 0.896 recall-hi 0.583 FP 0.215 | 107.8 s *
+[ 14/80] loss 0.5343 | val loss 0.5144 balMAE 0.2096 PLCC 0.658 SROCC 0.603 AUROC-hi 0.898 recall-hi 0.564 FP 0.192 | 107.2 s *
+[ 15/80] loss 0.5280 | val loss 0.5081 balMAE 0.2056 PLCC 0.659 SROCC 0.606 AUROC-hi 0.899 recall-hi 0.585 FP 0.205 | 106.3 s *
+[stop] time budget of 24.0 min used up after epoch 15 of 80; the learning-rate decay follows the wall time and had finished
+[done] best epoch 15 (validation balanced MAE 0.2056); 2524217 parameters; training loop 24.3 min; peak VRAM reserved 1122 MB; wrote models/severity_unet_tw1.pt and results/learned_severity/variants/tw1/

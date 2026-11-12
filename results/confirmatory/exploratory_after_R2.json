@@ -1,0 +1,109 @@
+{
+ "note": "EXPLORATORY: R3-R5 were not tested in the confirmatory run (fixed sequence stopped at R2). Values computed after the run with the frozen functions of scripts/analyse_replication.py, for description only.",
+ "results": [
+  {
+   "id": "R3",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.15 (openrr_test)",
+   "n_images": 100,
+   "n_units": 100,
+   "n_restored_harmful": 11,
+   "rate_units": 0.11,
+   "rate_images": 0.11,
+   "upper_bound": 0.2037245841258965,
+   "bound_rule": "exact Clopper-Pearson bound (one image per unit)",
+   "margin": 0.15,
+   "sens_cp_upper_image_level": 0.2037245841258965,
+   "sens_cp95_image_level": 0.1755028025794425,
+   "coverage": 0.93,
+   "sens_harm_definitions": {
+    "delta0_eps42": 0.25176707782072183,
+    "delta0.5_eps42": 0.21594998407130142,
+    "delta1_eps35": 0.1659463775041618
+   }
+  },
+  {
+   "id": "R4",
+   "hypothesis": "harm rate guided fusion < raw network (openrr_test)",
+   "n_images": 100,
+   "n_units": 100,
+   "estimate": 0.3,
+   "se": 0.04605661864718382,
+   "t": 6.513721780101714,
+   "df": 99,
+   "p": 1.5355613678748557e-09,
+   "lower_bound": 0.1910942495727833,
+   "ci95": [
+    0.20861367654750676,
+    0.39138632345249325
+   ],
+   "win_rate_units": 0.3,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 2.160231528913744e-08,
+   "sens_cluster_bootstrap_ci95": [
+    0.21,
+    0.39
+   ],
+   "sens_image_level_p": 1.5355613678748557e-09,
+   "image_mean": 0.3,
+   "harm_rate_raw": 0.42,
+   "harm_rate_guided": 0.12
+  },
+  {
+   "id": "R5",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR (openrr_test)",
+   "n_images": 100,
+   "n_units": 100,
+   "estimate": 0.4483553545337635,
+   "se": 0.23789301156042061,
+   "t": 1.8846932559844836,
+   "df": 99,
+   "p": 0.031202224494010326,
+   "lower_bound": -0.11416785508015614,
+   "ci95": [
+    -0.023675991668366647,
+    0.9203867007358937
+   ],
+   "win_rate_units": 0.67,
+   "sens_sign_flip_p_greater": 0.02989970100298997,
+   "sens_wilcoxon_p_greater": 0.0005088427019703073,
+   "sens_cluster_bootstrap_ci95": [
+    -0.010095850527555888,
+    0.9005308326849646
+   ],
+   "sens_image_level_p": 0.031202224494010326,
+   "image_mean": 0.4483553545337635
+  }
+ ],
+ "openrr_test_by_input_psnr_tercile": {
+  "strong reflection (low input PSNR)": {
+   "n": 34,
+   "input_PSNR_range": [
+    21.1,
+    29.3
+   ],
+   "RSGAR_dPSNR": -0.37677601701051877,
+   "RSGAR_harm": 0.08823529411764706,
+   "gated_restored_harmful": 0.058823529411764705
+  },
+  "middle": {
+   "n": 33,
+   "input_PSNR_range": [
+    29.3,
+    33.4
+   ],
+   "RSGAR_dPSNR": -1.5629275890482266,
+   "RSGAR_harm": 0.2727272727272727,
+   "gated_restored_harmful": 0.15151515151515152
+  },
+  "light reflection (high input PSNR)": {
+   "n": 33,
+   "input_PSNR_range": [
+    33.6,
+    55.2
+   ],
+   "RSGAR_dPSNR": -3.5758479009842206,
+   "RSGAR_harm": 0.36363636363636365,
+   "gated_restored_harmful": 0.2727272727272727
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "n": 200,
+ "coverage": 0.945,
+ "harmful_restored": 15,
+ "harm_rate_gated": 0.075,
+ "harm_rate_gated_cp95": 0.11313838826640059,
+ "harm_rate_ungated": 0.08,
+ "harm_rate_ungated_cp95": 0.11897177432832111,
+ "coverage_positives": 0.945,
+ "coverage_negatives": NaN,
+ "gate": "models/safety_gate_rsgar_real_v1.joblib",
+ "gate_sha256": "a7f61b74499db12b3e2165ce0ac3b0e1a2821b3fbf79785e7383ed957b1c1acb",
+ "split": "sir2_objects",
+ "method": "RSGAR"
+}
+{
+ "n": 200,
+ "coverage": 1.0,
+ "harmful_restored": 0,
+ "harm_rate_gated": 0.0,
+ "harm_rate_gated_cp95": 0.014867039231272054,
+ "harm_rate_ungated": 0.0,
+ "harm_rate_ungated_cp95": 0.014867039231272054,
+ "coverage_positives": 1.0,
+ "coverage_negatives": NaN,
+ "gate": "models/safety_gate_deep_real_v1.joblib",
+ "gate_sha256": "18bb0433302c31e439f909bf041ce7627dc768cb72fe634854ced35f55d9e844",
+ "split": "sir2_objects__zhu2024_iso2d",
+ "method": "Fused"
+}

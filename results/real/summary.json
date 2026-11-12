@@ -1,0 +1,1277 @@
+{
+ "created": "2026-11-12T09:53:07",
+ "protocol": "docs/EVALUATION_PLAN.md, section 7 (evaluation only)",
+ "config": {
+  "path": "results/tuned_config.yaml",
+  "sha256": "2084949c694250ce136739c5b536caad565cc09105ced86a91c2f84fed35ea07"
+ },
+ "calibration": {
+  "path": "data/calibration/severity_calibration.json",
+  "sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+  "packaged_default": false,
+  "model_files": {
+   "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+   "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+  }
+ },
+ "data": "data/real",
+ "max_side": 512,
+ "resolution": "longer side <= 512 px, area interpolation",
+ "max_images": null,
+ "workers": 4,
+ "methods": [
+  "Input",
+  "RSGAR",
+  "Uniform RSGAR-ops S\u22610.5",
+  "Li & Brown 2014",
+  "Yang 2019"
+ ],
+ "metrics": [
+  "PSNR",
+  "SSIM",
+  "PSNR_masked",
+  "SSIM_masked",
+  "SI",
+  "NCC",
+  "LMSE"
+ ],
+ "extra_metrics": [
+  "PSNR_outside",
+  "SSIM_outside"
+ ],
+ "lower_is_better": [
+  "LMSE"
+ ],
+ "const_severity": 0.5,
+ "mask": "|I - T| > 5/255, any channel (rsgar.evaluation.metrics.reflection_mask)",
+ "method_settings": {
+  "li_brown": {
+   "lam": 50.0,
+   "beta0": 20.0,
+   "eta": 2.0,
+   "iters": 3,
+   "threshold": "released",
+   "domain": "srgb",
+   "normalization": "released"
+  },
+  "yang": {
+   "h": 0.03,
+   "eps": 1e-06,
+   "note": "defaults of baseline_yang.py"
+  },
+  "restoration": {
+   "severity_floor": 0.4,
+   "veil": {
+    "radius": 7,
+    "base_sigma": 40.0,
+    "clean_power": 2.0,
+    "gate_power": 1.0,
+    "dcp_mix": 1.0,
+    "dcp_power": 2.0
+   },
+   "low": {
+    "eta_max": 0.99,
+    "eta_min": 0.6,
+    "sigma_thr": 0.012
+   },
+   "medium": {
+    "omega": 0.8,
+    "kappa": 0.5
+   },
+   "high": {
+    "omega": 1.0,
+    "kappa": 0.7,
+    "mu": 0.05,
+    "ghost_weight": 1.0
+   },
+   "variational": {
+    "alpha": 0.9,
+    "lam_T": 0.004,
+    "p": 1.0,
+    "lam_R": 2.0,
+    "gamma0": 1.0,
+    "gamma_min": 0.05,
+    "beta_gamma": 0.8,
+    "zeta": 0.8,
+    "rho": 0.02,
+    "admm_iters": 10,
+    "cg_iters": 20
+   },
+   "track_mix": 0.3,
+   "pyramid_levels": 5,
+   "ghost_conf_thr": 6.0,
+   "high_operator": "li_brown",
+   "li_brown_medium_mix": 0.0,
+   "yang": {
+    "h_max": 0.05,
+    "gamma": 1.0,
+    "eps": 1e-06,
+    "omega": 1.0
+   }
+  }
+ },
+ "versions": {
+  "python": "3.12.13",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "skimage": "0.26.0",
+  "opencv": "5.0.0",
+  "sklearn": "1.9.1"
+ },
+ "config_resolved": {
+  "seed": 0,
+  "severity": {
+   "fusion": "supervised",
+   "fusion_model": "hgb",
+   "target": "pair",
+   "families": [
+    "spatial",
+    "edge",
+    "contrast",
+    "frequency",
+    "color"
+   ],
+   "use_gate": true,
+   "use_guided_filter": true,
+   "gated_families": [
+    "contrast",
+    "frequency",
+    "color"
+   ],
+   "context_sigmas": [
+    8.0,
+    24.0
+   ],
+   "guided_radii": [
+    4,
+    8,
+    16
+   ],
+   "guided_eps": 0.001,
+   "gate": {
+    "beta": 0.9,
+    "tau_f": 2.5e-05,
+    "tau_m": 1e-05,
+    "tau_c": 4.0,
+    "rho": 6.0
+   },
+   "regimes": {
+    "tau1": 0.25,
+    "tau2": 0.6,
+    "delta": 0.08,
+    "transition": "raised_cosine",
+    "adaptive": false
+   },
+   "cv_Cs": [
+    0.003,
+    0.01,
+    0.03,
+    0.1
+   ],
+   "cv_folds": 3,
+   "cv_jobs": 2,
+   "pixels_per_image": 1500,
+   "hgb": {
+    "enabled": true,
+    "max_leaf_nodes": [
+     4,
+     7,
+     15
+    ],
+    "learning_rate": [
+     0.1
+    ],
+    "max_iter": [
+     25,
+     50,
+     100,
+     200,
+     400
+    ],
+    "min_samples_leaf": [
+     100
+    ],
+    "l2_regularization": [
+     1.0
+    ],
+    "clean_weight": [
+     1,
+     2,
+     4,
+     8
+    ],
+    "fp_weight": 1.0,
+    "logloss_tolerance": 0.05,
+    "cv_folds": 3,
+    "oof_report": false,
+    "filter_bank": {
+     "enabled": true,
+     "sigmas": [
+      1.0,
+      2.0,
+      4.0,
+      8.0
+     ],
+     "ratios": true
+    },
+    "stack": {
+     "enabled": true,
+     "sigmas": [
+      2.0,
+      4.0,
+      8.0,
+      16.0
+     ],
+     "image_stats": true,
+     "raw_columns": "base",
+     "cv_folds": 3,
+     "max_leaf_nodes": 7,
+     "learning_rate": 0.1,
+     "max_iter": 200,
+     "min_samples_leaf": 100,
+     "l2_regularization": 1.0
+    },
+    "tail": {
+     "enabled": true,
+     "mode": "classifier",
+     "threshold": null,
+     "high_weight": 3,
+     "p_lo": 0.3,
+     "p_hi": 0.7,
+     "level": null,
+     "max_leaf_nodes": 7,
+     "learning_rate": 0.1,
+     "max_iter": 200,
+     "min_samples_leaf": 100,
+     "l2_regularization": 1.0
+    },
+    "quantile_map": {
+     "enabled": true,
+     "n_quantiles": 101,
+     "strength": 1.0
+    }
+   },
+   "features": {},
+   "preprocess": {
+    "denoise": true
+   },
+   "cv_grouping": "source",
+   "max_calibration_pixels": 360000,
+   "max_normalization_pixels": 2000000,
+   "calibration_cache": "stream",
+   "calibration_cache_gb": 3.0,
+   "use_stack": true,
+   "use_tail": true,
+   "use_quantile_map": true,
+   "quantile_map_strength": null
+  },
+  "restoration": {
+   "severity_floor": 0.4,
+   "veil": {
+    "radius": 7,
+    "base_sigma": 40.0,
+    "clean_power": 2.0,
+    "gate_power": 1.0,
+    "dcp_mix": 1.0,
+    "dcp_power": 2.0
+   },
+   "low": {
+    "eta_max": 0.99,
+    "eta_min": 0.6,
+    "sigma_thr": 0.012
+   },
+   "medium": {
+    "omega": 0.8,
+    "kappa": 0.5
+   },
+   "high": {
+    "omega": 1.0,
+    "kappa": 0.7,
+    "mu": 0.05,
+    "ghost_weight": 1.0
+   },
+   "variational": {
+    "alpha": 0.9,
+    "lam_T": 0.004,
+    "p": 1.0,
+    "lam_R": 2.0,
+    "gamma0": 1.0,
+    "gamma_min": 0.05,
+    "beta_gamma": 0.8,
+    "zeta": 0.8,
+    "rho": 0.02,
+    "admm_iters": 10,
+    "cg_iters": 20
+   },
+   "track_mix": 0.3,
+   "pyramid_levels": 5,
+   "ghost_conf_thr": 6.0,
+   "high_operator": "li_brown",
+   "li_brown_medium_mix": 0.0,
+   "yang": {
+    "h_max": 0.05,
+    "gamma": 1.0,
+    "eps": 1e-06,
+    "omega": 1.0
+   }
+  },
+  "baseline": {
+   "lam": 0.005,
+   "beta": 1.0,
+   "eps": 0.001,
+   "prior": "l1",
+   "rho": 0.05,
+   "iters": 40,
+   "domain": "linear",
+   "sweep": {
+    "low": 0.002,
+    "med": 0.005,
+    "high": 0.012
+   }
+  },
+  "li_brown": {
+   "lam": 50.0,
+   "beta0": 20.0,
+   "eta": 2.0,
+   "iters": 3,
+   "threshold": "released",
+   "domain": "srgb",
+   "normalization": "released"
+  },
+  "tuning": {
+   "max_tail_share": 0.1
+  }
+ },
+ "status": "complete",
+ "elapsed_s": 3254.7,
+ "subsets": {
+  "sir2_objects": {
+   "n_images": 200,
+   "n_with_mask": 200,
+   "mean_mask_fraction": 0.8958505627473614,
+   "methods": {
+    "Input": {
+     "n": 200,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 23.700638929702123,
+     "SSIM": 0.8947610387206077,
+     "PSNR_masked": 23.207598641407447,
+     "SSIM_masked": 0.8856190532445908,
+     "SI": 0.9587071573333875,
+     "NCC": 0.9837079775333405,
+     "LMSE": 0.0035320431450894347,
+     "PSNR_outside": 39.10097208380683,
+     "SSIM_outside": 0.9648666682839394,
+     "runtime_s": 0.0007024999999999999
+    },
+    "RSGAR": {
+     "n": 200,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 23.5113111031498,
+     "SSIM": 0.8937045592069626,
+     "PSNR_masked": 23.074959382909984,
+     "SSIM_masked": 0.8846756181120873,
+     "SI": 0.9579200668378316,
+     "NCC": 0.9819933068752289,
+     "LMSE": 0.0035887835698847226,
+     "PSNR_outside": 37.239013282826846,
+     "SSIM_outside": 0.9641218066215516,
+     "runtime_s": 21.615868
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 200,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 23.134323954220754,
+     "SSIM": 0.8915403550863266,
+     "PSNR_masked": 22.819687878408207,
+     "SSIM_masked": 0.8831683430075645,
+     "SI": 0.9549572545055972,
+     "NCC": 0.9812221813201905,
+     "LMSE": 0.003956423889562574,
+     "PSNR_outside": 31.24318625671483,
+     "SSIM_outside": 0.9577359548211097,
+     "runtime_s": 2.914228
+    },
+    "Li & Brown 2014": {
+     "n": 200,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 18.761843974878353,
+     "SSIM": 0.7817038735747337,
+     "PSNR_masked": 18.963810833660762,
+     "SSIM_masked": 0.7729420813918114,
+     "SI": 0.9550990239594904,
+     "NCC": 0.9733843520283699,
+     "LMSE": 0.005401203117062343,
+     "PSNR_outside": 18.173405685853794,
+     "SSIM_outside": 0.8091148711740971,
+     "runtime_s": 0.43882400000000005
+    },
+    "Yang 2019": {
+     "n": 200,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.790828335157695,
+     "SSIM": 0.8639157700538636,
+     "PSNR_masked": 22.479144880777316,
+     "SSIM_masked": 0.8569794005155563,
+     "SI": 0.9405071428498057,
+     "NCC": 0.9824205222725868,
+     "LMSE": 0.005217837994862238,
+     "PSNR_outside": 28.406962487966798,
+     "SSIM_outside": 0.917345426082611,
+     "runtime_s": 0.0890065
+    }
+   },
+   "n_listed": 200,
+   "n_available": 200,
+   "n_skipped_size_mismatch": 0,
+   "skipped_images": [],
+   "n_empty_mask": 0
+  },
+  "sir2_postcard": {
+   "n_images": 199,
+   "n_with_mask": 199,
+   "mean_mask_fraction": 0.8870067945681572,
+   "methods": {
+    "Input": {
+     "n": 199,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.99084645323246,
+     "SSIM": 0.895129152877846,
+     "PSNR_masked": 20.455168288991032,
+     "SSIM_masked": 0.8848868069337241,
+     "SI": 0.9102955362136081,
+     "NCC": 0.9284469434364357,
+     "LMSE": 0.005988443832913418,
+     "PSNR_outside": 39.30531579803839,
+     "SSIM_outside": 0.9705040365008254,
+     "runtime_s": 0.0006180904522613064
+    },
+    "RSGAR": {
+     "n": 199,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.362025069658962,
+     "SSIM": 0.8868965446649484,
+     "PSNR_masked": 19.900414528340246,
+     "SSIM_masked": 0.8764930079929792,
+     "SI": 0.9073368806594542,
+     "NCC": 0.88592918883616,
+     "LMSE": 0.006399517297978246,
+     "PSNR_outside": 31.67573174919372,
+     "SSIM_outside": 0.9621917689265918,
+     "runtime_s": 22.892953768844222
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 199,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 21.26006562024491,
+     "SSIM": 0.8936968044419984,
+     "PSNR_masked": 20.86055825140623,
+     "SSIM_masked": 0.8842920996435922,
+     "SI": 0.9077410433339972,
+     "NCC": 0.9219348367734171,
+     "LMSE": 0.0060219059900374,
+     "PSNR_outside": 28.396452066264818,
+     "SSIM_outside": 0.9625708955017167,
+     "runtime_s": 2.7395733668341715
+    },
+    "Li & Brown 2014": {
+     "n": 199,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 14.141609346161866,
+     "SSIM": 0.7994356466897169,
+     "PSNR_masked": 14.382666441283165,
+     "SSIM_masked": 0.7908201642970943,
+     "SI": 0.91442125149794,
+     "NCC": 0.9220876325314967,
+     "LMSE": 0.007728014714484114,
+     "PSNR_outside": 12.625660947055831,
+     "SSIM_outside": 0.8613623566363924,
+     "runtime_s": 0.4212994974874373
+    },
+    "Yang 2019": {
+     "n": 199,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.867054401139757,
+     "SSIM": 0.8743467339918242,
+     "PSNR_masked": 20.365420629645097,
+     "SSIM_masked": 0.8646441054104561,
+     "SI": 0.8969264322025042,
+     "NCC": 0.9322475847886436,
+     "LMSE": 0.006397928926647765,
+     "PSNR_outside": 32.494045174687855,
+     "SSIM_outside": 0.9499445833153461,
+     "runtime_s": 0.0844040201005025
+    }
+   },
+   "n_listed": 199,
+   "n_available": 199,
+   "n_skipped_size_mismatch": 0,
+   "skipped_images": [],
+   "n_empty_mask": 0
+  },
+  "sir2_wild": {
+   "n_images": 55,
+   "n_with_mask": 55,
+   "mean_mask_fraction": 0.6313812702386664,
+   "methods": {
+    "Input": {
+     "n": 55,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 26.077288563284437,
+     "SSIM": 0.9045476013963872,
+     "PSNR_masked": 24.042853982541025,
+     "SSIM_masked": 0.8747224146669561,
+     "SI": 0.9443116866116086,
+     "NCC": 0.9241805347529325,
+     "LMSE": 0.0051083537407275535,
+     "PSNR_outside": 39.50645826371158,
+     "SSIM_outside": 0.960644607110457,
+     "runtime_s": 0.0008745454545454546
+    },
+    "RSGAR": {
+     "n": 55,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 26.01379696022082,
+     "SSIM": 0.9045414209365845,
+     "PSNR_masked": 24.021848934860685,
+     "SSIM_masked": 0.8747491934082725,
+     "SI": 0.9442915589249278,
+     "NCC": 0.9239040580662814,
+     "LMSE": 0.005117905026090094,
+     "PSNR_outside": 39.09005261666728,
+     "SSIM_outside": 0.9605140089988708,
+     "runtime_s": 19.48572
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 55,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 24.653263323208474,
+     "SSIM": 0.9018708868460221,
+     "PSNR_masked": 23.330327633080998,
+     "SSIM_masked": 0.8733133554458619,
+     "SI": 0.9403091556058708,
+     "NCC": 0.9189884836023504,
+     "LMSE": 0.005506737726957862,
+     "PSNR_outside": 31.86056013621263,
+     "SSIM_outside": 0.9550064726309343,
+     "runtime_s": 3.12832
+    },
+    "Li & Brown 2014": {
+     "n": 55,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 18.707481969019856,
+     "SSIM": 0.758696460723877,
+     "PSNR_masked": 18.92277201011361,
+     "SSIM_masked": 0.7638294241645119,
+     "SI": 0.9404039451592446,
+     "NCC": 0.8970217536796223,
+     "LMSE": 0.013566863693304657,
+     "PSNR_outside": 19.20360907115297,
+     "SSIM_outside": 0.7535437984900041,
+     "runtime_s": 0.4596872727272726
+    },
+    "Yang 2019": {
+     "n": 55,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 24.4803665896315,
+     "SSIM": 0.8777053572914817,
+     "PSNR_masked": 23.162891051092,
+     "SSIM_masked": 0.855751697583632,
+     "SI": 0.9309182082428211,
+     "NCC": 0.9191976742310958,
+     "LMSE": 0.006602197102396424,
+     "PSNR_outside": 30.667000575589544,
+     "SSIM_outside": 0.9183281031521884,
+     "runtime_s": 0.0903381818181818
+    }
+   },
+   "n_listed": 55,
+   "n_available": 55,
+   "n_skipped_size_mismatch": 0,
+   "skipped_images": [],
+   "n_empty_mask": 0
+  },
+  "real20": {
+   "n_images": 20,
+   "n_with_mask": 20,
+   "mean_mask_fraction": 0.866616856747241,
+   "methods": {
+    "Input": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 19.003160422995496,
+     "SSIM": 0.7597632482647896,
+     "PSNR_masked": 18.354161151639353,
+     "SSIM_masked": 0.7377803266048432,
+     "SI": 0.8824581814062196,
+     "NCC": 0.8337563097476959,
+     "LMSE": 0.023837305452229403,
+     "PSNR_outside": 40.15928769707303,
+     "SSIM_outside": 0.9241728484630585,
+     "runtime_s": 0.000965
+    },
+    "RSGAR": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 19.305467066148275,
+     "SSIM": 0.7604840636253357,
+     "PSNR_masked": 18.682856421507097,
+     "SSIM_masked": 0.7388999253511429,
+     "SI": 0.8817715501958474,
+     "NCC": 0.8346244513988494,
+     "LMSE": 0.023829214443553234,
+     "PSNR_outside": 36.11257884581877,
+     "SSIM_outside": 0.9214503109455109,
+     "runtime_s": 26.582225
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 19.228077977146064,
+     "SSIM": 0.761229419708252,
+     "PSNR_masked": 18.61897544952013,
+     "SSIM_masked": 0.7399120762944221,
+     "SI": 0.8820528376003833,
+     "NCC": 0.8355275899171829,
+     "LMSE": 0.02387990706503021,
+     "PSNR_outside": 34.2512314495224,
+     "SSIM_outside": 0.9205873727798461,
+     "runtime_s": 4.04335
+    },
+    "Li & Brown 2014": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 18.43915659066973,
+     "SSIM": 0.7169310033321381,
+     "PSNR_masked": 18.32952967093494,
+     "SSIM_masked": 0.7117040663957596,
+     "SI": 0.8761737057131649,
+     "NCC": 0.8097470283508301,
+     "LMSE": 0.02807964828868751,
+     "PSNR_outside": 19.804179805983868,
+     "SSIM_outside": 0.7464608788490296,
+     "runtime_s": 0.5177949999999999
+    },
+    "Yang 2019": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 18.556925309811632,
+     "SSIM": 0.7284656673669815,
+     "PSNR_masked": 17.970471891869348,
+     "SSIM_masked": 0.7088811814785003,
+     "SI": 0.8593453388421397,
+     "NCC": 0.8280036836862564,
+     "LMSE": 0.027078113052831844,
+     "PSNR_outside": 30.313332292390594,
+     "SSIM_outside": 0.8589939504861832,
+     "runtime_s": 0.09733
+    }
+   },
+   "n_listed": 20,
+   "n_available": 20,
+   "n_skipped_size_mismatch": 0,
+   "skipped_images": [],
+   "n_empty_mask": 0
+  },
+  "nature": {
+   "n_images": 20,
+   "n_with_mask": 20,
+   "mean_mask_fraction": 0.848963010905425,
+   "methods": {
+    "Input": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.661268926476872,
+     "SSIM": 0.811202198266983,
+     "PSNR_masked": 19.935996060579125,
+     "SSIM_masked": 0.7940255284309388,
+     "SI": 0.8660333191899274,
+     "NCC": 0.8719915449619293,
+     "LMSE": 0.010401915863485985,
+     "PSNR_outside": 39.92220829005689,
+     "SSIM_outside": 0.9004379689693451,
+     "runtime_s": 0.000735
+    },
+    "RSGAR": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.67545093670352,
+     "SSIM": 0.8103412866592408,
+     "PSNR_masked": 19.980254163023098,
+     "SSIM_masked": 0.7931638538837433,
+     "SI": 0.8645868196531732,
+     "NCC": 0.8726453810930253,
+     "LMSE": 0.010513949981812818,
+     "PSNR_outside": 38.49992570341922,
+     "SSIM_outside": 0.8997146487236023,
+     "runtime_s": 19.814119999999996
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.65622326800994,
+     "SSIM": 0.8095876276493073,
+     "PSNR_masked": 20.110518936476517,
+     "SSIM_masked": 0.7935192286968231,
+     "SI": 0.8626322073085999,
+     "NCC": 0.8697150021791458,
+     "LMSE": 0.010759320724170211,
+     "PSNR_outside": 30.714176473482013,
+     "SSIM_outside": 0.8926603645086288,
+     "runtime_s": 2.792625
+    },
+    "Li & Brown 2014": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 17.401834329441293,
+     "SSIM": 0.7226280957460404,
+     "PSNR_masked": 17.333024899258774,
+     "SSIM_masked": 0.719853064417839,
+     "SI": 0.8575715371509608,
+     "NCC": 0.8359116941690445,
+     "LMSE": 0.016270456076781122,
+     "PSNR_outside": 17.593405970935226,
+     "SSIM_outside": 0.7271166279911995,
+     "runtime_s": 0.398875
+    },
+    "Yang 2019": {
+     "n": 20,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 20.165774803429205,
+     "SSIM": 0.7869075119495392,
+     "PSNR_masked": 19.549297116532262,
+     "SSIM_masked": 0.7717538863420487,
+     "SI": 0.8494273409978808,
+     "NCC": 0.8596163332462311,
+     "LMSE": 0.012578812781444468,
+     "PSNR_outside": 29.80525158314523,
+     "SSIM_outside": 0.866845628619194,
+     "runtime_s": 0.06225000000000001
+    }
+   },
+   "n_listed": 20,
+   "n_available": 20,
+   "n_skipped_size_mismatch": 0,
+   "skipped_images": [],
+   "n_empty_mask": 0
+  }
+ },
+ "pooled": {
+  "sir2": {
+   "n_images": 454,
+   "n_with_mask": 454,
+   "mean_mask_fraction": 0.8599348778230447,
+   "methods": {
+    "Input": {
+     "n": 454,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.800786566331123,
+     "SSIM": 0.8961079895233793,
+     "PSNR_masked": 22.102324200067095,
+     "SSIM_masked": 0.8839780132938587,
+     "SI": 0.9357431408300089,
+     "NCC": 0.9522741556430178,
+     "LMSE": 0.004799710148695315,
+     "PSNR_outside": 39.239664019989306,
+     "SSIM_outside": 0.9668261901134961,
+     "runtime_s": 0.0006863436123348017
+    },
+    "RSGAR": {
+     "n": 454,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.434061767189952,
+     "SSIM": 0.892033265156893,
+     "PSNR_masked": 21.79818515228864,
+     "SSIM_masked": 0.8798864269834258,
+     "SI": 0.9340971109243806,
+     "NCC": 0.932848663319575,
+     "LMSE": 0.00500604720861139,
+     "PSNR_outside": 35.024727243549826,
+     "SSIM_outside": 0.9628387529419382,
+     "runtime_s": 21.91759030837004
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 454,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.49680029085761,
+     "SSIM": 0.8937370790258903,
+     "PSNR_masked": 22.02281208707255,
+     "SSIM_masked": 0.882467028590551,
+     "SI": 0.9324866125174179,
+     "NCC": 0.9476956726433422,
+     "LMSE": 0.005049591728882467,
+     "PSNR_outside": 30.07018066084,
+     "SSIM_outside": 0.9595245708452973,
+     "runtime_s": 2.86360859030837
+    },
+    "Li & Brown 2014": {
+     "n": 454,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 16.730089346162938,
+     "SSIM": 0.7866889289559772,
+     "PSNR_masked": 16.95080451344439,
+     "SSIM_masked": 0.7796745535298066,
+     "SI": 0.9354886582020849,
+     "NCC": 0.9416486910392534,
+     "LMSE": 0.0074103371249483775,
+     "PSNR_outside": 15.866489349225294,
+     "SSIM_outside": 0.825284123617647,
+     "runtime_s": 0.43367004405286347
+    },
+    "Yang 2019": {
+     "n": 454,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.152267963189612,
+     "SSIM": 0.8701584773704344,
+     "PSNR_masked": 21.63547728912973,
+     "SSIM_masked": 0.8601903093543872,
+     "SI": 0.9202429295850543,
+     "NCC": 0.9527692641193121,
+     "LMSE": 0.005902811224685366,
+     "PSNR_outside": 30.47223021809178,
+     "SSIM_outside": 0.9317535307701463,
+     "runtime_s": 0.08715044052863435
+    }
+   },
+   "subsets": [
+    "sir2_objects",
+    "sir2_postcard",
+    "sir2_wild"
+   ]
+  },
+  "all": {
+   "n_images": 494,
+   "n_with_mask": 494,
+   "mean_mask_fraction": 0.8597611981471976,
+   "methods": {
+    "Input": {
+     "n": 494,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.560416372679704,
+     "SSIM": 0.8871504780855256,
+     "PSNR_masked": 21.862871115536095,
+     "SSIM_masked": 0.8744172776034969,
+     "SI": 0.9307635950379493,
+     "NCC": 0.9442255541621914,
+     "LMSE": 0.005797272942959474,
+     "PSNR_outside": 39.304529119064256,
+     "SSIM_outside": 0.9624115519436748,
+     "runtime_s": 0.0006995951417004049
+    },
+    "RSGAR": {
+     "n": 494,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.23619919506331,
+     "SSIM": 0.8834000190018643,
+     "PSNR_masked": 21.598458038116693,
+     "SSIM_masked": 0.8706674361035891,
+     "SI": 0.9291644853373466,
+     "NCC": 0.9264345947306166,
+     "LMSE": 0.005991110771694113,
+     "PSNR_outside": 35.20946611246231,
+     "SSIM_outside": 0.9586074757672515,
+     "runtime_s": 22.021281174089072
+    },
+    "Uniform RSGAR-ops S\u22610.5": {
+     "n": 494,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 22.289946066705415,
+     "SSIM": 0.8849655360828045,
+     "PSNR_masked": 21.807584160426853,
+     "SSIM_masked": 0.8730944475302329,
+     "SI": 0.9276166457107033,
+     "NCC": 0.9399973425546638,
+     "LMSE": 0.006043115790883904,
+     "PSNR_outside": 30.265526677087948,
+     "SSIM_outside": 0.9552411131771953,
+     "runtime_s": 2.9084975708502023
+    },
+    "Li & Brown 2014": {
+     "n": 494,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 16.826478505182582,
+     "SSIM": 0.7812711654404397,
+     "PSNR_masked": 17.022097855278595,
+     "SSIM_masked": 0.7745007893093202,
+     "SI": 0.9299327038077512,
+     "NCC": 0.9320276926765557,
+     "LMSE": 0.008605860611408776,
+     "PSNR_outside": 16.09582566819163,
+     "SSIM_outside": 0.8181185065976039,
+     "runtime_s": 0.43566720647773277
+    },
+    "Yang 2019": {
+     "n": 494,
+     "n_nan": {
+      "PSNR": 0,
+      "SSIM": 0,
+      "PSNR_masked": 0,
+      "SSIM_masked": 0,
+      "SI": 0,
+      "NCC": 0,
+      "LMSE": 0,
+      "PSNR_outside": 0,
+      "SSIM_outside": 0
+     },
+     "PSNR": 21.92628270759696,
+     "SSIM": 0.8610514419281531,
+     "PSNR_masked": 21.402635768082856,
+     "SSIM_masked": 0.8504840117475765,
+     "SI": 0.9149104122032692,
+     "NCC": 0.9439466523255414,
+     "LMSE": 0.007030394357677494,
+     "PSNR_outside": 30.438793920089847,
+     "SSIM_outside": 0.926179948485332,
+     "runtime_s": 0.08655445344129555
+    }
+   },
+   "subsets": [
+    "sir2_objects",
+    "sir2_postcard",
+    "sir2_wild",
+    "real20",
+    "nature"
+   ]
+  }
+ }
+}

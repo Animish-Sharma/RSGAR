@@ -1,0 +1,4 @@
+[fusion] fit zhu2024 S=maps+dong2021_reflection: 750 images, 150 groups, 5 folds, 14 variants, 7 statistic sets; missing 0; colour tau 0.0020 (q0.2), asym tau 0.0020 (q0.2)
+[fusion] pass 1 done in 23 s
+[fusion] pass 2 done in 180 s (15000 rows)
+[fusion] wrote /home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/deep_fusion/zhu2024__S-rsgar+dong2021_reflection__dev1 in 222 s

@@ -1,0 +1,29 @@
+{
+ "mode": "run",
+ "argv": [
+  "run",
+  "--split",
+  "data/synthetic/dev1",
+  "--workers",
+  "4",
+  "--out",
+  "results/replication/dev1",
+  "--save-maps",
+  "--save-outputs"
+ ],
+ "config": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/tuned_config.yaml",
+ "config_sha256": "2084949c694250ce136739c5b536caad565cc09105ced86a91c2f84fed35ea07",
+ "calibration": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/src/rsgar/severity/default_calibration.json",
+ "calibration_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+ "script_sha256": "5be23bfc00177f423625e25a71a0bfb3ffdf5eb3622fbf2e5fb66cfeacc9fe9d",
+ "constants": [
+  0.25,
+  0.5,
+  0.75,
+  1.0
+ ],
+ "started": "2026-11-12T20:11:48",
+ "split": "data/synthetic/dev1",
+ "n_images": 750,
+ "elapsed_s": 2096.2
+}

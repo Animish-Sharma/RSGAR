@@ -1,0 +1,10 @@
+{
+ "split": "SECOND LOOK (not confirmatory): all494",
+ "real": {
+  "rep": "results/second_look/pooled/rep",
+  "gate": "results/second_look/pooled/gate.csv",
+  "fusion": "results/second_look/pooled/fusion.csv",
+  "fusion_variant": "iso2d",
+  "fused_gate": "results/second_look/pooled/fused_gate.csv"
+ }
+}

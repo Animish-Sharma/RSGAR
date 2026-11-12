@@ -13,6 +13,17 @@ tail-share rule, the tuned high-severity operator, the data-driven
 simplification (``tuning.json``) and the RQ2 rows of the operator that tuning
 did not select: sentences, columns and rows that need a missing field are left
 out or worded neutrally.
+
+Frozen evaluation plan (``docs/EVALUATION_PLAN.md``): the report leads with the
+masked PSNR / SSIM (primary metrics), the exact sign-flip tests over source
+photographs with their Holm families, the TOST of "does no harm in clean
+regions", the Yang 2019 row, the ``severity.target`` of the run and the
+``test_negatives`` false-positive analysis.  Each of these is read from the
+result files and is reported as **absent** when a result folder does not hold
+it (older folders), never assumed.  Two optional inputs are read when they
+exist and are reported as absent otherwise: the diagnostics
+(``<results>/diagnostics/*.json`` or ``--diagnostics``) and the real-photo
+summary (``<results>/real/summary.json`` or ``--real-summary``).
 """
 
 from __future__ import annotations
@@ -51,9 +62,17 @@ LB_EQ7 = "Li & Brown 2014 (Eq. 7 threshold)"
 HYB = "RSGAR + Li & Brown high operator"
 HYB_ORA = "RSGAR + Li & Brown high operator (oracle S)"
 NAT = "RSGAR (native high operator)"
-OPERATOR_ROWS = (HYB, HYB_ORA, NAT)
+# Yang et al. 2019: the standalone baseline row and the rows of its severity-weighted variant as RSGAR's
+# high-severity operator (run_rq_experiments.rq2_yang_operator_methods)
+YANG = "Yang 2019"
+YANG_OP = "RSGAR + Yang high operator"
+YANG_OP_ORA = "RSGAR + Yang high operator (oracle S)"
+OPERATOR_ROWS = (HYB, HYB_ORA, NAT, YANG_OP, YANG_OP_ORA)
 for _name, _slot in ((HYB, 4), (HYB_ORA, 7), (NAT, 5)):       # fixed hues not used by another method
     D.METHOD_COLORS.setdefault(_name, D.SLOTS[_slot])
+for _name, _hex in ((YANG, "#00a3b4"), (YANG_OP, "#8c5a2b"), (YANG_OP_ORA, "#b0469b")):   # hues outside D.SLOTS
+    D.METHOD_COLORS.setdefault(_name, _hex)
+PM, SM = "PSNR_masked", "SSIM_masked"       # primary metrics of docs/EVALUATION_PLAN.md
 RQ3_FULL = "Full RSGAR (all 5 + gate + GF)"
 RQ3_HGB = "All 5, gradient boosting"
 ALPHA = 0.05
@@ -71,10 +90,11 @@ VEIL_ONLY_HYBRID = ("everything beyond veil subtraction (the variational solver,
 COMPONENT_TABLE = [("RSGAR veil-only", "veil subtraction only"), ("RSGAR w/o variational", "w/o Track 1 (variational)"),
                    ("RSGAR w/o pyramid", "w/o pyramid blending (per-pixel mix)"), (RS, "full RSGAR")]
 RQ2_TABLE_ORDER = ["Input", "Uniform classical λ_low", "Uniform classical λ_med", "Uniform classical λ_high", LB, LB_EQ7,
-                   "Uniform RSGAR-ops S≡0.25", "Uniform RSGAR-ops S≡0.5", "Uniform RSGAR-ops S≡0.75",
-                   "Uniform RSGAR-ops S≡1.0", RS, ORA, HYB, HYB_ORA, NAT]
-RQ2_FIGURE_METHODS = ["Input", UNIF, LB, CONST, RS, ORA, HYB, HYB_ORA, NAT]
-RQ2_STATS_BASELINES = ("Input", UNIF, "Uniform classical λ_high", LB, CONST, "Uniform RSGAR-ops S≡1.0", HYB, NAT)
+                   YANG, "Uniform RSGAR-ops S≡0.25", "Uniform RSGAR-ops S≡0.5", "Uniform RSGAR-ops S≡0.75",
+                   "Uniform RSGAR-ops S≡1.0", RS, ORA, HYB, HYB_ORA, NAT, YANG_OP, YANG_OP_ORA]
+RQ2_FIGURE_METHODS = ["Input", UNIF, LB, YANG, CONST, RS, ORA, HYB, HYB_ORA, NAT]
+RQ2_STATS_BASELINES = ("Input", UNIF, "Uniform classical λ_high", LB, YANG, CONST, "Uniform RSGAR-ops S≡1.0", HYB, NAT,
+                       YANG_OP)
 
 
 def read_csv(path: Path) -> List[Dict]:
@@ -371,7 +391,7 @@ def tuning_sentences(tuning: Optional[Mapping]) -> List[str]:
                    f"in its worst fold.")
     ops = sorted({g["high_operator"] for g in grid if g.get("high_operator")})
     if hop and len(ops) > 1:
-        txt = (f"High-severity operator: the search covered {' and '.join(f'`{o}`' for o in ops)}; `{hop}` was "
+        txt = (f"High-severity operator: the search covered {join_names([f'`{o}`' for o in ops])}; `{hop}` was "
                f"selected.")
         for other in (o for o in ops if o != hop):
             cand = [g for g in adm if g.get("high_operator") == other and finite(g.get("PSNR"))]
@@ -465,16 +485,20 @@ def tuning_table(tuning: Mapping) -> Tuple[str, List[str], List[List]]:
     has_op = any("high_operator" in g for g in grid)
     has_mix = any(g.get("li_brown_medium_mix") is not None for g in grid)
     has_tail = per_fold and all("fold_tail_share" in g and "worst_fold_tail_share" in g for g in grid)
+    has_pm = all(PM in g for g in grid)             # masked PSNR: reported, not used by the rule (newer files)
     nf = len(grid[0]["fold_low_loss"]) if per_fold else 0
     caption = (f"Operating-point selection on the calibration split ({tuning['n_images']} images). "
                f"Rule: {tuning['rule']}."
+               + (" The masked PSNR column is reported for information; the rule does not use it"
+                  + (f" ({int(tuning['input'][PM + '_n'])} of {tuning['n_images']} images have a reflection mask)"
+                     if finite((tuning.get("input") or {}).get(PM + "_n")) else "") + "." if has_pm else "")
                + (" Loss columns: low-severity PSNR of the input minus that of the output (dB), pooled and per "
                   "source-grouped fold." if per_fold else "")
                + (" Tail columns: share of a fold's images losing more than "
                   f"{tuning.get('tail_loss_db', tuning.get('max_low_loss_db', 1.0)):g} dB in low-severity regions."
                   if has_tail else ""))
     header = (["severity_floor", "dcp_power"] + (["high operator"] if has_op else []) + (["medium mix"] if has_mix else [])
-              + ["PSNR", "PSNR low", "PSNR high", "low loss vs input"]
+              + ["PSNR", "PSNR low", "PSNR high"] + (["masked PSNR"] if has_pm else []) + ["low loss vs input"]
               + ([f"loss fold {k + 1}" for k in range(nf)] + ["worst fold"] if per_fold else [])
               + ([f"tail fold {k + 1}" for k in range(nf)] + ["worst tail"] if has_tail else [])
               + (["admissible"] if per_fold else []))
@@ -483,7 +507,8 @@ def tuning_table(tuning: Mapping) -> Tuple[str, List[str], List[List]]:
         mix = g.get("li_brown_medium_mix")
         rows.append([g["severity_floor"], g["veil"]["dcp_power"]] + ([g.get("high_operator", "–")] if has_op else [])
                     + ([f"{mix:g}" if mix is not None else "–"] if has_mix else [])
-                    + [fmt(g["PSNR"]), fmt(g["PSNR_low"]), fmt(g["PSNR_high"]), fmt(g["low_loss_vs_input"])]
+                    + [fmt(g["PSNR"]), fmt(g["PSNR_low"]), fmt(g["PSNR_high"])]
+                    + ([fmt(g.get(PM))] if has_pm else []) + [fmt(g["low_loss_vs_input"])]
                     + ([fmt(x) for x in g["fold_low_loss"]] + [fmt(g["worst_fold_low_loss"])] if per_fold else [])
                     + ([pct(x) for x in g["fold_tail_share"]] + [pct(g["worst_fold_tail_share"])] if has_tail else [])
                     + (["yes" if g["admissible"] else "no"] if per_fold else []))
@@ -570,6 +595,831 @@ def fusion_sentences(rq3: Mapping, rq1: Optional[Mapping] = None) -> List[str]:
 
 
 # ==========================================================================
+# Frozen evaluation plan (docs/EVALUATION_PLAN.md): masked metrics, exact tests, TOST, optional inputs
+# ==========================================================================
+PLAN = "docs/EVALUATION_PLAN.md"
+ABSENT = "absent"
+
+
+def metric_nd(metric: str) -> int:
+    """Decimals of a metric in the tables: PSNR-like values 2, PLCC 3, everything else (SSIM, EPI, ...) 4."""
+    if "PSNR" in str(metric):
+        return 2
+    return 3 if str(metric) in ("PLCC", "SROCC", "RMSE", "AUROC_high", "FP_clean") else 4
+
+
+def metric_label(metric: str) -> str:
+    return {PM: "masked PSNR", SM: "masked SSIM", "PSNR": "global PSNR", "SSIM": "global SSIM",
+            "PSNR_low": "low-severity PSNR", "PSNR_med": "medium-severity PSNR", "PSNR_high": "high-severity PSNR",
+            "SSIM_low": "low-severity SSIM", "SSIM_high": "high-severity SSIM",
+            "PSNR_high - PSNR_low": "high-minus-low PSNR contrast"}.get(str(metric), str(metric))
+
+
+def unit(metric: str) -> str:
+    return " dB" if "PSNR" in str(metric) else ""
+
+
+def has_masked(agg: Optional[Mapping]) -> bool:
+    """Does an aggregate (method → means) hold a finite masked PSNR for at least one row?"""
+    return any(isinstance(v, Mapping) and finite(v.get(PM)) for v in (agg or {}).values())
+
+
+def interval(ci, nd: int = 2) -> str:
+    if not ci or len(ci) != 2 or not all(finite(x) for x in ci):
+        return "–"
+    return f"[{fmt(ci[0], nd)}, {fmt(ci[1], nd)}]"
+
+
+def join_names(names: Sequence[str]) -> str:
+    """"a", "a and b", "a, b and c" ("" for an empty list)."""
+    names = [str(n) for n in names]
+    if len(names) <= 1:
+        return names[0] if names else ""
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def families_of(*summaries: Optional[Mapping]) -> Dict[str, Mapping]:
+    """The ``families`` blocks of the given summaries merged into one ``{id: family}`` dict (older files: {})."""
+    out: Dict[str, Mapping] = {}
+    for s in summaries:
+        fam = (s or {}).get("families")
+        if isinstance(fam, Mapping):
+            out.update({str(k): v for k, v in fam.items() if isinstance(v, Mapping)})
+    return out
+
+
+def read_optional_json(path: Path) -> Tuple[Optional[Dict], Optional[str]]:
+    """``(content, None)`` of a JSON file, ``(None, None)`` when it does not exist, ``(None, reason)`` when it
+    exists but cannot be read as a JSON object."""
+    path = Path(path)
+    if not path.is_file():
+        return None, None
+    try:
+        with open(path) as f:
+            doc = json.load(f)
+    except (OSError, ValueError) as e:
+        return None, f"{type(e).__name__}: {e}"
+    if not isinstance(doc, dict):
+        return None, "the file does not hold a JSON object"
+    return doc, None
+
+
+# ---------------------------------------------------------------- severity target, plan coverage
+def severity_target_sentence(rq1: Optional[Mapping], rq2: Optional[Mapping], run: Optional[Mapping],
+                             cfg: Optional[Mapping]) -> str:
+    """Which severity target the result set was measured against (``severity.target``), from the files."""
+    rq1, rq2, run = rq1 or {}, rq2 or {}, run or {}
+    mode = rq2.get("severity_target") or rq1.get("severity_target") or run.get("severity_target")
+    cfg_mode = ((cfg or {}).get("severity") or {}).get("target")
+    if not mode:
+        return ("* **Severity target.** This result set does not record `severity.target` (it predates the option, "
+                "when the oracle map of the generator was the only target)"
+                + (f"; the configuration read for this report has `severity.target: {cfg_mode}`." if cfg_mode else
+                   "; the configuration read for this report has no such key."))
+    what = ("the oracle maps stored by the generator (`severity_rel` for PLCC / SROCC, `severity_abs` for RMSE, "
+            "AUROC, IoU, the false-positive rate, the low / medium / high strata and the oracle rows)"
+            if mode == "legacy" else
+            "`rsgar.severity_target.pair_severity_target(mixture, transmission)`, used for every severity metric, "
+            "for the low / medium / high strata and for the oracle rows")
+    txt = f"* **Severity target.** `severity.target: {mode}` – the estimated severity map is evaluated against {what}."
+    if "calibration_target" in rq1 or "calibration_target" in run:
+        cal = rq1.get("calibration_target", run.get("calibration_target"))
+        txt += (f" The calibration file used for the run records the target `{cal}`." if cal else
+                " The calibration file used for the run records no target (it predates the key, i.e. `legacy`).")
+        if (cal or "legacy") != mode:
+            txt += (f" **The estimator was calibrated on `{cal or 'legacy'}` but evaluated against `{mode}`**; the "
+                    "severity metrics of this result set mix two targets.")
+    return txt
+
+
+def plan_coverage(rq2: Mapping, rq3: Mapping, rq4: Mapping, ident: Mapping) -> List[Tuple[str, bool]]:
+    """Which parts of the frozen evaluation plan the result files contain: ``[(item, present), ...]``."""
+    agg = rq2.get("aggregate") or {}
+    fam = families_of(rq2, rq3, rq4)
+
+    def tested(fid):
+        return bool((fam.get(fid) or {}).get("comparisons"))
+
+    return [("masked PSNR / SSIM (primary metrics)", has_masked(agg)),
+            ("the input-unchanged row", "Input" in agg),
+            ("the Yang 2019 baseline row", YANG in agg),
+            ("exact sign-flip tests over source photographs with Holm families (RQ2: A–D)",
+             any(tested(f) for f in "ABCD")),
+            ("the TOST for 'no harm in clean regions' (family E)", tested("E")),
+            ("the RQ3 families F / G", tested("F") or tested("G")),
+            ("the RQ4 families H / I", tested("H") or tested("I")),
+            ("the `test_negatives` false-positive analysis", bool((ident.get("test_negatives") or {}).get("present")))]
+
+
+def plan_sentence(rq2: Mapping, rq3: Mapping, rq4: Mapping, ident: Mapping) -> str:
+    cov = plan_coverage(rq2, rq3, rq4, ident)
+    present = [k for k, ok in cov if ok]
+    missing = [k for k, ok in cov if not ok]
+    txt = (f"* **Frozen evaluation plan** (`{PLAN}`, 2026-11-12: masked PSNR / SSIM inside the reflection mask "
+           f"`|I − T| > 5/255` as primary metrics, the source photograph as the unit of analysis, an exact "
+           f"sign-flip test with Holm correction inside pre-defined families, TOST margins of 0.5 dB PSNR and 0.01 "
+           f"SSIM). ")
+    if not present:
+        return txt + ("**This result set predates the plan**: " + "; ".join(missing) + " are all " + ABSENT
+                      + ". Everything below is the earlier analysis (global metrics, image-level tests).")
+    txt += "Present in this result set: " + "; ".join(present) + "."
+    if missing:
+        txt += " **Absent**: " + "; ".join(missing) + "."
+    return txt
+
+
+# ---------------------------------------------------------------- primary table and sentences (RQ2)
+def primary_table(rq2: Mapping) -> Optional[Tuple[str, List[str], List[List[str]]]]:
+    """Caption, header and rows of the primary RQ2 table (masked metrics first), ``None`` without masked metrics."""
+    agg = rq2.get("aggregate") or {}
+    if not has_masked(agg):
+        return None
+    inp = agg.get("Input") or {}
+    mask = rq2.get("mask") or {}
+    n_src = (rq2.get("clusters") or {}).get("n_sources")
+    caption = ("RQ2 – primary metrics on the test split: PSNR and SSIM inside the reflection mask (pixels where the "
+               "input differs from the ground truth by more than 5/255), mean ± std over the images that have a "
+               "mask" + (f" ({mask.get('n_images_with_mask')} of {mask.get('n_images')} images"
+                         + (f", {n_src} source photographs" if n_src else "") + ")" if mask else "")
+               + ". Δ: difference to the Input (unchanged) row. Global PSNR / SSIM are secondary. Oracle rows are "
+                 "upper bounds, not methods.")
+    header = ["Method", "masked PSNR ↑", "Δ vs input", "masked SSIM ↑", "Δ vs input", "images with mask",
+              "PSNR (global)", "SSIM (global)"]
+    rows = []
+    for m in rq2_table_order(agg):
+        a = agg[m]
+        name = "Input (unchanged)" if m == "Input" else m
+        d_p = a[PM] - inp[PM] if finite(a.get(PM)) and finite(inp.get(PM)) else None
+        d_s = a[SM] - inp[SM] if finite(a.get(SM)) and finite(inp.get(SM)) else None
+        rows.append([name, pm(a, PM), fmt(d_p) if m != "Input" else "0.00", pm(a, SM, 4),
+                     fmt(d_s, 4) if m != "Input" else "0.0000",
+                     str(int(a[PM + "_n"])) if finite(a.get(PM + "_n")) else "–", fmt(a.get("PSNR")),
+                     fmt(a.get("SSIM"), 4)])
+    return caption, header, rows
+
+
+def below_input(agg: Mapping, metric: str = PM, skip: Sequence[str] = ()) -> List[str]:
+    """Rows whose mean ``metric`` is below the Input row (plan section 4: they are named in the text)."""
+    inp = (agg.get("Input") or {}).get(metric)
+    if not finite(inp):
+        return []
+    return [m for m, a in agg.items() if m != "Input" and m not in skip and isinstance(a, Mapping)
+            and finite(a.get(metric)) and a[metric] < inp]
+
+
+EXACT_HEADER = ["Family", "Comparison", "Metric", "mean Δ (images)", "mean Δ (sources)", "95% CI (sources resampled)",
+                "sources favouring the first", "p (sign-flip)", "p (Holm, family)"]
+
+
+def exact_rows(fam: Optional[Mapping]) -> List[List[str]]:
+    """Table rows of one family of exact tests (``comparisons`` of a family record of the runner)."""
+    rows = []
+    for c in (fam or {}).get("comparisons") or []:
+        if "p_exact" not in c:
+            continue
+        nd = metric_nd(c.get("metric"))
+        label = f"{c.get('a')} vs {c.get('b')}" + (f" [{c['condition']}]" if c.get("condition") else "") \
+            + (" (row equals RSGAR: component already off)" if c.get("noop") else "")
+        fav = (f"{pct(c.get('win_rate_cluster'))} of {int(c['n_clusters'])}" if finite(c.get("n_clusters")) else "–")
+        rows.append([str(fam.get("id", "")), label, metric_label(c.get("metric")), fmt(c.get("mean_diff"), nd),
+                     fmt(c.get("mean_diff_cluster"), nd), interval(c.get("ci_cluster"), nd), fav,
+                     format_p(c.get("p_exact")) + ("" if c.get("exact", True) else " (Monte Carlo)"),
+                     format_p(c.get("p_holm"))])
+    return rows
+
+
+def family_size_text(fam: Optional[Mapping]) -> str:
+    """"k tests (planned n; dropped: ...)" of a family record."""
+    if not fam:
+        return "not part of this result set"
+    planned = fam.get("planned_size")
+    dropped = fam.get("dropped") or []
+    txt = f"{fam.get('size', 0)} test(s) corrected together" + (f", {planned} planned" if planned is not None else "")
+    if dropped:
+        why = sorted({str(d.get("reason", "")) for d in dropped})
+        who = sorted({" vs ".join(str(d[k]) for k in ("a", "b") if k in d) or str(d.get("factor", "")) for d in dropped})
+        txt += (f"; {len(dropped)} dropped (" + "; ".join(who[:6]) + (f" and {len(who) - 6} more" if len(who) > 6 else "")
+                + ": " + "; ".join(why) + ")")
+    return txt
+
+
+def exact_phrase(c: Mapping) -> str:
+    """One comparison in words: effect size and interval first, then the test."""
+    nd, u = metric_nd(c.get("metric")), unit(c.get("metric"))
+    n = int(c["n_clusters"]) if finite(c.get("n_clusters")) else 0
+    fav = round(c["win_rate_cluster"] * n) if finite(c.get("win_rate_cluster")) else None
+    return (f"Δ {c['mean_diff']:+.{nd}f}{u} (95% CI {interval(c.get('ci_cluster'), nd)}"
+            + (f"; {fav} of {n} sources favour {c.get('a')}" if fav is not None else "")
+            + f"; {'exact' if c.get('exact', True) else 'Monte Carlo'} sign-flip p = {format_p(c.get('p_exact'))}, "
+              f"Holm-corrected p = {format_p(c.get('p_holm'))})")
+
+
+def primary_sentences(rq2: Mapping) -> List[str]:
+    """Primary RQ2 result: the masked metrics of RSGAR against the input-unchanged row, and the rows below it."""
+    agg = rq2.get("aggregate") or {}
+    if not has_masked(agg):
+        return ["**Primary analysis.** This result set holds no masked PSNR / SSIM (it predates the frozen evaluation "
+                f"plan, `{PLAN}`), so the primary metrics and the primary test of the plan are {ABSENT}; the analysis "
+                "below uses global and region-stratified metrics only."]
+    out = []
+    a_in, a_r = agg.get("Input") or {}, agg.get(RS) or {}
+    mask = rq2.get("mask") or {}
+    if finite(a_r.get(PM)) and finite(a_in.get(PM)):
+        txt = (f"**Primary result (masked PSNR / SSIM, {int(a_r.get(PM + '_n', mask.get('n_images_with_mask', 0)))} "
+               f"images with a reflection mask"
+               + (f" out of {mask['n_images']}" if finite(mask.get("n_images")) else "")
+               + f").** Inside the mask RSGAR reaches {a_r[PM]:.2f} dB masked PSNR and {fmt(a_r.get(SM), 4)} masked "
+                 f"SSIM; the unchanged input has {a_in[PM]:.2f} dB and {fmt(a_in.get(SM), 4)} "
+                 f"({a_r[PM] - a_in[PM]:+.2f} dB"
+               + (f", {a_r[SM] - a_in[SM]:+.4f} SSIM" if finite(a_r.get(SM)) and finite(a_in.get(SM)) else "") + ").")
+        ora = agg.get(ORA) or {}
+        if finite(ora.get(PM)):
+            txt += (f" With the oracle severity map (an upper bound, not a method) the same pipeline reaches "
+                    f"{ora[PM]:.2f} dB.")
+        out.append(txt)
+    oracle_rows = [m for m in agg if "(oracle S)" in m]
+    low = below_input(agg, PM, skip=oracle_rows)
+    out.append(("Below the input-unchanged row on masked PSNR: " + "; ".join(
+        f"{m} ({agg[m][PM] - a_in[PM]:+.2f} dB)" for m in low) + ".") if low else
+        "No row of the table is below the input-unchanged row on masked PSNR.")
+    return out
+
+
+def family_abc_sentences(rq2: Mapping) -> List[str]:
+    """Families A (masked PSNR, confirmatory), B (secondary metrics) and C (method by regime) of the plan."""
+    fam = families_of(rq2)
+    out = []
+    fa = fam.get("A")
+    if not fa or not fa.get("comparisons"):
+        out.append(f"**Family A (confirmatory).** The exact sign-flip tests of RSGAR against the input, the "
+                   f"constant-strength control, Li & Brown 2014, Yang 2019 and the uniform classical baseline on "
+                   f"masked PSNR are {ABSENT} from this result set"
+                   + (f" ({family_size_text(fa)})." if fa else " (it predates the frozen evaluation plan)."))
+    else:
+        out += _family_a_lines(fa)
+    return out + _family_bc_lines(fam)
+
+
+def _family_a_lines(fa: Mapping) -> List[str]:
+    comps = fa["comparisons"]
+    out = []
+    n_src = max((int(c.get("n_clusters", 0)) for c in comps), default=0)
+    key = comps[0].get("cluster_key", "source")
+    out.append(f"**Family A (confirmatory; {family_size_text(fa)}).** RSGAR against each comparator on masked PSNR, "
+               f"unit of analysis: {'the source photograph' if key == 'source' else 'the image (no source column)'} "
+               f"({n_src} of them), two-sided sign-flip test on the per-source mean differences, Holm-corrected "
+               f"within the family: " + "; ".join(f"vs {c['b']}: {exact_phrase(c)}" for c in comps) + ".")
+    better = [c["b"] for c in comps if c.get("significant") and c["mean_diff_cluster"] > 0]
+    worse = [c["b"] for c in comps if c.get("significant") and c["mean_diff_cluster"] < 0]
+    same = [c["b"] for c in comps if not c.get("significant")]
+    verdict = []
+    if better:
+        verdict.append(f"RSGAR is significantly better than {join_names(better)}")
+    if worse:
+        verdict.append(f"significantly worse than {join_names(worse)}")
+    if same:
+        verdict.append(f"not significantly different from {join_names(same)}")
+    out.append(f"At α = {fa.get('alpha', ALPHA):g} after the Holm correction, on masked PSNR: " + "; ".join(verdict) + "."
+               + (f" With {n_src} sources the smallest attainable two-sided p-value is {2.0 ** (1 - n_src):.3g}, so "
+                  f"no comparison of this family can reach significance in this run."
+                  if 0 < n_src and 2.0 ** (1 - n_src) >= fa.get("alpha", ALPHA) else ""))
+    return out
+
+
+def _family_bc_lines(fam: Mapping) -> List[str]:
+    out = []
+    fb = fam.get("B")
+    if fb and fb.get("comparisons"):
+        sig = [c for c in fb["comparisons"] if c.get("significant")]
+        out.append(f"**Family B (secondary; {family_size_text(fb)}).** The same comparators on masked SSIM, global PSNR "
+                   f"and global SSIM: {len(sig)} of {len(fb['comparisons'])} tests are significant after the Holm "
+                   f"correction" + (" (" + "; ".join(
+                       f"{c['b']} / {metric_label(c['metric'])} {c['mean_diff']:+.{metric_nd(c['metric'])}f}"
+                       for c in sig[:8]) + (f" and {len(sig) - 8} more" if len(sig) > 8 else "") + ")" if sig else "")
+                   + ".")
+    fc = fam.get("C")
+    if fc and fc.get("comparisons"):
+        out.append(f"**Family C (confirmatory; {family_size_text(fc)}): is the benefit adaptive?** RSGAR against the "
+                   f"same operators at constant strength (S ≡ 0.5): " + "; ".join(
+                       f"{metric_label(c['metric'])}: {exact_phrase(c)}" for c in fc["comparisons"]) + ".")
+    return out
+
+
+TOST_VERDICTS = {"equivalent": "equivalent within the margin",
+                 "non_inferior_and_better": "non-inferior and better than the input by more than the margin",
+                 "not_shown": "not shown"}
+
+
+def tost_rows(fam: Optional[Mapping]) -> List[List[str]]:
+    """Table rows of family E: the two confirmatory tests, then the descriptive ones of the baselines."""
+    rows = []
+    for group, label in ((fam or {}).get("comparisons") or [], "E"), ((fam or {}).get("descriptive") or [], "descriptive"):
+        for c in group:
+            nd = metric_nd(c.get("metric"))
+            rows.append([label, f"{c.get('a')} vs {c.get('b')}", metric_label(c.get("metric")),
+                         f"± {c.get('margin'):g}" if finite(c.get("margin")) else "–", fmt(c.get("mean_diff"), nd + 1),
+                         interval(c.get("ci"), nd + 1), format_p(c.get("p_lower")), format_p(c.get("p_upper")),
+                         TOST_VERDICTS.get(c.get("verdict"), str(c.get("verdict"))),
+                         f"{format_p(c.get('p_lower_t'))} / {format_p(c.get('p_upper_t'))}",
+                         TOST_VERDICTS.get(c.get("verdict_t"), str(c.get("verdict_t"))),
+                         str(int(c["n_clusters"])) if finite(c.get("n_clusters")) else "–"])
+    return rows
+
+
+TOST_HEADER = ["Family", "Comparison", "Metric (clean regions)", "margin", "mean Δ (sources)", "90% CI",
+               "p lower (not worse)", "p upper (not better)", "verdict (bootstrap)", "t-based p lower / upper",
+               "verdict (t-based)", "sources"]
+
+
+def no_harm_sentences(rq2: Mapping) -> List[str]:
+    """Family E: is "does no harm in clean regions" supported (TOST, pre-stated margins)?"""
+    fe = families_of(rq2).get("E")
+    if not fe or not fe.get("comparisons"):
+        return [f"**No harm in clean regions (family E).** The equivalence test of the plan (TOST, margins 0.5 dB PSNR "
+                f"and 0.01 SSIM in the oracle low-severity stratum) is {ABSENT} from this result set; a "
+                f"non-significant difference to the input is not evidence of no harm."]
+    comps = fe["comparisons"]
+    parts = []
+    for c in comps:
+        nd = metric_nd(c["metric"]) + 1
+        parts.append(f"{metric_label(c['metric'])}: Δ {c['mean_diff']:+.{nd}f}{unit(c['metric'])} against the input "
+                     f"({100 * c.get('ci_level', 0.9):.0f}% CI {interval(c.get('ci'), nd)}, margin ± {c['margin']:g}; "
+                     f"p_lower = {format_p(c.get('p_lower'))}, p_upper = {format_p(c.get('p_upper'))}) – "
+                     f"{TOST_VERDICTS.get(c.get('verdict'), c.get('verdict'))}")
+    n_src = min((int(c.get("n_clusters", 0)) for c in comps), default=0)
+    txt = (f"**No harm in clean regions (family E, confirmatory; TOST over {n_src} source photographs, no correction "
+           f"because both conditions must hold).** RSGAR minus input in the oracle low-severity stratum – "
+           + "; ".join(parts) + ". ")
+    if fe.get("claim_supported"):
+        txt += "Both conditions hold, so **the claim 'does no harm in clean regions' is supported** under the plan."
+    else:
+        failed = [metric_label(c["metric"]) for c in comps if c.get("verdict") not in ("equivalent",
+                                                                                         "non_inferior_and_better")]
+        txt += ("**The claim 'does no harm in clean regions' is not supported**"
+                + (f" (not shown for {join_names(failed)})" if failed else "") + ".")
+    if fe.get("note"):
+        txt += f" Note: {fe['note']}."
+    if "claim_supported_t" in fe and bool(fe.get("claim_supported_t")) != bool(fe.get("claim_supported")):
+        txt += (" The t-based sensitivity check on the source means gives the opposite decision ("
+                + ("supported" if fe.get("claim_supported_t") else "not supported")
+                + "); the percentile bootstrap is slightly liberal with few sources.")
+    elif any(c.get("verdicts_agree") is False for c in comps):
+        txt += " For at least one metric the bootstrap and the t-based verdict differ (see the table)."
+    out = [txt]
+    desc = fe.get("descriptive") or []
+    if desc:
+        by = {}
+        for c in desc:
+            by.setdefault(c["a"], []).append(c)
+        out.append("Descriptive (not part of the family, no claim): the same two tests for the baselines – "
+                   + "; ".join(f"{m}: " + ", ".join(
+                       f"{metric_label(c['metric'])} Δ {c['mean_diff']:+.{metric_nd(c['metric']) + 1}f} "
+                       f"({TOST_VERDICTS.get(c.get('verdict'), c.get('verdict'))})" for c in cs)
+                       for m, cs in by.items()) + ".")
+    return out
+
+
+def yang_sentence(rq2: Mapping) -> Optional[str]:
+    """The Yang 2019 baseline row, or its absence."""
+    agg = rq2.get("aggregate") or {}
+    if YANG not in agg:
+        return (f"* **Yang 2019 baseline.** {ABSENT.capitalize()}: this result set has no `{YANG}` row (it predates "
+                "the baseline).")
+    a, a_in, a_r = agg[YANG], agg.get("Input") or {}, agg.get(RS) or {}
+    txt = ("* **Against Yang et al. 2019** (*Fast Single Image Reflection Suppression via Convex Optimization*, CVPR "
+           "2019; `rsgar/restoration/baseline_yang.py` with its fixed defaults"
+           + (f": {rq2['yang']['settings']}" if (rq2.get("yang") or {}).get("settings") else "") + "): ")
+    if finite(a.get(PM)) and finite(a_in.get(PM)):
+        txt += (f"masked PSNR {a[PM]:.2f} dB ({a[PM] - a_in[PM]:+.2f} dB vs the input"
+                + (f", RSGAR {a_r[PM]:.2f} dB" if finite(a_r.get(PM)) else "") + "); ")
+    txt += (f"global PSNR {fmt(a.get('PSNR'))} dB, low-severity PSNR {fmt(a.get('PSNR_low'))} dB "
+            f"(input {fmt(a_in.get('PSNR_low'))} dB), high-severity PSNR {fmt(a.get('PSNR_high'))} dB "
+            f"(input {fmt(a_in.get('PSNR_high'))} dB).")
+    op = agg.get(YANG_OP)
+    if op and finite(a_r.get("PSNR_high")):
+        txt += (f" As RSGAR's high-severity operator at the same operating point (*{YANG_OP}*, severity-weighted "
+                f"threshold) it gives {fmt(op.get('PSNR_high'))} dB in high-severity regions against "
+                f"{a_r['PSNR_high']:.2f} dB for RSGAR"
+                + (f" (masked PSNR {op[PM]:.2f} vs {a_r[PM]:.2f} dB)" if finite(op.get(PM)) and finite(a_r.get(PM))
+                   else "")
+                + (f"; with the oracle severity map {fmt((agg.get(YANG_OP_ORA) or {}).get('PSNR_high'))} dB against "
+                   f"{fmt((agg.get(ORA) or {}).get('PSNR_high'))} dB" if YANG_OP_ORA in agg and ORA in agg else "")
+                + ".")
+    return txt
+
+
+# ---------------------------------------------------------------- RQ3 / RQ4 families
+def family_sentences(fam: Optional[Mapping], fid: str, what: str, k: int = 12) -> List[str]:
+    """Generic sentence for a family of exact tests: size, number significant, the significant comparisons."""
+    if not fam or not fam.get("comparisons"):
+        return [f"**Family {fid} ({what}).** {ABSENT.capitalize()} from this result set"
+                + (f" ({family_size_text(fam)})" if fam else " (the result file predates the frozen evaluation plan)")
+                + "."]
+    comps = fam["comparisons"]
+    sig = [c for c in comps if c.get("significant")]
+
+    def name(c):
+        if "p_exact" not in c:
+            return f"{c.get('factor')} / {c.get('quantity')} (p = {format_p(c.get('p_holm'))})"
+        return (f"{c['a']} vs {c['b']}" + (f" [{c['condition']}]" if c.get("condition") else "")
+                + f" / {metric_label(c['metric'])}: {exact_phrase(c)}")
+
+    n_src = [int(c["n_clusters"]) for c in comps if finite(c.get("n_clusters"))]
+    txt = (f"**Family {fid} ({fam.get('status', '')}; {what}; {family_size_text(fam)}).** "
+           f"{len(sig)} of {len(comps)} tests are significant at α = {fam.get('alpha', ALPHA):g} after the Holm "
+           f"correction within the family"
+           + (f" ({min(n_src)}–{max(n_src)} sources per test)" if n_src and min(n_src) != max(n_src) else
+              f" ({n_src[0]} sources per test)" if n_src else "") + (": " if sig else "."))
+    if sig:
+        txt += "; ".join(name(c) for c in sig[:k]) + (f"; and {len(sig) - k} more" if len(sig) > k else "") + "."
+    return [txt]
+
+
+def rq4_primary_rows(rq4: Mapping) -> List[List[str]]:
+    """Rows of the primary RQ4 table: masked PSNR per condition with the family-H tests."""
+    fh = families_of(rq4).get("H") or {}
+    by = {}
+    for c in fh.get("comparisons") or []:
+        by.setdefault(c.get("condition"), {})[c.get("comparison")] = c
+    rows = []
+    for cond, v in (rq4.get("conditions") or {}).items():
+        a = v.get("aggregate") or {}
+        if not has_masked(a):
+            continue
+        inp = (a.get("Input") or {}).get(PM)
+
+        def cell(key):
+            c = (by.get(cond) or {}).get(key)
+            return f"{fmt(c.get('mean_diff'))} (p = {format_p(c.get('p_holm'))})" if c else "–"
+
+        rows.append([cond, fmt(inp), fmt((a.get("Uniform (classical)") or {}).get(PM)),
+                     fmt((a.get("Uniform (RSGAR ops, const. S)") or {}).get(PM)), fmt((a.get("RSGAR") or {}).get(PM)),
+                     fmt((a.get("RSGAR (oracle S)") or {}).get(PM)),
+                     str(int((a.get("RSGAR") or {}).get(PM + "_n", 0))), str(v.get("n_sources", "–")),
+                     cell("RSGAR_vs_input"), cell("RSGAR_vs_uniform"), cell("RSGAR_vs_const")])
+    return rows
+
+
+RQ4_PRIMARY_HEADER = ["Condition", "Input (unchanged)", "Uniform", "Const. S", "RSGAR", "Oracle (upper bound)",
+                      "images with mask", "sources", "Δ vs input (Holm p)", "Δ vs uniform (Holm p)",
+                      "Δ vs const. S (Holm p)"]
+
+
+def rq4_primary_sentences(rq4: Mapping) -> List[str]:
+    conds = rq4.get("conditions") or {}
+    if not any(has_masked((v.get("aggregate") or {})) for v in conds.values()):
+        return [f"**Primary analysis (masked PSNR, family H).** {ABSENT.capitalize()}: the RQ4 results of this result "
+                f"set hold no masked metrics and no exact tests (they predate the frozen evaluation plan)."]
+    out = []
+    below = [c for c, v in conds.items()
+             if finite(((v.get("aggregate") or {}).get("RSGAR") or {}).get(PM))
+             and finite(((v.get("aggregate") or {}).get("Input") or {}).get(PM))
+             and v["aggregate"]["RSGAR"][PM] < v["aggregate"]["Input"][PM]]
+    gains = {c: v["aggregate"]["RSGAR"][PM] - v["aggregate"]["Input"][PM] for c, v in conds.items()
+             if finite(((v.get("aggregate") or {}).get("RSGAR") or {}).get(PM))
+             and finite(((v.get("aggregate") or {}).get("Input") or {}).get(PM))}
+    if gains:
+        lo, hi = min(gains, key=gains.get), max(gains, key=gains.get)
+        out.append(f"**Primary result (masked PSNR).** RSGAR minus the unchanged input ranges from {gains[lo]:+.2f} dB "
+                   f"({lo}) to {gains[hi]:+.2f} dB ({hi}) over the {len(gains)} conditions; RSGAR is below the "
+                   + (f"input-unchanged row in {join_names(below)}." if below else "input-unchanged row in none of them."))
+    fam = families_of(rq4)
+    out += family_sentences(fam.get("H"), "H", "RSGAR vs input, uniform classical and constant S in every condition, "
+                                               "masked PSNR")
+    out += family_sentences(fam.get("I"), "I", "Mann-Whitney contrasts between the two levels of a factor on the "
+                                               "masked-PSNR gain and on PLCC; unpaired, image level")
+    return out
+
+
+# ---------------------------------------------------------------- false positives: hard negatives
+NEG_HEADER = ["Split / kind", "n", "median PSNR vs input", "min PSNR vs input", "% PSNR > 42 dB", "mean S",
+              "false-positive pixel share", "High-regime pixel share", "share of pixels processed",
+              "FP share inside degraded area", "FP share elsewhere"]
+
+
+def _neg_row(label: str, b: Mapping) -> List[str]:
+    def stat(key, which="mean", scale=1.0, nd=3):
+        v = (b.get(key) or {}).get(which)
+        return fmt(scale * v, nd) if finite(v) else "–"
+
+    return [label, str(int(b.get("n", 0))), stat("rsgar_psnr", "median", nd=2), stat("rsgar_psnr", "min", nd=2),
+            fmt(100 * b["frac_rsgar_psnr_gt42"], 0) if finite(b.get("frac_rsgar_psnr_gt42")) else "–",
+            stat("S_mean"), stat("S_fp_rate", scale=100, nd=1) + ("%" if finite((b.get("S_fp_rate") or {}).get("mean")) else ""),
+            stat("S_high_rate", scale=100, nd=1) + ("%" if finite((b.get("S_high_rate") or {}).get("mean")) else ""),
+            stat("frac_processed", scale=100, nd=1) + ("%" if finite((b.get("frac_processed") or {}).get("mean")) else ""),
+            stat("S_fp_rate_degraded", scale=100, nd=1) + ("%" if finite((b.get("S_fp_rate_degraded") or {}).get("mean")) else ""),
+            stat("S_fp_rate_rest", scale=100, nd=1) + ("%" if finite((b.get("S_fp_rate_rest") or {}).get("mean")) else "")]
+
+
+def negatives_table(ident: Mapping) -> Optional[Tuple[str, List[str], List[List[str]]]]:
+    """False-positive table: the clean split and, when evaluated, the hard negatives overall and per kind."""
+    tn = ident.get("test_negatives") or {}
+    if "S_fp_rate" not in ident and not tn.get("present"):
+        return None
+    rows = [_neg_row("clean split (all)", ident)]
+    if tn.get("present"):
+        rows.append(_neg_row("test_negatives (all)", tn))
+        rows += [_neg_row(f"test_negatives: {kind}", b) for kind, b in (tn.get("by_kind") or {}).items()]
+    caption = ("False positives on reflection-free images (RSGAR with the estimated severity; output scored against "
+               "the input). Every pixel is clean, so the false-positive pixel share is the share of pixels whose "
+               "estimated severity exceeds 0.17 (the threshold of the clean-pixel false-positive rate), and the "
+               "High-regime share the share at or above the High threshold."
+               + (" Hard negatives: reflection-free images with bokeh, haze, glare or matched blur / haze; the "
+                  "degraded area is where that degradation was applied." if tn.get("present") else ""))
+    return caption, NEG_HEADER, rows
+
+
+def negatives_sentences(ident: Mapping) -> List[str]:
+    """The ``test_negatives`` part of the false-positive analysis, or an explicit statement of its absence."""
+    tn = ident.get("test_negatives")
+    if tn is None:
+        return [f"**Hard negatives (`test_negatives`).** {ABSENT.capitalize()}: this result set does not record the "
+                f"split (it predates it); the false-positive analysis uses the clean split only."]
+    if not tn.get("present"):
+        return [f"**Hard negatives (`test_negatives`).** {ABSENT.capitalize()}: no such split was found at "
+                f"`{tn.get('path', 'synthetic/test_negatives')}` when the experiments ran, so the false-positive "
+                f"analysis uses the clean split only."]
+    kinds = tn.get("by_kind") or {}
+    kinds_txt = ", ".join(f"{k} ({v.get('n')})" for k, v in kinds.items())
+    txt = (f"**Hard negatives (`test_negatives`, {tn.get('n')} reflection-free images"
+           + (f" of {tn['n_in_split']} in the split" if finite(tn.get("n_in_split")) and tn["n_in_split"] != tn.get("n") else "")
+           + (f" from {tn['n_sources']} source photographs" if finite(tn.get("n_sources")) else "")
+           + (f"; kinds: {kinds_txt}" if kinds else "") + ").** "
+           f"RSGAR's output against the input: median PSNR {fmt((tn.get('rsgar_psnr') or {}).get('median'))} dB, "
+           f"minimum {fmt((tn.get('rsgar_psnr') or {}).get('min'))} dB, "
+           f"{pct(tn.get('frac_rsgar_psnr_gt42'))} of the images above 42 dB")
+    if finite((ident.get("rsgar_psnr") or {}).get("median")):
+        txt += (f" (clean split: median {ident['rsgar_psnr']['median']:.2f} dB, {pct(ident.get('frac_rsgar_psnr_gt42'))} "
+                f"above 42 dB)")
+    txt += (f". On average {pct((tn.get('S_fp_rate') or {}).get('mean'), 1)} of the pixels get an estimated severity "
+            f"above 0.17 and {pct((tn.get('S_high_rate') or {}).get('mean'), 1)} reach the High regime; "
+            f"{pct((tn.get('frac_processed') or {}).get('mean'), 1)} of the pixels are processed.")
+    out = [txt]
+    worst = [(k, (v.get("S_fp_rate") or {}).get("mean")) for k, v in kinds.items()
+             if finite((v.get("S_fp_rate") or {}).get("mean"))]
+    if len(worst) > 1:
+        worst.sort(key=lambda kv: -kv[1])
+        out.append(f"By kind, the false-positive pixel share is highest for `{worst[0][0]}` ({pct(worst[0][1], 1)}) "
+                   f"and lowest for `{worst[-1][0]}` ({pct(worst[-1][1], 1)}).")
+    deg, rest = (tn.get("S_fp_rate_degraded") or {}).get("mean"), (tn.get("S_fp_rate_rest") or {}).get("mean")
+    if finite(deg) and finite(rest):
+        out.append(f"Inside the degraded area (bokeh, haze, glare or blur) the false-positive pixel share is "
+                   f"{pct(deg, 1)}, elsewhere {pct(rest, 1)} (each a mean over the images in which that area has "
+                   f"at least 16 pixels).")
+    return out
+
+
+# ---------------------------------------------------------------- families overview
+FAMILY_ORDER = "ABCDEFGHIJK"
+
+
+def families_overview(fam: Mapping[str, Mapping]) -> Optional[Tuple[str, List[str], List[List[str]]]]:
+    """Table of the Holm families found in the result files with the sizes that were actually used."""
+    if not fam:
+        return None
+    rows = []
+    for fid in sorted(fam, key=lambda k: (FAMILY_ORDER.find(k) if k in FAMILY_ORDER else 99, k)):
+        f = fam[fid]
+        comps = f.get("comparisons") or []
+        if fid == "E" or "claim_supported" in f:
+            result = ("claim supported" if f.get("claim_supported") else "claim not supported") if comps else "–"
+        else:
+            result = f"{sum(1 for c in comps if c.get('significant'))} of {len(comps)} significant" if comps else "–"
+        dropped = f.get("dropped") or []
+        rows.append([fid, f.get("question", ""), f.get("status", ""), f.get("test", ""),
+                     "all" if f.get("planned_size") is None else str(f.get("planned_size")), str(f.get("size", len(comps))),
+                     str(len(dropped)), result])
+    caption = (f"Families of `{PLAN}` (section 6) in this result set: the Holm correction is applied within a family "
+               f"and never across families; 'size used' is the number of tests corrected together after removing "
+               f"comparators and metrics that are not part of the run. Families J and K belong to the real-photo "
+               f"evaluation.")
+    return caption, ["Family", "Question", "Status", "Test", "planned size", "size used", "dropped", "result at 0.05"], rows
+
+
+# ---------------------------------------------------------------- diagnostics (results/diagnostics/*.json)
+ORACLE_GAP_FILE = "oracle_gap.json"
+TARGET_VALIDATION_FILE = "severity_target_validation.json"
+GAP_COLS = (("PSNR", "global"), ("PSNR_low", "low"), ("PSNR_med", "medium"), ("PSNR_high", "high"),
+            (PM, "masked"))
+GAP_SHARES = (("regime_assignment", "regime assignment (estimated S with oracle memberships)"),
+              ("operator_strength", "operator strength (oracle S with estimated memberships)"),
+              ("calibration", "calibration (per-image isotonic map of the estimate onto the oracle)"),
+              ("calibration_global", "calibration with one isotonic map for all images"),
+              ("ranking_residual", "what remains after the per-image isotonic map (ranking / spatial error)"))
+
+
+def oracle_gap_lines(doc: Mapping, T: Optional["Tables"] = None) -> List[str]:
+    """Sentences (and a table) from ``oracle_gap.json`` of ``scripts/diagnose_oracle_gap.py``."""
+    summ = doc.get("summary") or {}
+    variants = summ.get("variants") or {}
+    gap = summ.get("oracle_gap") or {}
+    shares = summ.get("shares") or {}
+    pipe = doc.get("pipeline") or {}
+    out = [f"**Oracle-gap diagnostic** (`{ORACLE_GAP_FILE}`, written by `{doc.get('script', 'scripts/diagnose_oracle_gap.py')}`"
+           + (f" on {doc['created']}" if doc.get("created") else "") + f"; {doc.get('split_role', 'calibration')} split "
+           f"`{doc.get('split', '?')}`, {summ.get('n_images', '?')} images from {summ.get('n_sources', '?')} source "
+           f"photographs; config `{doc.get('config_path', '?')}`"
+           + (f": severity floor {pipe.get('severity_floor')}, DCP power {pipe.get('dcp_power')}, high-severity "
+              f"operator `{pipe.get('high_operator')}`" if pipe else "") + "). It is a diagnostic on the calibration "
+           "split, not a test-split result."]
+    g = gap.get("PSNR") or {}
+    inp, est, ora = variants.get("input") or {}, variants.get("a_estimated") or {}, variants.get("b_oracle") or {}
+    if finite(g.get("gap_db")) and finite(est.get("PSNR")) and finite(ora.get("PSNR")):
+        gm = gap.get(PM) or {}
+        out.append(f"Global PSNR: input {fmt(inp.get('PSNR'))} dB, RSGAR with the estimated map {est['PSNR']:.2f} dB, "
+                   f"with the oracle map {ora['PSNR']:.2f} dB – an oracle gap of {g['gap_db']:.2f} dB (95% CI "
+                   f"{interval(g.get('ci95'))})"
+                   + (f"; masked PSNR: {fmt(est.get(PM))} vs {fmt(ora.get(PM))} dB, gap {gm['gap_db']:.2f} dB (95% CI "
+                      f"{interval(gm.get('ci95'))})" if finite(gm.get("gap_db")) else "")
+                   + (f"; high-severity stratum: gap {gap['PSNR_high']['gap_db']:.2f} dB"
+                      if finite((gap.get("PSNR_high") or {}).get("gap_db")) else "") + ".")
+    parts = []
+    for key, label in GAP_SHARES:
+        s = (shares.get(key) or {}).get("PSNR") or {}
+        if finite(s.get("share")):
+            parts.append(f"{label}: {s['delta_db']:+.2f} dB = {100 * s['share']:.0f}% of the gap"
+                         + (f" (95% CI {100 * s['share_ci95'][0]:.0f}–{100 * s['share_ci95'][1]:.0f}%)"
+                            if s.get("share_ci95") and all(finite(x) for x in s["share_ci95"]) else ""))
+    if parts:
+        out.append("Share of the global-PSNR gap closed when one factor is replaced by its oracle counterpart (the "
+                   "shares are measured separately and need not add up to 100%): " + "; ".join(parts) + ".")
+    blur = shares.get("blur_loss") or {}
+    bparts = [f"σ = {k} px: {(v.get('PSNR') or {}).get('delta_db'):.2f} dB" for k, v in blur.items()
+              if finite((v.get("PSNR") or {}).get("delta_db"))]
+    if bparts:
+        out.append("Spatial precision – global PSNR lost against the unblurred oracle map when the oracle map is "
+                   "blurred with a Gaussian (a positive value is a loss): " + ", ".join(bparts) + ".")
+    order = [k for k in variants if isinstance(variants[k], Mapping) and finite(variants[k].get("PSNR"))]
+    if order and T is not None:
+        rows = [[f"{variants[k].get('tag', '')} {variants[k].get('label', k)}".strip()]
+                + [fmt(variants[k].get(c)) for c, _ in GAP_COLS] + [fmt(variants[k].get("low_vs_input_db"))]
+                for k in order]
+        T.add("diag_oracle_gap", f"Oracle-gap diagnostic on the calibration split ({summ.get('n_images', '?')} images): "
+                                 "mean PSNR (dB) of RSGAR under different severity inputs, globally, in the oracle "
+                                 "low / medium / high strata and inside the reflection mask; last column: "
+                                 "low-stratum PSNR minus that of the input.",
+              ["Severity input"] + [f"PSNR {lab}" for _, lab in GAP_COLS] + ["low vs input"], rows, "tab:diagoraclegap")
+        out.append(T.md["diag_oracle_gap"])
+    return out
+
+
+def _mm(block: Optional[Mapping], key: str, which: str = "mean") -> Optional[float]:
+    return ((block or {}).get(key) or {}).get(which)
+
+
+def target_validation_lines(doc: Mapping) -> List[str]:
+    """Sentences from ``severity_target_validation.json`` of ``scripts/validate_severity_target.py``."""
+    out = [f"**Pair-based severity target, validation** (`{TARGET_VALIDATION_FILE}`, written by "
+           f"`{doc.get('script', 'scripts/validate_severity_target.py')}`"
+           + (f" on {doc['created']}" if doc.get("created") else "") + f"; target `{doc.get('target', '?')}`). "
+           "A measurement of the target itself; it involves no restoration result."]
+    sir2 = doc.get("sir2") or {}
+    ov = sir2.get("overall") or {}
+    if sir2.get("available") and ov:
+        pr, lr = ov.get("pair_vs_reflection") or {}, ov.get("legacy_vs_reflection") or {}
+        out.append(f"On {ov.get('n_images', '?')} SIR2 triplets ({ov.get('n_scenes', '?')} scenes; "
+                   f"reference: {sir2.get('reference', 'the blurred captured reflection layer')}), the per-image "
+                   f"correlation of the pair target with the reference is PLCC {fmt(_mm(pr, 'plcc'), 3)} (median "
+                   f"{fmt(_mm(pr, 'plcc', 'median'), 3)}) and Spearman {fmt(_mm(pr, 'spearman'), 3)}; the legacy map "
+                   f"reaches PLCC {fmt(_mm(lr, 'plcc'), 3)} and Spearman {fmt(_mm(lr, 'spearman'), 3)}.")
+        per = sir2.get("per_collection") or {}
+        if per:
+            out.append("Per collection (pair / legacy PLCC mean): " + "; ".join(
+                f"{k} ({v.get('n_images', '?')} images) {fmt(_mm(v.get('pair_vs_reflection'), 'plcc'), 3)} / "
+                f"{fmt(_mm(v.get('legacy_vs_reflection'), 'plcc'), 3)}" for k, v in per.items()) + ".")
+    else:
+        out.append(f"SIR2 part: {ABSENT}"
+                   + (f" ({sir2.get('reason')})" if sir2.get("reason") else " (no SIR2 triplets were available to the script)")
+                   + ".")
+    syn = doc.get("synthetic_calibration") or {}
+    pl = syn.get("pair_vs_legacy") or {}
+    if syn.get("available") and pl:
+        pair, leg = syn.get("pair") or {}, syn.get("legacy") or {}
+        out.append(f"On {syn.get('n_images', '?')} images of the synthetic calibration split the pair target and the "
+                   f"legacy map correlate with PLCC {fmt(_mm(pl, 'plcc'), 3)} (median {fmt(_mm(pl, 'plcc', 'median'), 3)}, "
+                   f"minimum {fmt(_mm(pl, 'plcc', 'min'), 3)}) and Spearman {fmt(_mm(pl, 'spearman'), 3)}; mean "
+                   f"severity {fmt(pair.get('mean'), 3)} (pair) vs {fmt(leg.get('mean'), 3)} (legacy), share of pixels "
+                   f"above 0.60: {pct(pair.get('share_above_0.60'), 1)} vs {pct(leg.get('share_above_0.60'), 1)}.")
+    else:
+        out.append(f"Synthetic-calibration part: {ABSENT}.")
+    return out
+
+
+def diagnostics_section(diag_dir: Path, T: Optional["Tables"] = None) -> List[str]:
+    """Lines of the diagnostics section: what ``<diag_dir>/*.json`` contains, or that it is absent."""
+    diag_dir = Path(diag_dir)
+    files = sorted(p for p in diag_dir.glob("*.json")) if diag_dir.is_dir() else []
+    if not files:
+        return [f"**{ABSENT.capitalize()}.** No diagnostic file (`*.json`) was found in `{diag_dir}`"
+                + ("" if diag_dir.is_dir() else " (the folder does not exist)")
+                + f": neither the oracle-gap diagnostic (`{ORACLE_GAP_FILE}`, `scripts/diagnose_oracle_gap.py`) nor "
+                  f"the validation of the pair-based severity target (`{TARGET_VALIDATION_FILE}`, "
+                  f"`scripts/validate_severity_target.py`) is part of this report."]
+    out = [f"Read from `{diag_dir}`: " + ", ".join(f"`{p.name}`" for p in files) + "."]
+    known = {ORACLE_GAP_FILE: oracle_gap_lines, TARGET_VALIDATION_FILE: target_validation_lines}
+    for name, render in known.items():
+        doc, err = read_optional_json(diag_dir / name)
+        if doc is None:
+            out.append(f"`{name}`: {ABSENT}" + (f" (unreadable: {err})" if err else "") + ".")
+            continue
+        try:
+            out += render(doc, T) if render is oracle_gap_lines else render(doc)
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError) as e:
+            out.append(f"`{name}` is present but has an unexpected structure ({type(e).__name__}: {e}); it is not "
+                       "summarised here.")
+    for p in files:
+        if p.name in known:
+            continue
+        doc, err = read_optional_json(p)
+        out.append(f"`{p.name}`: " + (f"unreadable ({err})." if doc is None else
+                                      f"present with the top-level keys {', '.join(f'`{k}`' for k in list(doc)[:12])}"
+                                      + (" …" if len(doc) > 12 else "") + "; this report has no summary for it."))
+    return out
+
+
+# ---------------------------------------------------------------- real photographs (results/real/summary.json)
+REAL_COLS = ((PM, 2), (SM, 4), ("PSNR", 2), ("SSIM", 4), ("SI", 4), ("NCC", 4), ("LMSE", 4), ("PSNR_outside", 2),
+             ("SSIM_outside", 4))
+
+
+def real_section(path: Path, T: Optional["Tables"] = None) -> List[str]:
+    """Lines of the real-photograph section from ``summary.json`` of ``scripts/run_real_eval.py``, or its absence."""
+    path = Path(path)
+    doc, err = read_optional_json(path)
+    if doc is None:
+        return [f"**{ABSENT.capitalize()}.** No real-photo summary was found at `{path}`"
+                + (f" (unreadable: {err})" if err else "")
+                + ". SIR2, Real20 and Nature results (`scripts/run_real_eval.py`) are therefore not part of this "
+                  "report, and every quantitative statement in it is on synthetic data."]
+    try:
+        return _real_lines(doc, path, T)
+    except (AttributeError, KeyError, TypeError, ValueError, IndexError) as e:
+        return [f"A real-photo summary exists at `{path}` but has an unexpected structure ({type(e).__name__}: {e}); "
+                "it is not summarised here."]
+
+
+def _real_lines(doc: Mapping, path: Path, T: Optional["Tables"] = None) -> List[str]:
+    subsets = doc.get("subsets") or {}
+    methods = list(doc.get("methods") or [])
+    n_total = sum(int(v.get("n_images", 0)) for v in subsets.values())
+    cfgp = (doc.get("config") or {}).get("path")
+    subs_txt = ", ".join(f"{k}: {v.get('n_images')}" for k, v in subsets.items())
+    out = [f"Read from `{path}`"
+           + (f" (created {doc['created']}" + (f", status `{doc['status']}`" if doc.get("status") else "") + ")"
+              if doc.get("created") else "")
+           + f": {n_total} photographs in {len(subsets)} subsets ({subs_txt})"
+           + (f", config `{cfgp}`" if cfgp else "")
+           + (f", {doc['resolution']}" if doc.get("resolution") else "")
+           + (f"; **limited to at most {doc['max_images']} image(s) per subset**, so the numbers are a functional "
+              f"check, not the evaluation of the full test sets" if doc.get("max_images") else "")
+           + f". Protocol: {doc.get('protocol', PLAN + ', section 7')}. Evaluation only: nothing was fitted or "
+             "selected on these photographs. Masked metrics: mean over the images with a non-empty mask; the "
+             "'outside' columns are the complement of the mask (the 'no harm' quantity on real photographs)."]
+    for name, block in list(subsets.items()) + [(f"pooled: {k}", v) for k, v in (doc.get("pooled") or {}).items()]:
+        ms = block.get("methods") or {}
+        order = [m for m in methods if m in ms] + [m for m in ms if m not in methods]
+        if not order:
+            continue
+        key = "real_" + "".join(ch if ch.isalnum() else "_" for ch in name)
+        cols = [(c, nd) for c, nd in REAL_COLS if any(finite((ms[m] or {}).get(c)) for m in order)]
+        rows = [["Input (unchanged)" if m == "Input" else m] + [fmt(ms[m].get(c), nd) for c, nd in cols] for m in order]
+        caption = (f"Real photographs, {name}: {block.get('n_images', '?')} images, {block.get('n_with_mask', '?')} with a "
+                   f"non-empty mask (mean mask fraction {fmt(block.get('mean_mask_fraction'), 3)}). LMSE: lower is better.")
+        if T is not None:
+            T.add(key, caption, ["Method"] + [c.replace("_", " ") for c, _ in cols], rows, "tab:" + key.replace("_", ""))
+            out.append(f"*{name}* – {block.get('n_images', '?')} images, {block.get('n_with_mask', '?')} with a non-empty "
+                       f"mask.\n\n" + T.md[key])
+        inp, rs = ms.get("Input") or {}, ms.get(RS) or {}
+        if finite(inp.get(PM)) and finite(rs.get(PM)):
+            low = [m for m in order if m != "Input" and finite(ms[m].get(PM)) and ms[m][PM] < inp[PM]]
+            txt = (f"{name}: RSGAR {rs[PM]:.2f} dB masked PSNR against {inp[PM]:.2f} dB for the unchanged input "
+                   f"({rs[PM] - inp[PM]:+.2f} dB)")
+            if finite(rs.get("PSNR_outside")) and finite(inp.get("PSNR_outside")):
+                txt += (f"; outside the mask {rs['PSNR_outside']:.2f} vs {inp['PSNR_outside']:.2f} dB "
+                        f"({rs['PSNR_outside'] - inp['PSNR_outside']:+.2f} dB)")
+            txt += ("; below the input-unchanged row on masked PSNR: " + join_names(low) + "." if low else
+                    "; no method is below the input-unchanged row on masked PSNR.")
+            out.append(txt)
+    fam = {k: v for k, v in (doc.get("families") or {}).items() if isinstance(v, Mapping)}
+    out.append("Inference on real photographs (families J and K of the plan): "
+               + (f"the summary holds the families {', '.join(sorted(fam))}." if fam else
+                  f"{ABSENT} – the summary file holds per-subset means only and no test, so no claim about real "
+                  "photographs is made here."))
+    return out
+
+
+def tuning_input_row(block: Optional[Mapping], header: Sequence[str]) -> Optional[List[str]]:
+    """Input-unchanged row for the operating-point / simplification table, from the ``input`` block of
+    ``tuning.json`` (mean PSNRs of the untouched calibration mixtures); ``None`` when the file has none."""
+    inp = (block or {}).get("input")
+    if not isinstance(inp, Mapping) or not finite(inp.get("PSNR")):
+        return None
+    cells = {"PSNR": fmt(inp.get("PSNR")), "PSNR low": fmt(inp.get("PSNR_low")), "PSNR high": fmt(inp.get("PSNR_high")),
+             "masked PSNR": fmt(inp.get(PM)), "low loss vs input": "0.00", "low loss": "0.00"}
+    return ["Input (unchanged)"] + [cells.get(h, "–") for h in header[1:]]
+
+
+# ==========================================================================
 # Table writers
 # ==========================================================================
 class Tables:
@@ -600,6 +1450,7 @@ class Tables:
 def demo_rows(data: Path, info: List[Dict], cfg, n: int = 3):
     from rsgar.pipeline import RSGAR
     from rsgar.restoration.baseline_uniform import uniform_restore
+    from rsgar.severity_target import severity_target_from_config
     from rsgar.utils import gaussian, luminance
     ds = SyntheticReflectionDataset(data / "synthetic" / "test")
     # selection rule (independent of any method's score): most spatially non-uniform contamination
@@ -616,10 +1467,13 @@ def demo_rows(data: Path, info: List[Dict], cfg, n: int = 3):
         u = uniform_restore(s["mixture"], **{**bcfg, "lam": cfg["baseline"]["sweep"]["med"]})
         gt = s["transmission"]
         sz = 48
-        lowm = s["severity_abs"] < 0.1
+        # reference severity map of the figure: the stored oracle map, or the pair-based target with
+        # `severity.target: pair` (the map the experiments were scored against)
+        s_ref = severity_target_from_config(cfg, s["mixture"], gt, legacy=s["severity_abs"])
+        lowm = s_ref < 0.1
         tex = gaussian(np.abs(np.gradient(luminance(gt))[0]) + np.abs(np.gradient(luminance(gt))[1]), 8)
         tex = np.where(lowm, tex, -1)
-        hi = gaussian(s["severity_abs"], 8)
+        hi = gaussian(s_ref, 8)
 
         def best_box(score):
             sc = score[sz // 2:-sz // 2, sz // 2:-sz // 2]
@@ -627,13 +1481,27 @@ def demo_rows(data: Path, info: List[Dict], cfg, n: int = 3):
             return (int(y), int(x), sz)
 
         rows.append({"input": s["mixture"], "features": {f: res.severity.features[f].domain for f in FAMILY_LABELS},
-                     "S": res.S, "S_gt": s["severity_abs"], "uniform": u, "rsgar": res.restored, "gt": gt,
+                     "S": res.S, "S_gt": s_ref, "uniform": u, "rsgar": res.restored, "gt": gt,
                      "clean_box": best_box(tex), "dirty_box": best_box(hi), "title": f"test #{sid}",
                      "psnr_uniform": M.psnr(u, gt), "psnr_rsgar": M.psnr(res.restored, gt),
                      "psnr_input": M.psnr(s["mixture"], gt)})
         if regime_example is None:
             regime_example = (s["mixture"], res.S, res.regimes)
     return rows, regime_example
+
+
+def report_config(res: Path) -> Dict:
+    """Configuration the result folder was produced with: ``tuned_config.yaml`` (stage ``tune``), else the config
+    recorded in ``run_info.json`` (a ``--no-tune`` run with its own ``--config``, e.g. ``severity.target:
+    pair``), else the default config – the fallback of earlier versions, for folders that hold neither."""
+    res = Path(res)
+    if (res / "tuned_config.yaml").exists():
+        return load_config(str(res / "tuned_config.yaml"))
+    run, _ = read_optional_json(res / "run_info.json")
+    recorded = (run or {}).get("config")
+    if isinstance(recorded, Mapping) and isinstance(recorded.get("restoration"), Mapping):
+        return load_config(None, recorded)
+    return load_config(str(ROOT / "configs" / "default_config.yaml"))
 
 
 # ==========================================================================
@@ -643,13 +1511,20 @@ def main():
                     help="folder written by run_rq_experiments.py; figures/, tables.tex and "
                          "EXPERIMENT_REPORT.md are written into it")
     ap.add_argument("--data", default=str(ROOT / "data"), help="data folder (test split for the example figures)")
+    ap.add_argument("--diagnostics", default=None,
+                    help="folder with the diagnostic JSON files (oracle_gap.json, severity_target_validation.json); "
+                         "default: <results>/diagnostics.  Reported as absent when it holds none")
+    ap.add_argument("--real-summary", default=None,
+                    help="summary.json of scripts/run_real_eval.py; default: <results>/real/summary.json.  Reported "
+                         "as absent when the file does not exist")
     args = ap.parse_args()
     res = Path(args.results)
     data = Path(args.data)
+    diag_dir = Path(args.diagnostics) if args.diagnostics else res / "diagnostics"
+    real_path = Path(args.real_summary) if args.real_summary else res / "real" / "summary.json"
     figs = res / "figures"
     figs.mkdir(parents=True, exist_ok=True)
-    cfg = load_config(str(res / "tuned_config.yaml")) if (res / "tuned_config.yaml").exists() else load_config(
-        str(ROOT / "configs" / "default_config.yaml"))
+    cfg = report_config(res)
 
     rq1 = json.load(open(res / "rq1_summary.json"))
     rq2 = json.load(open(res / "rq2_summary.json"))
@@ -660,10 +1535,14 @@ def main():
     info = read_csv(res / "rq1_severity_per_image.csv")
     rq4_rows = read_csv(res / "rq4_per_image.csv")
     clean_rows = read_csv(res / "identity_clean.csv")
-    pooled = np.load(res / "rq1_pooled_pixels.npz")
+    # the pooled pixel sample is only needed for one figure; a result folder copied without it still works
+    pooled = np.load(res / "rq1_pooled_pixels.npz") if (res / "rq1_pooled_pixels.npz").exists() else None
     agg = rq2["aggregate"]
     T = Tables()
     figlist = []
+    notes: List[str] = []             # things that could not be drawn, stated in the report
+    masked = has_masked(agg)
+    fam2, fam3, fam4 = families_of(rq2), families_of(rq3), families_of(rq4)
 
     # ------------------------------------------------------------ figures
     rows, reg = demo_rows(data, info, cfg)
@@ -689,19 +1568,29 @@ def main():
             "RSGAR": [(agg[k][xkey], agg[k][ykey], f"floor {f:g}") for f, k in floors],
         }
         pts = {"Input": (agg["Input"][xkey], agg["Input"][ykey]), "RSGAR (oracle S)": (agg[ORA][xkey], agg[ORA][ykey])}
-        if LB in agg:
-            pts[LB] = (agg[LB][xkey], agg[LB][ykey])
-        pts.update(rq2_operator_points(agg, xkey, ykey))      # hybrid / native operator rows, when present
+        for base in (LB, YANG):
+            if base in agg:
+                pts[base] = (agg[base][xkey], agg[base][ykey])
+        pts.update(rq2_operator_points(agg, xkey, ykey))      # hybrid / native / Yang operator rows, when present
         if ykey == "RSR_high":
             pts.pop("Input")
         figlist.append(D.pareto_plot(curves, figs / fname, xl, yl,
                                      "Pareto frontier: clean-region preservation vs suppression", pts))
 
     st = rq1["pooled"]
-    figlist.append(D.density_scatter(pooled["S_gt_abs"], pooled["S_est"], figs / "fig3a_rq1_severity_scatter.png",
-                                     "oracle severity S_GT^abs", "estimated severity S", "RQ1: estimated vs oracle severity",
-                                     f"pooled PLCC {st['PLCC_abs']:.3f}\nSROCC {st['SROCC_abs']:.3f}\n(vs absolute oracle)\n"
-                                     f"AUROC(high) {st['AUROC_high']:.3f}"))
+    if pooled is not None:
+        pair_ref = rq1.get("severity_target") == "pair"
+        figlist.append(D.density_scatter(pooled["S_gt_abs"], pooled["S_est"], figs / "fig3a_rq1_severity_scatter.png",
+                                         "pair-based severity target" if pair_ref else "oracle severity S_GT^abs",
+                                         "estimated severity S",
+                                         "RQ1: estimated severity vs pair-based target" if pair_ref else
+                                         "RQ1: estimated vs oracle severity",
+                                         f"pooled PLCC {st['PLCC_abs']:.3f}\nSROCC {st['SROCC_abs']:.3f}\n"
+                                         + ("(vs pair-based target)" if pair_ref else "(vs absolute oracle)")
+                                         + f"\nAUROC(high) {st['AUROC_high']:.3f}"))
+    else:
+        notes.append("`fig3a_rq1_severity_scatter.png` was not drawn: `rq1_pooled_pixels.npz` is absent from the "
+                     "result folder.")
     strata = rq1["strata"]
     groups, vals = [], []
     order = {"σr<2.5": 0, "2.5–4": 1, "σr>4": 2, "weak": 0, "moderate": 1, "strong": 2}
@@ -714,8 +1603,13 @@ def main():
 
     regions = [("low", "Low severity"), ("med", "Medium severity"), ("high", "High severity")]
     meths = rq2_figure_methods(agg)
-    disp = {"Input": "Input", UNIF: "Uniform (classical)", LB: LB, CONST: "Uniform (RSGAR ops, const. S)", RS: "RSGAR",
-            ORA: "RSGAR (oracle S)", **{m: m for m in OPERATOR_ROWS}}
+    disp = {"Input": "Input", UNIF: "Uniform (classical)", LB: LB, YANG: YANG, CONST: "Uniform (RSGAR ops, const. S)",
+            RS: "RSGAR", ORA: "RSGAR (oracle S)", **{m: m for m in OPERATOR_ROWS}}
+    if masked:      # primary metric first: masked PSNR per method (input row included)
+        shown = [m for m in meths if finite(agg[m].get(PM))]
+        figlist.append(D.grouped_bars(["inside the reflection mask"], {disp[m]: [agg[m][PM]] for m in shown},
+                                      figs / "fig4d_rq2_masked_psnr.png", "masked PSNR (dB)",
+                                      "RQ2: masked PSNR, the primary metric (test split)"))
     for metric, fname in (("PSNR", "fig4a_rq2_regional_psnr.png"), ("EPI", "fig4b_rq2_regional_epi.png"),
                           ("SSIM", "fig4c_rq2_regional_ssim.png")):
         series = {disp[m]: [agg[m][f"{metric}_{r}"] for r, _ in regions] for m in meths}
@@ -735,12 +1629,26 @@ def main():
     conds = list(rq4["conditions"].keys())
     box = {}
     pv = {}
+    box_m, pv_m = {}, {}
+    h_by = {(c.get("condition"), c.get("comparison")): c for c in (fam4.get("H") or {}).get("comparisons") or []}
     for c in conds:
         rs = [r for r in rq4_rows if r["condition"] == c]
         inp = {r["image"]: r["PSNR"] for r in rs if r["method"] == "Input"}
         box[c.replace("_", "\n")] = {m: [r["PSNR"] - inp[r["image"]] for r in rs if r["method"] == m]
                                      for m in ("Uniform (classical)", "Uniform (RSGAR ops, const. S)", "RSGAR")}
         pv[c.replace("_", "\n")] = "p=" + format_p(rq4["conditions"][c]["RSGAR_vs_uniform"]["PSNR"]["p_wilcoxon"])
+        inp_m = {r["image"]: r.get(PM) for r in rs if r["method"] == "Input"}
+        gains = {m: [r[PM] - inp_m[r["image"]] for r in rs if r["method"] == m and finite(r.get(PM))
+                     and finite(inp_m.get(r["image"]))]
+                 for m in ("Uniform (classical)", "Uniform (RSGAR ops, const. S)", "RSGAR")}
+        if all(gains.values()):
+            box_m[c.replace("_", "\n")] = gains
+            if (c, "RSGAR_vs_input") in h_by:
+                pv_m[c.replace("_", "\n")] = "p=" + format_p(h_by[(c, "RSGAR_vs_input")].get("p_holm"))
+    if box_m:       # primary metric first
+        figlist.append(D.scenario_boxplots(box_m, figs / "fig6b_rq4_boxplots_masked.png", "Δ masked PSNR vs input (dB)",
+                                           "RQ4: masked-PSNR gain over the input by condition "
+                                           "(p: RSGAR vs input, sign-flip over sources, Holm in family H)", pv_m))
     figlist.append(D.scenario_boxplots(box, figs / "fig6_rq4_boxplots.png", "ΔPSNR vs input (dB)",
                                        "RQ4: robustness across glass, lighting, reflection type, texture "
                                        "(p: RSGAR vs uniform classical)", pv))
@@ -756,7 +1664,8 @@ def main():
           ["Statistic", "PLCC ↑", "SROCC ↑", "RMSE ↓", "AUROC(high) ↑", "IoU low ↑", "IoU med ↑", "IoU high ↑", "mIoU ↑"],
           [["per-image"] + [f"{fmt(r1[m], 3)} ± {fmt(r1s[m], 3)}" for m in
                             ("PLCC", "SROCC", "RMSE", "AUROC_high", "IoU_low", "IoU_med", "IoU_high", "mIoU")],
-           ["pooled (rel. oracle)", fmt(st["PLCC_rel"], 3), fmt(st["SROCC_rel"], 3), fmt(st["RMSE_abs"], 3), fmt(st["AUROC_high"], 3),
+           ["pooled (pair target)" if rq1.get("severity_target") == "pair" else "pooled (rel. oracle)",
+            fmt(st["PLCC_rel"], 3), fmt(st["SROCC_rel"], 3), fmt(st["RMSE_abs"], 3), fmt(st["AUROC_high"], 3),
             "–", "–", "–", "–"]], "tab:rq1")
     srows = []
     for key, title in (("thickness_mm", "Glass thickness"), ("sigma_r_mean", "Defocus σr"),
@@ -767,7 +1676,34 @@ def main():
     T.add("rq1_strata", "RQ1 – severity reliability stratified by physical factors.",
           ["Stratum", "n", "PLCC", "SROCC", "RMSE", "AUROC", "mIoU"], srows, "tab:rq1strata")
 
-    order = rq2_table_order(agg)      # Li & Brown and operator rows exist only in newer result files
+    order = rq2_table_order(agg)      # Li & Brown, Yang and operator rows exist only in newer result files
+    # --- primary tables of the frozen plan: masked metrics, exact tests (families A-C), TOST (family E)
+    prim = primary_table(rq2)
+    if prim:
+        T.add("rq2_primary", *prim, "tab:rq2primary")
+    exact_abc = [r for f in "ABC" for r in exact_rows(fam2.get(f))]
+    cl2 = rq2.get("clusters") or {}
+    size2 = (f" Test split: {cl2['n_images']} images from {cl2['n_sources']} source photographs."
+             if finite(cl2.get("n_images")) and finite(cl2.get("n_sources")) else "")
+    if exact_abc:
+        T.add("rq2_exact", "RQ2 – primary inference: exact sign-flip tests on per-source mean differences "
+                           "(Δ = first − second; two-sided), Holm-corrected within each family of the frozen "
+                           "evaluation plan (A: masked PSNR, confirmatory; B: secondary metrics; C: method by "
+                           "regime, confirmatory). The 95% CI is a cluster bootstrap over source photographs." + size2,
+              EXACT_HEADER, exact_abc, "tab:rq2exact")
+    tost = tost_rows(fam2.get("E"))
+    if tost:
+        T.add("rq2_tost", "RQ2 – 'does no harm in clean regions': two one-sided tests against the margins fixed in "
+                          "the evaluation plan (0.5 dB PSNR, 0.01 SSIM) in the oracle low-severity stratum, sources "
+                          "resampled. Family E is the confirmatory pair (both must hold); the rows marked "
+                          "descriptive are the same tests for the baselines and support no claim." + size2,
+              TOST_HEADER, tost, "tab:rq2tost")
+    exact_d = exact_rows(fam2.get("D"))
+    if exact_d:
+        T.add("rq2_family_d", "RQ2 – exploratory family D: RSGAR against the other uniform settings, the operator "
+                              "variants and the component ablations (exact sign-flip tests, one Holm family)."
+              + size2,
+              EXACT_HEADER, exact_d, "tab:rq2familyd")
     T.add("rq2_global", "RQ2 – global full-reference quality on the test split (mean ± std). "
                         "FSIM/FSIMc computed for the main methods only.",
           ["Method", "PSNR ↑", "SSIM ↑", "FSIM ↑", "FSIMc ↑", "GMSD ↓", "EPI ↑", "RSR ↑"],
@@ -782,7 +1718,7 @@ def main():
     has_src = any("p_cluster" in c for c in rq2["comparisons"])
     n_src = max((int(c.get("n_clusters", 0)) for c in rq2["comparisons"]), default=0)
     for c in rq2["comparisons"]:
-        if c["metric"] in ("PSNR", "SSIM", "EPI", "PSNR_low", "PSNR_high", "EPI_low") and (
+        if c["metric"] in (PM, SM, "PSNR", "SSIM", "EPI", "PSNR_low", "PSNR_high", "EPI_low") and (
                 c["b"] in RQ2_STATS_BASELINES):
             row = [c["b"], c["metric"], fmt(c["mean_diff"], 3), f"[{fmt(c['ci95_lo'], 3)}, {fmt(c['ci95_hi'], 3)}]",
                    fmt(100 * c["win_rate"], 0) + "%", format_p(c["p_wilcoxon"]), format_p(c["p_holm"]),
@@ -790,8 +1726,9 @@ def main():
             if has_src:
                 row += [ci_str(c), format_p(c.get("p_cluster")), format_p(c.get("p_cluster_holm"))]
             comp_rows.append(row)
-    T.add("rq2_stats", "RQ2 – paired comparisons of RSGAR against baselines (Δ = RSGAR − baseline; "
-                       "two-sided Wilcoxon signed-rank, Holm-corrected over all RQ2 tests)."
+    T.add("rq2_stats", ("RQ2 – secondary analysis: " if fam2 else "RQ2 – ")
+          + "paired comparisons of RSGAR against baselines (Δ = RSGAR − baseline; "
+            "two-sided Wilcoxon signed-rank, Holm-corrected over all RQ2 tests)."
           + (f" Source-level columns: cluster-bootstrap 95% CI of the mean Δ (sources resampled) and Wilcoxon "
              f"signed-rank on the per-source mean Δ ({n_src} sources), Holm-corrected over the same family."
              if has_src else ""),
@@ -801,19 +1738,45 @@ def main():
     T.add("rq2_components", "Restoration component ablation (test split): each row removes one component from the "
                             "tuned pipeline.",
           ["Variant", "PSNR", "SSIM", "EPI", "PSNR low", "PSNR high", "EPI low"],
-          component_table_rows(agg, rq2.get("ablation_noops") or ()), "tab:components")
+          component_table_rows(agg, rq2.get("ablation_noops") or ())
+          + ([["Input (unchanged)", fmt(agg["Input"].get("PSNR")), fmt(agg["Input"].get("SSIM"), 4),
+               fmt(agg["Input"].get("EPI"), 4), fmt(agg["Input"].get("PSNR_low")), fmt(agg["Input"].get("PSNR_high")),
+               fmt(agg["Input"].get("EPI_low"), 4)]] if "Input" in agg else []), "tab:components")
 
     rank = sorted(a3.items(), key=lambda kv: -kv[1]["PLCC"])
     has_fp = any("FP_clean" in v for v in a3.values())
+    has_pm3 = has_masked(a3)
+    # input-unchanged row of the RQ3 tables: the run's own row, else (older files) the Input row of RQ2, which
+    # is the same test images scored by the same code
+    in3 = rq3.get("input") if isinstance(rq3.get("input"), Mapping) else None
+    in3_label = "Input (unchanged)"
+    if in3 is None and "Input" in agg:
+        in3, in3_label = agg["Input"], "Input (unchanged; row of the RQ2 table)"
     T.add("rq3", "RQ3 – feature-combination ablation ranked by severity PLCC, with downstream restoration "
                  "(supervised L1-logistic fusion retrained per subset on the calibration split unless noted)."
-          + (" FP clean = share of clean pixels (oracle < 0.1) with estimated severity > 0.17." if has_fp else ""),
+          + (" FP clean = share of clean pixels (oracle < 0.1) with estimated severity > 0.17." if has_fp else "")
+          + (" Masked PSNR (inside the reflection mask) is the primary restoration metric"
+             + (f"; {int(a3[RQ3_FULL][PM + '_n'])} of {int(a3[RQ3_FULL]['n'])} images have a mask"
+                if RQ3_FULL in a3 and finite(a3[RQ3_FULL].get(PM + "_n")) and finite(a3[RQ3_FULL].get("n")) else "")
+             + "." if has_pm3 else "")
+          + (f" {rq3['n_images']} images from {rq3['n_sources']} source photographs."
+             if finite(rq3.get("n_images")) and finite(rq3.get("n_sources")) else ""),
           ["Rank", "Configuration", "#fam", "PLCC", "SROCC", "AUROC", "mIoU"] + (["FP clean ↓"] if has_fp else [])
-          + ["PSNR", "SSIM", "EPI", "PSNR low", "PSNR high"],
+          + (["masked PSNR"] if has_pm3 else []) + ["PSNR", "SSIM", "EPI", "PSNR low", "PSNR high"],
           [[i + 1, n, int(v["k"]), fmt(v["PLCC"], 3), fmt(v["SROCC"], 3), fmt(v["AUROC_high"], 3), fmt(v["mIoU"], 3)]
-           + ([fmt(v.get("FP_clean"), 3)] if has_fp else [])
+           + ([fmt(v.get("FP_clean"), 3)] if has_fp else []) + ([fmt(v.get(PM))] if has_pm3 else [])
            + [fmt(v["PSNR"]), fmt(v["SSIM"], 4), fmt(v["EPI"], 4), fmt(v["PSNR_low"]), fmt(v["PSNR_high"])]
-           for i, (n, v) in enumerate(rank)], "tab:rq3")
+           for i, (n, v) in enumerate(rank)]
+          + ([["–", in3_label, "–", "–", "–", "–", "–"] + (["–"] if has_fp else [])
+              + ([fmt(in3.get(PM))] if has_pm3 else [])
+              + [fmt(in3.get("PSNR")), fmt(in3.get("SSIM"), 4), fmt(in3.get("EPI"), 4), fmt(in3.get("PSNR_low")),
+                 fmt(in3.get("PSNR_high"))]] if in3 else []), "tab:rq3")
+    exact_fg = [r for f in "FG" for r in exact_rows(fam3.get(f))]
+    if exact_fg:
+        T.add("rq3_exact", "RQ3 – primary inference: exact sign-flip tests on per-source mean differences, "
+                           "Holm-corrected within each family (F: components of the severity estimator, "
+                           "confirmatory; G: gradient boosting vs L1-logistic, secondary).",
+              EXACT_HEADER, exact_fg, "tab:rq3exact")
     if RQ3_HGB in a3 and RQ3_FULL in a3:
         cvm = ((rq3.get("fusion_models") or {}).get("calibration") or {}).get("cv") or {}
         lrows = [[lab, fmt(v["PLCC"], 3), fmt(v["SROCC"], 3), fmt(v["RMSE"], 3), fmt(v["AUROC_high"], 3),
@@ -821,6 +1784,9 @@ def main():
                   fmt(cvm.get(key, {}).get("logloss"), 3), fmt(cvm.get(key, {}).get("fp_rate"), 3)]
                  for lab, v, key in (("L1-logistic", a3[RQ3_FULL], "logistic"),
                                      ("Gradient boosting (HGB)", a3[RQ3_HGB], "hgb"))]
+        if in3:
+            lrows.append([in3_label, "–", "–", "–", "–", "–", fmt(in3.get("PSNR")), fmt(in3.get("PSNR_low")),
+                          fmt(in3.get("PSNR_high")), "–", "–"])
         T.add("rq3_learner", "Fusion learner on the full five-family feature set (gate + guided filter): test-split "
                              "means, and the source-grouped cross-validation numbers from the calibration split "
                              "(CV columns) that decided the selection.",
@@ -830,7 +1796,8 @@ def main():
           ["Step / family", "Families", "PLCC", "PSNR", "LOO ΔPLCC", "LOO ΔPSNR"],
           [[f"+{FAMILY_LABELS[p['added']]}", ", ".join(FAMILY_LABELS[f] for f in p["families"]), fmt(p["PLCC"], 3),
             fmt(p["PSNR"]), fmt(rq3["leave_one_out"][p["added"]]["PLCC_drop"], 3),
-            fmt(rq3["leave_one_out"][p["added"]]["PSNR_drop"], 3)] for p in rq3["forward_selection"]], "tab:rq3fs")
+            fmt(rq3["leave_one_out"][p["added"]]["PSNR_drop"], 3)] for p in rq3["forward_selection"]]
+          + ([[in3_label, "–", "–", fmt(in3.get("PSNR")), "–", "–"]] if in3 else []), "tab:rq3fs")
 
     r4 = []
     for c, v in rq4["conditions"].items():
@@ -839,7 +1806,27 @@ def main():
                    fmt(a["Uniform (RSGAR ops, const. S)"]["PSNR"]), fmt(a["RSGAR"]["PSNR"]), fmt(a["RSGAR (oracle S)"]["PSNR"]),
                    fmt(a["RSGAR"]["PSNR_low"] - a["Input"]["PSNR_low"]), fmt(a["RSGAR"]["sev_PLCC"], 3),
                    format_p(v["RSGAR_vs_uniform"]["PSNR"]["p_wilcoxon"]), format_p(v["RSGAR_vs_input"]["PSNR"]["p_wilcoxon"])])
-    T.add("rq4", "RQ4 – robustness across controlled scenarios (24 images each). ΔPSNR_low = RSGAR − input "
+    n4 = sorted({int(v["aggregate"]["RSGAR"]["n"]) for v in rq4["conditions"].values()
+                 if finite((v.get("aggregate", {}).get("RSGAR") or {}).get("n"))})
+    n4_txt = (f"{n4[0]} images each" if len(n4) == 1 else f"{n4[0]}–{n4[-1]} images each" if n4 else
+              "image counts not recorded")
+    r4p = rq4_primary_rows(rq4)
+    if r4p:
+        T.add("rq4_primary", f"RQ4 – primary metric: masked PSNR (dB) per condition ({n4_txt}), with the input-unchanged "
+                             "column. Δ columns: RSGAR minus the comparator (mean over images) with the Holm-corrected "
+                             "p-value of the exact sign-flip test over the source photographs of the condition "
+                             "(family H). The oracle column is an upper bound, not a method.",
+              RQ4_PRIMARY_HEADER, r4p, "tab:rq4primary")
+    fi = (fam4.get("I") or {}).get("comparisons") or []
+    if fi:
+        T.add("rq4_family_i", "RQ4 – family I (secondary; unpaired, image level): Mann–Whitney U between the two "
+                              "levels of a factor, Holm-corrected over the family.",
+              ["Factor", "Quantity", "Levels", "means", "p (Mann–Whitney)", "p (Holm, family)"],
+              [[c.get("factor"), c.get("quantity"), " vs ".join(c.get("levels") or []),
+                " / ".join(fmt((c.get("means") or {}).get(l), 3) for l in c.get("levels") or []),
+                format_p(c.get("p")), format_p(c.get("p_holm"))] for c in fi], "tab:rq4familyi")
+    T.add("rq4", f"RQ4 – robustness across controlled scenarios ({n4_txt}), global PSNR"
+                 + (" (secondary)" if r4p else "") + ". ΔPSNR_low = RSGAR − input "
                  "inside low-severity masks.",
           ["Condition", "Input", "Uniform", "Const. S", "RSGAR", "Oracle", "ΔPSNR low", "PLCC", "p vs uniform", "p vs input"],
           r4, "tab:rq4")
@@ -856,26 +1843,61 @@ def main():
             fmt(ident["s0_epi"]["mean"], 4), fmt(ident["s0_epi"]["min"], 4), "100" if ident["s0_psnr"]["min"] > 42 else "–"],
            ["Uniform classical λ_med", fmt(ident["uniform_psnr"]["median"]), fmt(ident["uniform_psnr"]["min"]),
             fmt(ident["uniform_epi"]["mean"], 4), fmt(ident["uniform_epi"]["min"], 4),
-            fmt(100 * ident["frac_uniform_psnr_gt42"], 0)]], "tab:identity")
+            fmt(100 * ident["frac_uniform_psnr_gt42"], 0)]]
+          # input-unchanged row: the input scored against itself by the same code (newer result files)
+          + ([["Input (unchanged)", fmt(ident["input_psnr"]["median"]), fmt(ident["input_psnr"]["min"]),
+               fmt((ident.get("input_epi") or {}).get("mean"), 4), fmt((ident.get("input_epi") or {}).get("min"), 4),
+               "100" if ident["input_psnr"]["min"] > 42 else "–"]] if "input_psnr" in ident else []), "tab:identity")
+    neg_tab = negatives_table(ident)
+    if neg_tab:
+        T.add("false_positives", *neg_tab, "tab:falsepositives")
     if tuning:
-        T.add("tuning", *tuning_table(tuning), "tab:tuning")
+        caption, header, trows = tuning_table(tuning)
+        in_row = tuning_input_row(tuning, header)
+        T.add("tuning", caption + (" Last row: the unchanged input." if in_row else ""), header,
+              trows + ([in_row] if in_row else []), "tab:tuning")
         simp_tab = simplification_table(tuning)
         if simp_tab:
-            T.add("simplification", *simp_tab, "tab:simplification")
+            caption, header, srows_ = simp_tab
+            in_row = tuning_input_row(tuning.get("simplification"), header)
+            T.add("simplification", caption + (" Last row: the unchanged input." if in_row else ""), header,
+                  srows_ + ([in_row] if in_row else []), "tab:simplification")
+    fam_tab = families_overview({**fam2, **fam3, **fam4})
+    if fam_tab:
+        T.add("families", *fam_tab, "tab:families")
+    # optional inputs: their tables are added to T by the section builders (also to tables.tex)
+    diag_lines = diagnostics_section(diag_dir, T)
+    real_lines = real_section(real_path, T)
 
     (res / "tables.tex").write_text("% Auto-generated by scripts/generate_report_assets.py\n"
                                     "% requires \\usepackage{booktabs,graphicx}\n\n" + "\n".join(T.tex))
-    write_report(res, T, rq1, rq2, rq3, rq4, ident, tuning, cfg, figlist)
+    write_report(res, T, rq1, rq2, rq3, rq4, ident, tuning, cfg, figlist, diag_lines=diag_lines,
+                 real_lines=real_lines, real_path=real_path, data=data, notes=notes)
     print(f"[assets] {len(figlist)} figures → {figs}")
     print(f"[assets] tables → {res / 'tables.tex'}")
     print(f"[assets] report → {res / 'EXPERIMENT_REPORT.md'}")
 
 
 # ==========================================================================
-def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, figlist):
+def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, figlist, diag_lines=None,
+                 real_lines=None, real_path=None, data=None, notes=()):
+    """Write ``EXPERIMENT_REPORT.md``.  ``diag_lines`` / ``real_lines``: the lines of the diagnostics and of the
+    real-photo section (:func:`diagnostics_section`, :func:`real_section`; ``None`` = look in the default
+    places under ``res``); ``data``: the data folder whose ``manifest.json`` describes the splits; ``notes``:
+    statements about figures that could not be drawn."""
     agg = rq2["aggregate"]
     run = json.load(open(res / "run_info.json")) if (res / "run_info.json").exists() else {}
-    man = json.load(open(ROOT / "data" / "manifest.json")) if (ROOT / "data" / "manifest.json").exists() else {}
+    man_path = next((p for p in ((Path(data) / "manifest.json") if data is not None else None,
+                                 ROOT / "data" / "manifest.json") if p is not None and p.exists()), None)
+    man = json.load(open(man_path)) if man_path else {}
+    real_path = Path(real_path) if real_path is not None else res / "real" / "summary.json"
+    if diag_lines is None:
+        diag_lines = diagnostics_section(res / "diagnostics", T)
+    if real_lines is None:
+        real_lines = real_section(real_path, T)
+    real_doc, _ = read_optional_json(real_path)
+    masked = has_masked(agg)
+    fam2, fam3, fam4 = families_of(rq2), families_of(rq3), families_of(rq4)
     a_in, a_u, a_c, a_r, a_o = agg["Input"], agg[UNIF], agg[CONST], agg[RS], agg[ORA]
     # high-severity operator of the pipeline behind the "RSGAR" row: the run's own record, else the tuning file,
     # else the tuned config; None for result folders that predate the option
@@ -898,9 +1920,17 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
       ", ".join(f"`{k}`={v}" for k, v in man.get("splits", {}).items()) + ". Source scenes for calibration and test "
       "splits are disjoint (Kodak 1–12 + 2 scikit-image photos vs Kodak 13–24 + 4 other photos; procedural scenes "
       "use different seeds).")
-    w(f"* **Real-world data.** {man.get('real_images', 0)} real images were found under `data/real` "
-      "(SIR2/Real20/Nature are supported by the loader but are not redistributable and were not available). "
-      "**All quantitative results are therefore on synthetic data**; see Limitations.")
+    if real_doc is not None:
+        n_real = sum(int(v.get("n_images", 0)) for v in (real_doc.get("subsets") or {}).values())
+        w(f"* **Real photographs.** A real-photo summary (`{real_path}`: {n_real} photographs in "
+          f"{len(real_doc.get('subsets') or {})} subsets) is part of this report, see Section 10. The research "
+          f"questions RQ1–RQ4 (Sections 2–5) are answered on synthetic data.")
+    else:
+        w(f"* **Real photographs.** No real-photo summary was found at `{real_path}`; the data manifest lists "
+          f"{man.get('real_images', 0)} real images under `data/real`. **All quantitative results in this report are "
+          f"therefore on synthetic data**; see Limitations.")
+    w(plan_sentence(rq2, rq3, rq4, ident))
+    w(severity_target_sentence(rq1, rq2, run, cfg))
     fm_used = (rq3.get("fusion_models") or {}).get("main_pipeline") or rq1.get("fusion_model")
     fusion_label = ("gradient-boosted fusion (chosen over L1-logistic by source-grouped cross-validation)"
                     if fm_used == "hgb" else "L1-logistic fusion")
@@ -934,6 +1964,7 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
         w(f"* **Runtime.** Mean RSGAR time {rt['rsgar_mean']:.2f} s / image (severity + restoration, single "
           f"core) vs {rt['uniform_med_mean']:.2f} s for the uniform baseline"
           + (f" and {rt['li_brown_mean']:.2f} s for Li & Brown" if finite(rt.get("li_brown_mean")) else "")
+          + (f" and {rt['yang_mean']:.3f} s for Yang 2019" if finite(rt.get("yang_mean")) else "")
           + f". Python {run.get('python')}, "
           f"NumPy {run.get('numpy')}, SciPy {run.get('scipy')}, OpenCV {run.get('opencv')}.")
     w("")
@@ -941,12 +1972,24 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
     # ---------------- RQ1
     r1, st = rq1["per_image_mean"], rq1["pooled"]
     w("## 2. RQ1 – Can local reflection severity be estimated reliably from a single image?\n")
-    w(f"On {rq1['n_images']} held-out test images the full estimator reaches a mean per-image PLCC of "
-      f"**{r1['PLCC']:.3f}** (SROCC {r1['SROCC']:.3f}) against the specified oracle map $\\mathcal{{S}}_{{GT}}$, an "
-      f"AUROC of **{r1['AUROC_high']:.3f}** for detecting high-severity pixels, RMSE {r1['RMSE']:.3f} against the "
-      f"absolute oracle and a mean regime IoU of {r1['mIoU']:.3f}. Pooled over all pixels: PLCC {st['PLCC_rel']:.3f} against "
-      f"the per-image relative oracle (the per-image statistics use this one) and {st['PLCC_abs']:.3f} against the "
-      f"absolute oracle shown in Fig. 3a; AUROC {st['AUROC_high']:.3f}.")
+    if rq1.get("reference"):
+        w(f"Reference of this section (`severity.target: {rq1.get('severity_target')}`): {rq1['reference']}. RQ1 is "
+          f"descriptive: per-image means, no hypothesis test and no Holm family.\n")
+    if rq1.get("severity_target") == "pair":
+        # one reference map for everything: the pair-based target (no relative / absolute distinction)
+        w(f"On {rq1['n_images']} held-out test images the full estimator reaches a mean per-image PLCC of "
+          f"**{r1['PLCC']:.3f}** (SROCC {r1['SROCC']:.3f}) against the pair-based severity target, an "
+          f"AUROC of **{r1['AUROC_high']:.3f}** for detecting high-severity pixels, RMSE {r1['RMSE']:.3f} and a mean "
+          f"regime IoU of {r1['mIoU']:.3f}. Pooled over all pixels: PLCC {st['PLCC_abs']:.3f} (Fig. 3a); AUROC "
+          f"{st['AUROC_high']:.3f}. Wherever this report says 'oracle' (oracle map, oracle strata, oracle rows), the "
+          f"reference of this result set is the pair-based target.")
+    else:
+        w(f"On {rq1['n_images']} held-out test images the full estimator reaches a mean per-image PLCC of "
+          f"**{r1['PLCC']:.3f}** (SROCC {r1['SROCC']:.3f}) against the specified oracle map $\\mathcal{{S}}_{{GT}}$, an "
+          f"AUROC of **{r1['AUROC_high']:.3f}** for detecting high-severity pixels, RMSE {r1['RMSE']:.3f} against the "
+          f"absolute oracle and a mean regime IoU of {r1['mIoU']:.3f}. Pooled over all pixels: PLCC {st['PLCC_rel']:.3f} against "
+          f"the per-image relative oracle (the per-image statistics use this one) and {st['PLCC_abs']:.3f} against the "
+          f"absolute oracle shown in Fig. 3a; AUROC {st['AUROC_high']:.3f}.")
     best_iou = max(("low", "med", "high"), key=lambda k: r1[f"IoU_{k}"])
     worst_iou = min(("low", "med", "high"), key=lambda k: r1[f"IoU_{k}"])
     w(f"The {best_iou}-severity regime is segmented best (IoU {r1['IoU_' + best_iou]:.3f}) and the {worst_iou}-severity "
@@ -979,6 +2022,25 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
 
     # ---------------- RQ2
     w("## 3. RQ2 – Does severity-guided restoration preserve structure better than uniform restoration?\n")
+    w("### 3.1 Primary analysis: masked PSNR / SSIM, exact test over source photographs\n")
+    for line in primary_sentences(rq2):
+        w(line + "\n")
+    if "rq2_primary" in T.md:
+        w(T.md["rq2_primary"] + "\n")
+    for line in family_abc_sentences(rq2):
+        w(line + "\n")
+    if "rq2_exact" in T.md:
+        w(T.md["rq2_exact"] + "\n")
+    for line in no_harm_sentences(rq2):
+        w(line + "\n")
+    if "rq2_tost" in T.md:
+        w(T.md["rq2_tost"] + "\n")
+    w("### 3.2 Secondary analyses: global and region-stratified metrics, image-level tests\n")
+    if fam2:
+        w("The statements of this subsection use global and oracle-stratum metrics and the image-level Wilcoxon test "
+          "with one Holm family over all RQ2 comparisons, as in earlier versions of this report. Under the frozen "
+          "evaluation plan they are secondary: they support no claim on their own, and the image-level p-values "
+          "treat crops of one photograph as independent.\n")
     c_u = comp_lookup(rq2, UNIF, "PSNR")
     c_in = comp_lookup(rq2, "Input", "PSNR")
     c_ul = comp_lookup(rq2, UNIF, "PSNR_low")
@@ -1018,6 +2080,7 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
               f"{agg[LB_EQ7]['PSNR']:.2f} dB ({agg[LB_EQ7]['PSNR'] - a_l['PSNR']:+.2f} dB relative to the variant "
               f"used above), so the comparison uses the "
               f"{'stronger' if a_l['PSNR'] >= agg[LB_EQ7]['PSNR'] else 'weaker'} of the two variants in global PSNR.")
+    w(yang_sentence(rq2))
     for line in operator_sentences(rq2):
         w("* " + line)
     w(f"* **Oracle upper bound:** with the oracle severity map the same pipeline reaches {a_o['PSNR']:.2f} dB "
@@ -1093,6 +2156,13 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
       f"pipeline improves every regime at once, so the adaptive mechanism works; the estimated map recovers "
       f"{100 * (a_r['PSNR'] - a_in['PSNR']) / max(a_o['PSNR'] - a_in['PSNR'], 1e-9):.0f}% of the oracle's global gain "
       f"(Pareto plots `fig2a`/`fig2b`).\n")
+    if "rq2_family_d" in T.md:
+        w("### 3.3 Exploratory family D\n")
+        for line in family_sentences(fam2.get("D"), "D", "RSGAR against the other uniform settings, the operator "
+                                                         "variants and the component ablations on masked, global "
+                                                         "and stratum metrics"):
+            w(line + "\n")
+        w(T.md["rq2_family_d"] + "\n")
 
     # ---------------- RQ3
     a3 = rq3["aggregate"]
@@ -1115,6 +2185,24 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
           f"ΔPSNR {t['PSNR']['mean_diff']:+.3f} dB (p = {format_p(t['PSNR']['p_wilcoxon'])}).")
     w(f"* Fusion strategy: supervised L1-logistic {a3[full]['PLCC']:.3f} vs unsupervised entropy–variance "
       f"{a3['All 5, entropy fusion (unsup.)']['PLCC']:.3f} PLCC.\n")
+    if fam3:
+        w("The p-values in the bullets above are image-level Wilcoxon tests (secondary). Primary inference:\n")
+    for line in family_sentences(fam3.get("F"), "F", "the full logistic model against the variants without gate, "
+                                                     "without guided filter, without both, with entropy fusion and "
+                                                     "against the best single family, on PLCC and on masked PSNR"):
+        w(line + "\n")
+    if fam3:
+        for line in family_sentences(fam3.get("G"), "G", "gradient boosting against the L1-logistic full model"):
+            w(line + "\n")
+    in3 = rq3.get("input") if isinstance(rq3.get("input"), Mapping) else None
+    if in3 and finite(in3.get(PM)) and finite(a3[full].get(PM)):
+        low3 = [n for n, v in a3.items() if finite(v.get(PM)) and v[PM] < in3[PM]]
+        w(f"Masked PSNR of the downstream restoration: {a3[full][PM]:.2f} dB with the full logistic model against "
+          f"{in3[PM]:.2f} dB for the unchanged input; {len(low3)} of {len(a3)} configurations are below the "
+          f"input-unchanged row" + (f" ({'; '.join(low3[:8])}" + (f" and {len(low3) - 8} more" if len(low3) > 8 else "")
+                                    + ")" if low3 else "") + ".\n")
+    if "rq3_exact" in T.md:
+        w(T.md["rq3_exact"] + "\n")
     for line in fusion_sentences(rq3, rq1):
         w(line + "\n")
     if "rq3_learner" in T.md:
@@ -1124,6 +2212,14 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
 
     # ---------------- RQ4
     w("## 5. RQ4 – Generalisation across glass and lighting conditions\n")
+    for line in rq4_primary_sentences(rq4):
+        w(line + "\n")
+    if "rq4_primary" in T.md:
+        w(T.md["rq4_primary"] + "\n")
+    if "rq4_family_i" in T.md:
+        w(T.md["rq4_family_i"] + "\n")
+    if fam4:
+        w("Secondary (global PSNR, image-level Wilcoxon tests without correction, as in earlier versions):\n")
     for c, v in rq4["conditions"].items():
         a = v["aggregate"]
         cu = v["RSGAR_vs_uniform"]["PSNR"]
@@ -1165,6 +2261,15 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
       f"the uniform baseline reaches a median of {ident['uniform_psnr']['median']:.2f} dB "
       f"({100 * ident['frac_uniform_psnr_gt42']:.0f}% > 42 dB).\n")
     w(T.md["identity"] + "\n")
+    if finite((ident.get("S_fp_rate") or {}).get("mean")):
+        w(f"False positives on the clean split: on average {pct(ident['S_fp_rate']['mean'], 1)} of the pixels of a "
+          f"reflection-free image get an estimated severity above 0.17 and "
+          f"{pct((ident.get('S_high_rate') or {}).get('mean'), 1)} reach the High regime; "
+          f"{pct((ident.get('frac_processed') or {}).get('mean'), 1)} of the pixels are processed.\n")
+    for line in negatives_sentences(ident):
+        w(line + "\n")
+    if "false_positives" in T.md:
+        w(T.md["false_positives"] + "\n")
     if "tuning" in T.md:
         w("## 7. Operating-point selection (calibration split)\n")
         for line in tuning_sentences(tuning):
@@ -1174,12 +2279,46 @@ def write_report(res: Path, T: Tables, rq1, rq2, rq3, rq4, ident, tuning, cfg, f
             w(line + "\n")
         if "simplification" in T.md:
             w(T.md["simplification"] + "\n")
-    w("## 8. Figures\n")
+    w("## 8. Inference families of the frozen evaluation plan\n")
+    if "families" in T.md:
+        conf = [f for f, v in {**fam2, **fam3, **fam4}.items() if v.get("status") == "confirmatory"]
+        w(f"The result files hold {len({**fam2, **fam3, **fam4})} families of `{PLAN}` (section 6); the confirmatory "
+          f"ones are {join_names(sorted(conf))}. The Holm correction is applied within a family and never across "
+          f"families; a comparator or a metric that is not part of the run was removed before the correction, and "
+          f"the table gives the family size that was used.\n")
+        w(T.md["families"] + "\n")
+    else:
+        w(f"**{ABSENT.capitalize()}.** The result files hold no Holm family of `{PLAN}` (they predate the frozen "
+          f"evaluation plan): there is no exact sign-flip test over source photographs and no equivalence test in "
+          f"this report, only the image-level and source-level Wilcoxon tests of the sections above.\n")
+    w("## 9. Diagnostics\n")
+    for line in diag_lines:
+        w(line + "\n")
+    w("## 10. Real photographs\n")
+    for line in real_lines:
+        w(line + "\n")
+    w("## 11. Figures\n")
     for f in figlist:
         w(f"* `{Path(f).relative_to(res)}`")
-    w("\n## 9. Limitations (computed + known)\n")
-    w("* All quantitative evidence is synthetic; the generator and the features were designed by the same team, so "
-      "results are in-distribution. No real paired benchmark (SIR2/Real20/Nature) was available in this environment.")
+    for note in notes:
+        w(f"* {note}")
+    w("\n## 12. Limitations (computed + known)\n")
+    if real_doc is not None:
+        w("* RQ1–RQ4 are answered on synthetic data; the generator and the features were designed by the same team, "
+          "so those results are in-distribution. The real-photo numbers of Section 10 are an evaluation-only check"
+          + (f" limited to {real_doc['max_images']} image(s) per subset" if real_doc.get("max_images") else "") + ".")
+    else:
+        w("* All quantitative evidence is synthetic; the generator and the features were designed by the same team, so "
+          f"results are in-distribution. No real-photo summary (`{real_path}`) is part of this result set.")
+    if masked:
+        mask = rq2.get("mask") or {}
+        if finite(mask.get("n_images")) and finite(mask.get("n_images_with_mask")):
+            w(f"* The masked metrics are undefined for an image without a reflection mask: "
+              f"{int(mask['n_images'] - mask['n_images_with_mask'])} of {int(mask['n_images'])} test images are left "
+              f"out of every masked mean and test.")
+    else:
+        w(f"* This result set has no masked PSNR / SSIM; global PSNR and SSIM reward leaving the image unchanged "
+          f"(`{PLAN}`, section 3.1), so the input-unchanged row is the reference for every global number.")
     w(f"* Severity estimation is the bottleneck: the estimated-S pipeline recovers "
       f"{(a_r['PSNR'] - a_in['PSNR']) / max(a_o['PSNR'] - a_in['PSNR'], 1e-6) * 100:.0f}% of the oracle's PSNR gain over "
       "the input.")

@@ -1,0 +1,92 @@
+{
+ "argv": [
+  "--folders",
+  "dev1",
+  "dev1__zhu2024_colour_iso",
+  "dev1__zhu2024_raw",
+  "dev1__zhu2024_iso",
+  "--deep-methods",
+  "",
+  "dsrnet",
+  "--repeats",
+  "20",
+  "--out",
+  "results/safety_gate/selection/dev1_gate_design.json"
+ ],
+ "alpha": 0.05,
+ "repeats": 20,
+ "results": {
+  "dev1 | second opinion: none": {
+   "coverage": 0.5168,
+   "harm_restored": 0.030800000000000004,
+   "harm_ungated": 0.10320000000000003,
+   "gain_pos": 0.4387666182828406,
+   "gain_pos_ungated": 1.3066865933448442,
+   "augrc": 0.0356528,
+   "harm_restored_q90": 0.048
+  },
+  "dev1 | second opinion: dsrnet": {
+   "coverage": 0.5086000000000002,
+   "harm_restored": 0.029200000000000004,
+   "harm_ungated": 0.10320000000000003,
+   "gain_pos": 0.4273901389527978,
+   "gain_pos_ungated": 1.3066865933448442,
+   "augrc": 0.035507199999999996,
+   "harm_restored_q90": 0.048
+  },
+  "dev1__zhu2024_colour_iso | second opinion: none": {
+   "coverage": 0.5774,
+   "harm_restored": 0.031000000000000007,
+   "harm_ungated": 0.11120000000000001,
+   "gain_pos": 3.6672606755601422,
+   "gain_pos_ungated": 4.4550659640624755,
+   "augrc": 0.030992800000000004,
+   "harm_restored_q90": 0.049200000000000015
+  },
+  "dev1__zhu2024_colour_iso | second opinion: dsrnet": {
+   "coverage": 0.6154000000000001,
+   "harm_restored": 0.030800000000000004,
+   "harm_ungated": 0.11120000000000001,
+   "gain_pos": 3.805617242786375,
+   "gain_pos_ungated": 4.4550659640624755,
+   "augrc": 0.0273488,
+   "harm_restored_q90": 0.044800000000000006
+  },
+  "dev1__zhu2024_raw | second opinion: none": {
+   "coverage": 0.5720000000000001,
+   "harm_restored": 0.030000000000000006,
+   "harm_ungated": 0.17860000000000004,
+   "gain_pos": 3.9578922230532583,
+   "gain_pos_ungated": 4.835483494308214,
+   "augrc": 0.0410068,
+   "harm_restored_q90": 0.056
+  },
+  "dev1__zhu2024_raw | second opinion: dsrnet": {
+   "coverage": 0.5852,
+   "harm_restored": 0.029600000000000005,
+   "harm_ungated": 0.17860000000000004,
+   "gain_pos": 4.008009642852514,
+   "gain_pos_ungated": 4.835483494308214,
+   "augrc": 0.0402732,
+   "harm_restored_q90": 0.052
+  },
+  "dev1__zhu2024_iso | second opinion: none": {
+   "coverage": 0.6517999999999999,
+   "harm_restored": 0.03500000000000001,
+   "harm_ungated": 0.1096,
+   "gain_pos": 3.7180397285885265,
+   "gain_pos_ungated": 4.366173109040121,
+   "augrc": 0.0271488,
+   "harm_restored_q90": 0.05680000000000001
+  },
+  "dev1__zhu2024_iso | second opinion: dsrnet": {
+   "coverage": 0.6558,
+   "harm_restored": 0.03440000000000001,
+   "harm_ungated": 0.1096,
+   "gain_pos": 3.708022191518375,
+   "gain_pos_ungated": 4.366173109040121,
+   "augrc": 0.026105599999999996,
+   "harm_restored_q90": 0.06
+  }
+ }
+}

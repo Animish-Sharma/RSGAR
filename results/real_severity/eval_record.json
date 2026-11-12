@@ -1,0 +1,67 @@
+{
+ "created": "2026-11-12T22:29:41",
+ "argv": [
+  "--models",
+  "synthetic=models/severity_unet.pt",
+  "real_r1=models/severity_unet_real_r1.pt",
+  "real_r2=models/severity_unet_real_r2.pt",
+  "real_r3=models/severity_unet_real_r3.pt",
+  "--workers",
+  "4"
+ ],
+ "models": {
+  "synthetic": {
+   "path": "models/severity_unet.pt",
+   "sha256": "538797c634cc761dc817220cd522b6cc5730461d5e75fa700dfd1ba2755c85da"
+  },
+  "real_r1": {
+   "path": "models/severity_unet_real_r1.pt",
+   "sha256": "8b333a449963f6a024c448b19c993d7420060ccd40bc8a6094ca9dac2e5d0b59"
+  },
+  "real_r2": {
+   "path": "models/severity_unet_real_r2.pt",
+   "sha256": "8d62e1aeaf943ceafb5c6aee1c1237739dc780a28d6e13667be1758137eed0d1"
+  },
+  "real_r3": {
+   "path": "models/severity_unet_real_r3.pt",
+   "sha256": "5521503e3b4d2b9f09ad8e3213a00e2ce6a28a23611fba50d51abc1ceed9f37e"
+  }
+ },
+ "config": "configs/estimator_upgrades_pair.yaml",
+ "operating_point": {
+  "severity_floor": 0.4,
+  "dcp_power": 2.0,
+  "high_operator": "native"
+ },
+ "split": "results/real_severity/real_split.json",
+ "max_side": 512,
+ "n_images": {
+  "realval": 30,
+  "openrr_dev": 100
+ },
+ "calibration": {
+  "calibration_target": "pair",
+  "packaged_json": "src/rsgar/severity/default_calibration.json",
+  "sha256_start": {
+   "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+   "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+  },
+  "json_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+  "git_head_json_sha256": "5582a5168839bfcd1d723cef805b57891fd9faf806859d27f98e5117e02f3163",
+  "status": "new (differs from git HEAD)",
+  "snapshot_used": "models/calibration_snapshots/e9e1f983eec9e081",
+  "time_start": "2026-11-12T22:29:41",
+  "source_tree_sha256_start": "5bdc30333364551c49afb5188e5701d8e16e1f24ba6e78601a51b3df0f21d26c",
+  "sha256_end": {
+   "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+   "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+  },
+  "changed_during_run": false,
+  "time_end": "2026-11-12T23:15:02",
+  "source_tree_sha256_end": "5bdc30333364551c49afb5188e5701d8e16e1f24ba6e78601a51b3df0f21d26c",
+  "source_tree_changed_during_run": false
+ },
+ "elapsed_s": 2720.6042770589993
+}

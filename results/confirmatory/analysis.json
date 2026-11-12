@@ -1,0 +1,644 @@
+{
+ "record": {
+  "created": "2026-11-13T02:14:00",
+  "script_sha256": "f4677e4f78db0e11298a6801435362185c2d5a132356fe4483385dca68008d64",
+  "spec": {
+   "split": "confirm",
+   "rep": "results/replication/confirm",
+   "gate": "results/safety_gate/gate_applied_confirm.csv",
+   "fusion": "results/deep_fusion/zhu2024__apply_confirm/per_image.csv",
+   "fusion_variant": "colour_iso",
+   "fused_gate": "results/safety_gate/gate_applied_confirm__zhu2024_raw.csv",
+   "real": {
+    "rep": "results/replication/openrr_test",
+    "gate": "results/safety_gate/gate_applied_openrr_test.csv",
+    "fusion": "results/deep_fusion/zhu2024__apply_openrr_test/per_image.csv",
+    "fusion_variant": "iso2d",
+    "fused_gate": "results/safety_gate/gate_applied_openrr_test__zhu2024_iso2d.csv"
+   }
+  },
+  "spec_sha256": "9d3a300063a82787b951cbc7ca448eea256fb94fd54c775f3fe4b476ac436507",
+  "alpha_family": 0.01
+ },
+ "results": [
+  {
+   "id": "P1",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.5, masked PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 0.7810299317797117,
+   "se": 0.08655575133294327,
+   "t": 9.02343194706289,
+   "df": 149,
+   "p": 4.2526724118174707e-16,
+   "lower_bound": 0.5774824065762598,
+   "ci95": [
+    0.609994626541027,
+    0.9520652370183964
+   ],
+   "reject": true,
+   "win_rate_units": 0.8133333333333334,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 2.5300478815161685e-16,
+   "sens_cluster_bootstrap_ci95": [
+    0.6026695222584798,
+    0.9440995157967327
+   ],
+   "sens_image_level_p": 1.4320999813254892e-24,
+   "image_mean": 0.7810299317797117,
+   "tested": true
+  },
+  {
+   "id": "P2",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.5, full-image PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 1.0695509992157626,
+   "se": 0.07559363647744015,
+   "t": 14.148690935578353,
+   "df": 149,
+   "p": 1.1939300164333779e-29,
+   "lower_bound": 0.8917823658302645,
+   "ci95": [
+    0.9201769773868944,
+    1.2189250210446307
+   ],
+   "reject": true,
+   "win_rate_units": 0.8933333333333333,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 1.335484597760181e-22,
+   "sens_cluster_bootstrap_ci95": [
+    0.9234714491827214,
+    1.2132458443484124
+   ],
+   "sens_image_level_p": 1.1291504927034243e-40,
+   "image_mean": 1.0695509992157626,
+   "tested": true
+  },
+  {
+   "id": "P3",
+   "family": "P",
+   "hypothesis": "RSGAR > input, masked PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 1.6118328832150484,
+   "se": 0.08033460359174556,
+   "t": 20.063992490785942,
+   "df": 149,
+   "p": 1.7155530387797978e-44,
+   "lower_bound": 1.4229152261271758,
+   "ci95": [
+    1.4530906478933217,
+    1.770575118536775
+   ],
+   "reject": true,
+   "win_rate_units": 0.9733333333333334,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 4.382605203792538e-25,
+   "sens_cluster_bootstrap_ci95": [
+    1.4495012306728852,
+    1.7700341881996644
+   ],
+   "sens_image_level_p": 6.1478952694395505e-83,
+   "image_mean": 1.6118328832150484,
+   "tested": true
+  },
+  {
+   "id": "P4",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.25 (constant chosen by the tuning rule), masked PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 1.46577500606491,
+   "se": 0.08200796747955173,
+   "t": 17.873568277745616,
+   "df": 149,
+   "p": 3.406840136558693e-39,
+   "lower_bound": 1.2729222080663243,
+   "ci95": [
+    1.3037261816498091,
+    1.6278238304800108
+   ],
+   "reject": true,
+   "win_rate_units": 0.9666666666666667,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 3.448192347513078e-24,
+   "sens_cluster_bootstrap_ci95": [
+    1.2989925793072878,
+    1.6254577134308028
+   ],
+   "sens_image_level_p": 9.969730608729574e-71,
+   "image_mean": 1.46577500606491,
+   "tested": true
+  },
+  {
+   "id": "P5",
+   "family": "P",
+   "hypothesis": "RSGAR > uniform S\u22610.75, full-image PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 1.4722256946911505,
+   "se": 0.2535676062282968,
+   "t": 5.806048006643436,
+   "df": 149,
+   "p": 1.8609491434316133e-08,
+   "lower_bound": 0.875927263625609,
+   "ci95": [
+    0.9711727633489319,
+    1.9732786260333692
+   ],
+   "reject": true,
+   "win_rate_units": 0.7,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 2.9572625663217556e-09,
+   "sens_cluster_bootstrap_ci95": [
+    1.0050809946840462,
+    1.9913245446926262
+   ],
+   "sens_image_level_p": 4.2621902943284e-18,
+   "image_mean": 1.4722256946911505,
+   "tested": true
+  },
+  {
+   "id": "S1",
+   "family": "S",
+   "hypothesis": "harm rate of gated RSGAR < 0.075",
+   "kind": "cert",
+   "n_images": 750,
+   "n_units": 150,
+   "n_restored_harmful": 36,
+   "rate_units": 0.048,
+   "rate_images": 0.048,
+   "upper_bound": 0.06617080420678208,
+   "bound_rule": "one-sided t bound on per-source fractions",
+   "margin": 0.075,
+   "reject": true,
+   "sens_cp_upper_image_level": 0.06935514663549988,
+   "sens_cp95_image_level": 0.06289684853525289,
+   "coverage": 0.7386666666666667,
+   "sens_harm_definitions": {
+    "delta0_eps42": 0.0936968638275627,
+    "delta0.5_eps42": 0.072555817498128,
+    "delta1_eps35": 0.03728796736591331
+   },
+   "tested": true
+  },
+  {
+   "id": "S2",
+   "family": "S",
+   "hypothesis": "gated RSGAR > input, full-image PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 0.8611543638826272,
+   "se": 0.07619805956162559,
+   "t": 11.301526165323986,
+   "df": 149,
+   "p": 4.44643534818788e-22,
+   "lower_bound": 0.6819643480809735,
+   "ci95": [
+    0.7105859940745092,
+    1.0117227336907453
+   ],
+   "reject": true,
+   "win_rate_units": 0.92,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 2.6838348542918955e-21,
+   "sens_cluster_bootstrap_ci95": [
+    0.7071932847297963,
+    1.0029126160756303
+   ],
+   "sens_image_level_p": 2.6297438334012546e-34,
+   "image_mean": 0.8611543638826272,
+   "tested": true
+  },
+  {
+   "id": "S3",
+   "family": "S",
+   "hypothesis": "harm rate gated RSGAR < ungated RSGAR",
+   "kind": "sup",
+   "n_images": 750,
+   "n_units": 150,
+   "estimate": 0.06266666666666666,
+   "se": 0.008698101655456224,
+   "t": 7.204637189697197,
+   "df": 149,
+   "p": 1.3453940502440381e-11,
+   "lower_bound": 0.042211907292839634,
+   "ci95": [
+    0.04547910317460499,
+    0.07985423015872833
+   ],
+   "reject": true,
+   "win_rate_units": 0.28,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 3.225610096673656e-10,
+   "sens_cluster_bootstrap_ci95": [
+    0.04666666666666667,
+    0.08
+   ],
+   "sens_image_level_p": 1.7024512284527452e-12,
+   "image_mean": 0.06266666666666666,
+   "tested": true
+  },
+  {
+   "id": "S4",
+   "family": "S",
+   "hypothesis": "harm rate gated RSGAR < uniform S\u22610.5",
+   "kind": "sup",
+   "n_images": 750,
+   "n_units": 150,
+   "estimate": 0.2013333333333333,
+   "se": 0.011112065581674017,
+   "t": 18.11844358310588,
+   "df": 149,
+   "p": 8.461820476866023e-40,
+   "lower_bound": 0.1752018121551751,
+   "ci95": [
+    0.17937574531259892,
+    0.2232909213540677
+   ],
+   "reject": true,
+   "win_rate_units": 0.82,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 3.1695908679545008e-24,
+   "sens_cluster_bootstrap_ci95": [
+    0.18,
+    0.22266666666666668
+   ],
+   "sens_image_level_p": 1.0143715568624337e-36,
+   "image_mean": 0.20133333333333334,
+   "tested": true
+  },
+  {
+   "id": "F1",
+   "family": "F",
+   "hypothesis": "guided fusion > constant-weight fusion, full-image PSNR (composites + hard negatives)",
+   "kind": "sup",
+   "n_images": 750,
+   "n_units": 150,
+   "estimate": 1.3394773636030786,
+   "se": 0.1316157572501207,
+   "t": 10.177180845129014,
+   "df": 149,
+   "p": 4.240382774989108e-19,
+   "lower_bound": 1.0299651561127832,
+   "ci95": [
+    1.0794028928852981,
+    1.599551834320859
+   ],
+   "reject": true,
+   "win_rate_units": 0.82,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 9.044655430871289e-19,
+   "sens_cluster_bootstrap_ci95": [
+    1.0800368133698464,
+    1.5991420195215784
+   ],
+   "sens_image_level_p": 1.1234987664975775e-15,
+   "image_mean": 1.3394773636030786,
+   "tested": true
+  },
+  {
+   "id": "F2",
+   "family": "F",
+   "hypothesis": "harm rate guided fusion < raw network",
+   "kind": "sup",
+   "n_images": 750,
+   "n_units": 150,
+   "estimate": 0.056,
+   "se": 0.00827275520894965,
+   "t": 6.76920791025195,
+   "df": 149,
+   "p": 1.3908655432798556e-10,
+   "lower_bound": 0.03654550017227137,
+   "ci95": [
+    0.03965292669131859,
+    0.07234707330868141
+   ],
+   "reject": true,
+   "win_rate_units": 0.26666666666666666,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 1.5648951889294373e-09,
+   "sens_cluster_bootstrap_ci95": [
+    0.04,
+    0.07333333333333333
+   ],
+   "sens_image_level_p": 7.158395880051889e-11,
+   "image_mean": 0.056,
+   "harm_rate_raw": 0.17333333333333334,
+   "harm_rate_guided": 0.11733333333333333,
+   "tested": true
+  },
+  {
+   "id": "F3",
+   "family": "F",
+   "hypothesis": "guided fusion > raw network, PSNR outside the reflection mask (all images)",
+   "kind": "sup",
+   "n_images": 747,
+   "n_units": 150,
+   "estimate": 3.5280222435253368,
+   "se": 0.18586154707552904,
+   "t": 18.981991159751,
+   "df": 149,
+   "p": 6.597526251245173e-42,
+   "lower_bound": 3.09094374377104,
+   "ci95": [
+    3.1607573772783915,
+    3.895287109772282
+   ],
+   "reject": true,
+   "win_rate_units": 0.9466666666666667,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 6.271966392217633e-26,
+   "sens_cluster_bootstrap_ci95": [
+    3.159265205987584,
+    3.8833229508767553
+   ],
+   "sens_image_level_p": 7.310088038700232e-63,
+   "image_mean": 3.520693009687312,
+   "tested": true
+  },
+  {
+   "id": "F4",
+   "family": "F",
+   "hypothesis": "guided fusion > raw network, full-image PSNR (all images)",
+   "kind": "sup",
+   "n_images": 750,
+   "n_units": 150,
+   "estimate": 1.292814728800436,
+   "se": 0.14268740043988878,
+   "t": 9.060468722640103,
+   "df": 149,
+   "p": 3.4169928762504426e-16,
+   "lower_bound": 0.9572660588393304,
+   "ci95": [
+    1.0108625452410012,
+    1.5747669123598707
+   ],
+   "reject": true,
+   "win_rate_units": 0.7533333333333333,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 9.591045004508376e-15,
+   "sens_cluster_bootstrap_ci95": [
+    1.009297646326517,
+    1.5769854233367777
+   ],
+   "sens_image_level_p": 6.977495945646433e-12,
+   "image_mean": 1.2928147288004361,
+   "tested": true
+  },
+  {
+   "id": "G1",
+   "family": "G",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.075",
+   "kind": "cert",
+   "n_images": 750,
+   "n_units": 150,
+   "n_restored_harmful": 36,
+   "rate_units": 0.048,
+   "rate_images": 0.048,
+   "upper_bound": 0.06504665428233071,
+   "bound_rule": "one-sided t bound on per-source fractions",
+   "margin": 0.075,
+   "reject": true,
+   "sens_cp_upper_image_level": 0.06935514663549988,
+   "sens_cp95_image_level": 0.06289684853525289,
+   "coverage": 0.7,
+   "sens_harm_definitions": {
+    "delta0_eps42": 0.10258329748801767,
+    "delta0.5_eps42": 0.06504665428233071,
+    "delta1_eps35": 0.04454960123511094
+   },
+   "tested": true
+  },
+  {
+   "id": "G2",
+   "family": "G",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 4.009522839428664,
+   "se": 0.20205563444586827,
+   "t": 19.84365766599216,
+   "df": 149,
+   "p": 5.696992636134558e-44,
+   "lower_bound": 3.5343617587204834,
+   "ci95": [
+    3.610258243137278,
+    4.40878743572005
+   ],
+   "reject": true,
+   "win_rate_units": 0.9733333333333334,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 2.6046500130775993e-26,
+   "sens_cluster_bootstrap_ci95": [
+    3.615547695523671,
+    4.40820548323611
+   ],
+   "sens_image_level_p": 2.281976206542139e-88,
+   "image_mean": 4.009522839428664,
+   "tested": true
+  },
+  {
+   "id": "G3",
+   "family": "G",
+   "hypothesis": "gated deep pipeline > gated RSGAR, full-image PSNR",
+   "kind": "sup",
+   "n_images": 600,
+   "n_units": 150,
+   "estimate": 3.1483684755460373,
+   "se": 0.18879718887342617,
+   "t": 16.67592878015135,
+   "df": 149,
+   "p": 3.4211128198360824e-36,
+   "lower_bound": 2.704386418100383,
+   "ci95": [
+    2.775302742421472,
+    3.5214342086706028
+   ],
+   "reject": true,
+   "win_rate_units": 0.92,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 2.9672764418749196e-25,
+   "sens_cluster_bootstrap_ci95": [
+    2.790787655521314,
+    3.5342069464491748
+   ],
+   "sens_image_level_p": 1.1673433636532707e-63,
+   "image_mean": 3.1483684755460373,
+   "tested": true
+  },
+  {
+   "id": "R1",
+   "family": "R",
+   "hypothesis": "RSGAR > uniform S\u22610.5, full-image PSNR (openrr_test)",
+   "kind": "sup",
+   "n_images": 100,
+   "n_units": 100,
+   "estimate": 2.2525277859640105,
+   "se": 0.5064215414443145,
+   "t": 4.4479304326980245,
+   "df": 99,
+   "p": 1.1356566283590027e-05,
+   "lower_bound": 1.055040440529605,
+   "ci95": [
+    1.2476775787816783,
+    3.257377993146343
+   ],
+   "reject": true,
+   "win_rate_units": 0.7,
+   "sens_sign_flip_p_greater": 9.99990000099999e-06,
+   "sens_wilcoxon_p_greater": 3.1443641660837207e-07,
+   "sens_cluster_bootstrap_ci95": [
+    1.2806097923547648,
+    3.2281951540030978
+   ],
+   "sens_image_level_p": 1.1356566283590057e-05,
+   "image_mean": 2.2525277859640105,
+   "tested": true
+  },
+  {
+   "id": "R2",
+   "family": "R",
+   "hypothesis": "harm rate of gated RSGAR < 0.15 (openrr_test)",
+   "kind": "cert",
+   "n_images": 100,
+   "n_units": 100,
+   "n_restored_harmful": 16,
+   "rate_units": 0.16,
+   "rate_images": 0.16,
+   "upper_bound": 0.2634588398321123,
+   "bound_rule": "exact Clopper-Pearson bound (one image per unit)",
+   "margin": 0.15,
+   "reject": false,
+   "sens_cp_upper_image_level": 0.2634588398321123,
+   "sens_cp95_image_level": 0.2328158350065193,
+   "coverage": 0.91,
+   "sens_harm_definitions": {
+    "delta0_eps42": 0.3204214601630519,
+    "delta0.5_eps42": 0.2750421450311899,
+    "delta1_eps35": 0.21594998407130142
+   },
+   "tested": true
+  },
+  {
+   "id": "R3",
+   "family": "R",
+   "hypothesis": "harm rate of the gated deep pipeline < 0.15 (openrr_test)",
+   "kind": "cert",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R4",
+   "family": "R",
+   "hypothesis": "harm rate guided fusion < raw network (openrr_test)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  },
+  {
+   "id": "R5",
+   "family": "R",
+   "hypothesis": "gated deep pipeline > input, full-image PSNR (openrr_test)",
+   "kind": "sup",
+   "tested": false,
+   "reject": false,
+   "status": "not tested (an earlier hypothesis of the family was not rejected)"
+  }
+ ],
+ "descriptive": {
+  "mean_PSNR_masked": {
+   "Input": 16.354034590341154,
+   "RSGAR": 17.9658674735562,
+   "RSGAR (oracle S)": 19.687632013645864,
+   "Uniform RSGAR-ops S\u22610.25": 16.500092467491292,
+   "Uniform RSGAR-ops S\u22610.5": 17.184837541776492,
+   "Uniform RSGAR-ops S\u22610.75": 18.703911100522387
+  },
+  "mean_PSNR": {
+   "Input": 19.205134983207792,
+   "RSGAR": 20.59429547656667,
+   "RSGAR (oracle S)": 22.51642001788446,
+   "Uniform RSGAR-ops S\u22610.25": 19.334496457191488,
+   "Uniform RSGAR-ops S\u22610.5": 19.52474447735091,
+   "Uniform RSGAR-ops S\u22610.75": 19.12206978187552
+  },
+  "mean_PSNR_low": {
+   "Input": 32.8535325533336,
+   "RSGAR": 31.17584049902635,
+   "RSGAR (oracle S)": 33.778933596921334,
+   "Uniform RSGAR-ops S\u22610.25": 32.930444511866476,
+   "Uniform RSGAR-ops S\u22610.5": 30.301897494565257,
+   "Uniform RSGAR-ops S\u22610.75": 21.96967895174954
+  },
+  "mean_PSNR_high": {
+   "Input": 12.212331229144125,
+   "RSGAR": 14.13602843731407,
+   "RSGAR (oracle S)": 16.035186093600796,
+   "Uniform RSGAR-ops S\u22610.25": 12.340306837204912,
+   "Uniform RSGAR-ops S\u22610.5": 13.065255627222186,
+   "Uniform RSGAR-ops S\u22610.75": 16.479333073684746
+  },
+  "RSGAR_minus_C75_PSNR_masked": {
+   "estimate": -0.7380436269661836,
+   "ci95": [
+    -1.1186507608646,
+    -0.35743649306776737
+   ]
+  },
+  "RSGAR_minus_C75_PSNR_low": {
+   "estimate": 9.208399970253222,
+   "ci95": [
+    8.616667717275071,
+    9.800132223231373
+   ]
+  },
+  "negatives_changed_beyond_eps_RSGAR": 0.6533333333333333,
+  "fusion_composites_only_V_minus_const_PSNR": {
+   "estimate": -0.06523227387672191,
+   "ci95": [
+    -0.2170906419969823,
+    0.08662609424353847
+   ]
+  },
+  "fusion_composites_only_V_minus_raw_PSNR": {
+   "estimate": -0.48841870686050043,
+   "ci95": [
+    -0.6608691187525548,
+    -0.31596829496844603
+   ]
+  },
+  "fusion_mean_PSNR_by_kind": {
+   "identity": {
+    "input": 100.0,
+    "raw": 29.182610427556014,
+    "const": 30.90513020223818,
+    "V": 39.42512770483547
+   },
+   "negative": {
+    "input": 36.82445153135511,
+    "raw": 28.31648662902818,
+    "const": 29.321495812545997,
+    "V": 33.58236170857507
+   },
+   "reflection": {
+    "input": 19.205134983207792,
+    "raw": 24.197337504122224,
+    "const": 23.774151071138444,
+    "V": 23.70891879726172
+   }
+  }
+ }
+}

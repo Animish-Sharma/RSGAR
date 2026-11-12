@@ -1,0 +1,2 @@
+[fusion] apply results/deep_fusion/zhu2024__S-rsgar+dong2021_reflection__dev1/final_fit.json (zhu2024, S=maps) to 750 images
+[fusion] wrote /home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/deep_fusion/zhu2024__apply_dev2 in 119 s

@@ -8,6 +8,11 @@ severity:
   fusion: supervised                 # supervised | entropy | individual:<family>
   fusion_model: auto                 # learner of the supervised fusion: logistic | hgb | auto
                                      #   auto = what calibration selected (logistic when no HGB model exists)
+  target: legacy                     # severity target of the calibration: legacy | pair.  legacy: the absolute
+                                     #   oracle map of the generator (blurred ||I - T|| / kappa).  pair:
+                                     #   rsgar.severity_target.pair_severity_target(I, T) (Kee-anchored local SSIM,
+                                     #   low-frequency veil, soft MaxRF); also computable on real pairs.  Read with
+                                     #   rsgar.severity_target.severity_target_mode; nothing changes until `pair`
   families: [spatial, edge, contrast, frequency, color]
   use_gate: true                     # homogeneous-region (sky/wall) false-positive gate
   use_guided_filter: true            # multi-scale guided-filter edge alignment
@@ -24,8 +29,26 @@ severity:
     adaptive: false                  # multi-Otsu adaptation of tau1/tau2 (clamped)
   cv_Cs: [0.003, 0.01, 0.03, 0.1]    # L1 strengths for grouped cross-validation
   cv_folds: 3
-  cv_jobs: 4                         # parallel CV fits (each holds a copy of the design matrix)
-  pixels_per_image: 1500
+  cv_grouping: source                # folds of the logistic C search: source = never split a source photograph
+                                     #   (as every other cross-validation of the calibration); image = the
+                                     #   image-grouped folds used before this key existed
+  cv_jobs: 4                         # parallel CV fits (each holds a copy of the design matrix) and worker
+                                     #   processes of a streaming calibration
+  pixels_per_image: 1500             # calibration pixels sampled per image, subject to the cap below
+  max_calibration_pixels: 360000     # cap on images x pixels_per_image (null = none): above it pixels_per_image
+                                     #   becomes max_calibration_pixels // images (1500 images -> 240), so the
+                                     #   design matrices of all fits stay the same size however many images
+                                     #   there are.  Not reached by the 120-image split (180 000)
+  max_normalization_pixels: 2000000  # cap on the pixel grid the normalisation table is fitted on (null = none):
+                                     #   the grid step (3) grows until all images fit.  Not reached by 120 images
+  calibration_cache: auto            # memory: keep the feature maps of every calibration image; stream: keep the
+                                     #   images only and recompute features in each pass; auto: stream when the
+                                     #   in-memory cache would exceed calibration_cache_gb.  Same computation either way
+  calibration_cache_gb: 3.0
+  use_stack: true                    # run-time switches of the estimator upgrades below.  They only act on a
+  use_tail: true                     #   calibration that was fitted with the corresponding upgrade; the shipped
+  use_quantile_map: true             #   calibration has none, so they change nothing there
+  quantile_map_strength: null        # null = the strength stored in the calibration; 0..1 blends the map with identity
   hgb:                               # gradient-boosted fusion (full five-family models only)
     enabled: true                    # false: calibrate logistic models only
     max_leaf_nodes: [4, 7, 15]       # grid, chosen by source-grouped CV on the calibration split
@@ -36,7 +59,51 @@ severity:
     clean_weight: [1, 2, 4, 8]       # sample weight of clean pixels (oracle severity < 0.1)
     fp_weight: 1.0                   # selection score = log-loss + fp_weight * clean-pixel FP rate
     logloss_tolerance: 0.05          # the score only decides among grid points within 5 % of the best log-loss
-    cv_folds: 3
+    cv_folds: 3                      # also the outer folds of the out-of-fold pipeline of the upgrades
+    # backend: sklearn               # sklearn (default) | xgboost: XGBoost hist trees with the same grid, fitted
+    # device: cuda                   #   on the GPU (cuda) or the CPU; needs `pip install xgboost`.  Calibration
+    # n_jobs: 4                      #   only: the saved models predict on the CPU.  Models are close to, not equal
+    # max_bin: 256                   #   to, scikit-learn's; the calibration records the backend (docs/GPU_SETUP.md)
+    # ---- estimator upgrades (calibration time; all off = the calibration is fitted as before).  Each one is
+    #      recorded in the calibration file, and prediction applies exactly what the file records ----
+    oof_report: false                # true: store out-of-fold per-image PLCC, clean-pixel FP rate and High-regime
+                                     #   recall of the pipeline in the calibration (costs K extra pipeline fits;
+                                     #   always computed when quantile_map is enabled)
+    filter_bank:                     # multi-scale Laplacian / LoG columns added to the first-stage design
+      enabled: false                 #   (Gaussian, |LoG|, LoG energy, gradient, structure-tensor eigenvalues per
+      sigmas: [1.0, 2.0, 4.0, 8.0]   #   sigma, plus cross-scale log-ratios; rsgar.features.filter_bank)
+      ratios: true
+    stack:                           # second-stage regressor on the spatial context of the first-stage map,
+      enabled: false                 #   trained on out-of-fold first-stage maps (source-grouped, nested)
+      sigmas: [2.0, 4.0, 8.0, 16.0]  # scales of the local mean / local maximum / gradient magnitude of the map
+      image_stats: true              # also the image mean and 90th percentile of the first-stage map
+      raw_columns: base              # first-stage columns passed on: base (point-wise sub-features + gate) | all |
+                                     #   none | [explicit list]
+      cv_folds: 3                    # inner folds (inside every outer training part)
+      max_leaf_nodes: 7
+      learning_rate: 0.1
+      max_iter: 200
+      min_samples_leaf: 100
+      l2_regularization: 1.0
+    tail:                            # tail-aware objective for the High regime (clean-pixel weight is kept)
+      enabled: false
+      mode: classifier               # classifier: P(target >= threshold) lifts the regressor output |
+                                     #   weights: pixels with target >= threshold weigh high_weight in every
+                                     #   regressor fit | both
+      threshold: null                # null = regimes.tau2
+      high_weight: 3                 # modes weights / both (integers are fastest: applied by repeating rows)
+      p_lo: 0.3                      # modes classifier / both: no lift below p_lo, full lift to `level` from p_hi
+      p_hi: 0.7
+      level: null                    # null = mean target of the High calibration pixels
+      max_leaf_nodes: 7
+      learning_rate: 0.1
+      max_iter: 200
+      min_samples_leaf: 100
+      l2_regularization: 1.0
+    quantile_map:                    # monotone map applied after the guided filter, fitted on out-of-fold output
+      enabled: false                 #   against the target distribution; restores the High tail, can add FPs
+      n_quantiles: 101
+      strength: 1.0                  # 0..1: blend with the identity
   preprocess: {denoise: true}
 
 restoration:
@@ -48,11 +115,20 @@ restoration:
   variational: {alpha: 0.9, lam_T: 0.004, p: 1.0, lam_R: 2.0, gamma0: 1.0, gamma_min: 0.05,
                 beta_gamma: 0.8, zeta: 0.8, rho: 0.02, admm_iters: 10, cg_iters: 20}
   track_mix: 0.3                     # weight of Track-1 (variational) output in medium/high regimes
-  high_operator: native              # native | li_brown.  li_brown: the Li & Brown 2014 background layer (computed
-                                     #   once per image with the top-level `li_brown` settings) is the High-regime
-                                     #   branch, without track_mix; the Low regime is identical to native
+  high_operator: native              # native | li_brown | yang.  li_brown: the Li & Brown 2014 background layer
+                                     #   (computed once per image with the top-level `li_brown` settings) is the
+                                     #   High-regime branch, without track_mix; the Low regime is identical to native.
+                                     #   yang: the High-regime branch is veil subtraction followed by Yang et al.
+                                     #   2019 (closed-form DCT solve) with the per-pixel gradient threshold
+                                     #   h(x) = h_max * S^gamma (settings: `yang` below); everything else, incl.
+                                     #   track_mix and the Medium branch, is as in native
   li_brown_medium_mix: 0.0           # in [0,1], only with high_operator: li_brown.  Medium-regime branch =
                                      #   (1 - mix) * native medium + mix * Li & Brown output
+  yang: {h_max: 0.05, gamma: 1.0, eps: 1.0e-6, omega: 1.0}   # only with high_operator: yang.  h_max: threshold at
+                                     #   S = 1 (Yang et al.: h typically in [0.01, 0.1], 0.03 fixed on synthetic
+                                     #   images); gamma: exponent of S; eps: fidelity weight of the solve (paper:
+                                     #   1e-6 synthetic, 1e-8 real photos); omega: veil subtraction weight before the
+                                     #   solve (0 = no veil subtraction).  Untuned starting values
   pyramid_levels: 5
   ghost_conf_thr: 6.0
 

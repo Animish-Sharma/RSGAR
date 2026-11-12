@@ -1,0 +1,10 @@
+{
+ "split": "SECOND LOOK (not confirmatory): sir2_wild",
+ "real": {
+  "rep": "results/second_look/replication/sir2_wild",
+  "gate": "results/second_look/gates/gate_applied_sir2_wild.csv",
+  "fusion": "results/second_look/fusion/zhu2024__apply_sir2_wild/per_image.csv",
+  "fusion_variant": "iso2d",
+  "fused_gate": "results/second_look/gates/gate_applied_sir2_wild__zhu2024_iso2d.csv"
+ }
+}

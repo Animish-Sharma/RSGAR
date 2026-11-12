@@ -1,12 +1,12 @@
 {
   "timings_s": {
-    "tune": 746.7041761875153,
-    "rq12": 234.78770327568054,
-    "rq3": 165.84333872795105,
-    "rq4": 135.55055475234985,
-    "clean": 7.5639142990112305
+    "tune": 929.8384182453156,
+    "rq12": 763.8286664485931,
+    "rq3": 1128.7295987606049,
+    "rq4": 1276.7542090415955,
+    "clean": 280.58632349967957
   },
-  "workers": 6,
+  "workers": 3,
   "python": "3.12.13",
   "numpy": "2.5.4",
   "scipy": "1.18.1",
@@ -18,7 +18,8 @@
     "seed": 0,
     "severity": {
       "fusion": "supervised",
-      "fusion_model": "auto",
+      "fusion_model": "hgb",
+      "target": "pair",
       "families": [
         "spatial",
         "edge",
@@ -64,7 +65,7 @@
         0.1
       ],
       "cv_folds": 3,
-      "cv_jobs": 4,
+      "cv_jobs": 2,
       "pixels_per_image": 1500,
       "hgb": {
         "enabled": true,
@@ -97,12 +98,68 @@
         ],
         "fp_weight": 1.0,
         "logloss_tolerance": 0.05,
-        "cv_folds": 3
+        "cv_folds": 3,
+        "oof_report": false,
+        "filter_bank": {
+          "enabled": true,
+          "sigmas": [
+            1.0,
+            2.0,
+            4.0,
+            8.0
+          ],
+          "ratios": true
+        },
+        "stack": {
+          "enabled": true,
+          "sigmas": [
+            2.0,
+            4.0,
+            8.0,
+            16.0
+          ],
+          "image_stats": true,
+          "raw_columns": "base",
+          "cv_folds": 3,
+          "max_leaf_nodes": 7,
+          "learning_rate": 0.1,
+          "max_iter": 200,
+          "min_samples_leaf": 100,
+          "l2_regularization": 1.0
+        },
+        "tail": {
+          "enabled": true,
+          "mode": "classifier",
+          "threshold": null,
+          "high_weight": 3,
+          "p_lo": 0.3,
+          "p_hi": 0.7,
+          "level": null,
+          "max_leaf_nodes": 7,
+          "learning_rate": 0.1,
+          "max_iter": 200,
+          "min_samples_leaf": 100,
+          "l2_regularization": 1.0
+        },
+        "quantile_map": {
+          "enabled": true,
+          "n_quantiles": 101,
+          "strength": 1.0
+        }
       },
       "features": {},
       "preprocess": {
         "denoise": true
-      }
+      },
+      "cv_grouping": "source",
+      "max_calibration_pixels": 360000,
+      "max_normalization_pixels": 2000000,
+      "calibration_cache": "stream",
+      "calibration_cache_gb": 3.0,
+      "use_stack": true,
+      "use_tail": true,
+      "use_quantile_map": true,
+      "quantile_map_strength": null
     },
     "restoration": {
       "severity_floor": 0.4,
@@ -112,7 +169,7 @@
         "clean_power": 2.0,
         "gate_power": 1.0,
         "dcp_mix": 1.0,
-        "dcp_power": 1.0
+        "dcp_power": 2.0
       },
       "low": {
         "eta_max": 0.99,
@@ -142,11 +199,17 @@
         "admm_iters": 10,
         "cg_iters": 20
       },
-      "track_mix": 0.0,
+      "track_mix": 0.3,
       "pyramid_levels": 5,
       "ghost_conf_thr": 6.0,
-      "high_operator": "native",
-      "li_brown_medium_mix": 0.0
+      "high_operator": "li_brown",
+      "li_brown_medium_mix": 0.0,
+      "yang": {
+        "h_max": 0.05,
+        "gamma": 1.0,
+        "eps": 1e-06,
+        "omega": 1.0
+      }
     },
     "baseline": {
       "lam": 0.005,
@@ -174,5 +237,55 @@
     "tuning": {
       "max_tail_share": 0.1
     }
-  }
+  },
+  "evaluation_plan": "docs/EVALUATION_PLAN.md (frozen 2026-11-12)",
+  "primary_metrics": [
+    "PSNR_masked",
+    "SSIM_masked"
+  ],
+  "severity_target": "pair",
+  "calibration_target": "pair",
+  "calibration_path": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/data/calibration/severity_calibration.json",
+  "data": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/data",
+  "test_negatives": {
+    "present": true,
+    "path": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/data/synthetic/test_negatives"
+  },
+  "inference": {
+    "primary_test": "cluster_sign_flip_test over source photographs",
+    "alpha": 0.05,
+    "n_monte_carlo": 100000,
+    "ci_resamples": 5000,
+    "tost_margins": {
+      "PSNR_low": 0.5,
+      "SSIM_low": 0.01
+    },
+    "tost_resamples": 10000,
+    "seed": 0,
+    "families": {
+      "A": "confirmatory",
+      "B": "secondary",
+      "C": "confirmatory",
+      "D": "exploratory",
+      "E": "confirmatory",
+      "F": "confirmatory",
+      "G": "secondary",
+      "H": "confirmatory",
+      "I": "secondary"
+    }
+  },
+  "tune_high_operators": [
+    "native",
+    "li_brown",
+    "yang"
+  ],
+  "max_images": null,
+  "stages": [
+    "tune",
+    "rq12",
+    "rq3",
+    "rq4",
+    "clean"
+  ],
+  "fsim": true
 }

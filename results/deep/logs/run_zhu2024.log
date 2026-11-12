@@ -1,0 +1,160 @@
+[deep] zhu2024: loaded in 5.4 s (28.0 M parameters)
+[deep] zhu2024 sir2: 50/454
+[deep] zhu2024 sir2: 100/454
+[deep] zhu2024 sir2: 150/454
+[deep] zhu2024 sir2: 200/454
+[deep] zhu2024 sir2: 250/454
+[deep] zhu2024 sir2: 300/454
+[deep] zhu2024 sir2: 350/454
+[deep] zhu2024 sir2: 400/454
+[deep] zhu2024 sir2: 450/454
+[deep] zhu2024 sir2: 454/454
+[deep] zhu2024 sir2: 454 ok, 0 failed, 640 s, peak VRAM 338.5 MB
+[deep] zhu2024 real20: 20/20
+[deep] zhu2024 real20: 20 ok, 0 failed, 29 s, peak VRAM 415.2 MB
+[deep] zhu2024 nature: 20/20
+[deep] zhu2024 nature: 20 ok, 0 failed, 24 s, peak VRAM 319.3 MB
+[deep] zhu2024 synthetic: 40/120
+[deep] zhu2024 synthetic: 80/120
+[deep] zhu2024 synthetic: 120/120
+[deep] zhu2024 synthetic: 120 ok, 0 failed, 131 s, peak VRAM 186.0 MB
+# Deep reference baselines
+
+Created 2026-11-12T08:16:07; torch 2.11.0+cu128 on NVIDIA GeForce RTX 3060 Laptop GPU; longer side at most 512 px (area downscale, `rsgar.real_data`).
+
+Evaluation only: released networks with their published weights, nothing trained or tuned. Means over the images of a group; masked values over the images with a non-empty mask `|I - T| > 5/255`. `d` columns: mean paired difference to the unchanged input (same images). LMSE: lower is better.
+
+## Methods
+
+| Method | Description | Precision (images fp16 / fp32) | Pad multiple | Parameters (M) | Runtime per real image (s, mean) | Peak VRAM allocated / reserved (MB) | Maps |
+|---|---|---|---:|---:|---:|---:|---|
+| input | Input (mixture unchanged) | 0 / 614 | 32 | n/a | 0.004 | 8 / 24 | - |
+| zhu2024 | Zhu et al. (CVPR 2024, RRW) | 0 / 614 | 32 | 28.0 | 1.020 | 415 / 768 | location |
+
+## sir2_objects
+
+200 image(s); mean mask fraction 0.896.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 200 | 23.21 | +0.00 | 23.70 | +0.00 | 0.8856 | 0.8948 | +0.0000 | 0.9587 | 0.9837 | 0.0035 | 39.10 | 0 |
+| zhu2024 | 200 | 26.57 | +3.37 | 26.83 | +3.13 | 0.9322 | 0.9357 | +0.0409 | 0.9665 | 0.9895 | 0.0018 | 32.97 | 0 |
+
+Medians: input: PSNR_masked 22.82, PSNR 23.07, SSIM 0.9016; zhu2024: PSNR_masked 26.88, PSNR 26.81, SSIM 0.9427.
+
+## sir2_postcard
+
+199 image(s); mean mask fraction 0.887.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 199 | 20.46 | +0.00 | 20.99 | +0.00 | 0.8849 | 0.8951 | +0.0000 | 0.9103 | 0.9284 | 0.0060 | 39.31 | 0 |
+| zhu2024 | 199 | 23.74 | +3.28 | 23.99 | +3.00 | 0.8974 | 0.9050 | +0.0099 | 0.9142 | 0.9397 | 0.0044 | 29.30 | 0 |
+
+Medians: input: PSNR_masked 20.50, PSNR 21.14, SSIM 0.9030; zhu2024: PSNR_masked 23.88, PSNR 24.09, SSIM 0.9148.
+
+## sir2_wild
+
+55 image(s); mean mask fraction 0.631.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 55 | 24.04 | +0.00 | 26.08 | +0.00 | 0.8747 | 0.9045 | +0.0000 | 0.9443 | 0.9242 | 0.0051 | 39.51 | 0 |
+| zhu2024 | 55 | 25.52 | +1.48 | 26.52 | +0.44 | 0.8998 | 0.9159 | +0.0114 | 0.9524 | 0.9375 | 0.0049 | 32.94 | 0 |
+
+Medians: input: PSNR_masked 25.39, PSNR 26.28, SSIM 0.9258; zhu2024: PSNR_masked 26.63, PSNR 27.33, SSIM 0.9307.
+
+## sir2
+
+454 image(s); mean mask fraction 0.860.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 454 | 22.10 | +0.00 | 22.80 | +0.00 | 0.8840 | 0.8961 | +0.0000 | 0.9357 | 0.9523 | 0.0048 | 39.24 | 0 |
+| zhu2024 | 454 | 25.20 | +3.10 | 25.55 | +2.75 | 0.9130 | 0.9198 | +0.0237 | 0.9419 | 0.9614 | 0.0033 | 31.36 | 0 |
+
+Medians: input: PSNR_masked 21.34, PSNR 21.83, SSIM 0.9031; zhu2024: PSNR_masked 25.20, PSNR 25.39, SSIM 0.9304.
+
+## real20
+
+20 image(s); mean mask fraction 0.867.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 20 | 18.35 | +0.00 | 19.00 | +0.00 | 0.7378 | 0.7598 | +0.0000 | 0.8825 | 0.8338 | 0.0238 | 40.16 | 0 |
+| zhu2024 | 20 | 22.89 | +4.53 | 23.00 | +3.99 | 0.8080 | 0.8189 | +0.0592 | 0.8955 | 0.9021 | 0.0185 | 30.64 | 0 |
+
+Medians: input: PSNR_masked 17.44, PSNR 18.01, SSIM 0.7809; zhu2024: PSNR_masked 22.34, PSNR 23.14, SSIM 0.8269.
+
+## nature
+
+20 image(s); mean mask fraction 0.849.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 20 | 19.94 | +0.00 | 20.66 | +0.00 | 0.7940 | 0.8112 | +0.0000 | 0.8660 | 0.8720 | 0.0104 | 39.92 | 0 |
+| zhu2024 | 20 | 25.71 | +5.77 | 26.25 | +5.58 | 0.8598 | 0.8680 | +0.0568 | 0.8898 | 0.9491 | 0.0075 | 32.61 | 0 |
+
+Medians: input: PSNR_masked 19.75, PSNR 20.48, SSIM 0.8204; zhu2024: PSNR_masked 25.61, PSNR 25.88, SSIM 0.8952.
+
+## real_all
+
+494 image(s); mean mask fraction 0.860.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 494 | 21.86 | +0.00 | 22.56 | +0.00 | 0.8744 | 0.8872 | +0.0000 | 0.9308 | 0.9442 | 0.0058 | 39.30 | 0 |
+| zhu2024 | 494 | 25.13 | +3.27 | 25.47 | +2.91 | 0.9066 | 0.9137 | +0.0265 | 0.9379 | 0.9585 | 0.0041 | 31.38 | 0 |
+
+Medians: input: PSNR_masked 21.25, PSNR 21.74, SSIM 0.9008; zhu2024: PSNR_masked 25.19, PSNR 25.37, SSIM 0.9263.
+
+## synthetic_test
+
+120 image(s); mean mask fraction 0.595.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 120 | 17.65 | +0.00 | 20.39 | +0.00 | 0.8155 | 0.8697 | +0.0000 | 0.9316 | 0.8201 | 0.0099 | 42.85 | 0 |
+| zhu2024 | 120 | 22.71 | +5.06 | 24.60 | +4.21 | 0.8726 | 0.9037 | +0.0340 | 0.9486 | 0.9030 | 0.0061 | 35.03 | 0 |
+
+Medians: input: PSNR_masked 17.43, PSNR 19.73, SSIM 0.8919; zhu2024: PSNR_masked 24.01, PSNR 25.25, SSIM 0.9220.
+
+Severity strata (legacy oracle `severity_abs`; thresholds 0.25 / 0.60):
+
+| Method | PSNR_low | PSNR_med | PSNR_high | SSIM_low | SSIM_med | SSIM_high |
+|---|---:|---:|---:|---:|---:|---:|
+| input | 35.43 | 22.84 | 13.31 | 0.9593 | 0.8784 | 0.6634 |
+| zhu2024 | 32.87 | 26.33 | 19.53 | 0.9578 | 0.9184 | 0.7857 |
+
+Severity strata (pair target; thresholds 0.25 / 0.60):
+
+| Method | PSNR_low_pair | PSNR_med_pair | PSNR_high_pair | SSIM_low_pair | SSIM_med_pair | SSIM_high_pair |
+|---|---:|---:|---:|---:|---:|---:|
+| input | 31.96 | 20.66 | 12.77 | 0.9524 | 0.8477 | 0.6375 |
+| zhu2024 | 31.35 | 24.86 | 19.40 | 0.9539 | 0.9004 | 0.7756 |
+
+## Maps against the oracle severity (synthetic test split)
+
+`severity_metrics(map, s_rel, s_abs)`; means over the images where the value is defined. PLCC, SROCC and AUROC do not depend on the scale of the map; RMSE, IoU and FP_clean compare an uncalibrated network output with an absolute severity and are listed for completeness only.
+
+| Map | Oracle | n | PLCC | SROCC | AUROC_high | RMSE | mIoU | FP_clean | map mean |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| zhu2024 (location) | legacy | 120 | +0.235 | +0.117 | 0.601 | 0.407 | 0.231 | 0.044 | 0.067 |
+| zhu2024 (location) | pair | 120 | +0.237 | +0.122 | 0.613 | 0.376 | 0.258 | 0.048 | 0.067 |
+
+## Maps against the blurred captured reflection (SIR2)
+
+Per image: PLCC and Spearman between the map and `G_4 * ||R||_2 / sqrt(3)` on a stride-2 grid (the reference of `scripts/validate_severity_target.py`).
+
+| Map | Group | n | PLCC mean | PLCC median | Spearman mean | Spearman median | PLCC mean (sigma 2 / 8) | between-image Spearman of means |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| zhu2024 (location) | all | 454 | +0.013 | -0.014 | -0.013 | -0.051 | +0.013 / +0.012 | -0.662 |
+| zhu2024 (location) | sir2_objects | 200 | +0.076 | +0.085 | +0.056 | +0.062 | +0.076 / +0.075 | +0.489 |
+| zhu2024 (location) | sir2_postcard | 199 | -0.084 | -0.074 | -0.113 | -0.118 | -0.083 / -0.083 | -0.248 |
+| zhu2024 (location) | sir2_wild | 55 | +0.131 | +0.110 | +0.096 | +0.094 | +0.132 / +0.126 | +0.041 |
+
+## Failures
+
+0 failed image(s).
+
+[deep] wrote results/deep/ (real_per_image.csv, synthetic_per_image.csv, map_metrics_synthetic.csv, map_metrics_sir2.csv, summary.json, summary.md)

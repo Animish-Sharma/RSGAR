@@ -1,0 +1,129 @@
+[deep] input: loaded in 0.0 s (0.0 M parameters)
+[deep] input sir2: 50/454
+[deep] input sir2: 100/454
+[deep] input sir2: 150/454
+[deep] input sir2: 200/454
+[deep] input sir2: 250/454
+[deep] input sir2: 300/454
+[deep] input sir2: 350/454
+[deep] input sir2: 400/454
+[deep] input sir2: 450/454
+[deep] input sir2: 454/454
+[deep] input sir2: 454 ok, 0 failed, 90 s, peak VRAM 6.2 MB
+[deep] input real20: 20/20
+[deep] input real20: 20 ok, 0 failed, 8 s, peak VRAM 8.2 MB
+[deep] input nature: 20/20
+[deep] input nature: 20 ok, 0 failed, 3 s, peak VRAM 5.7 MB
+[deep] input synthetic: 40/120
+[deep] input synthetic: 80/120
+[deep] input synthetic: 120/120
+[deep] input synthetic: 120 ok, 0 failed, 67 s, peak VRAM 2.1 MB
+# Deep reference baselines
+
+Created 2026-11-12T08:02:09; torch 2.11.0+cu128 on NVIDIA GeForce RTX 3060 Laptop GPU; longer side at most 512 px (area downscale, `rsgar.real_data`).
+
+Evaluation only: released networks with their published weights, nothing trained or tuned. Means over the images of a group; masked values over the images with a non-empty mask `|I - T| > 5/255`. `d` columns: mean paired difference to the unchanged input (same images). LMSE: lower is better.
+
+## Methods
+
+| Method | Description | Precision (images fp16 / fp32) | Pad multiple | Parameters (M) | Runtime per real image (s, mean) | Peak VRAM allocated / reserved (MB) | Maps |
+|---|---|---|---:|---:|---:|---:|---|
+| input | Input (mixture unchanged) | 0 / 614 | 32 | n/a | 0.004 | 8 / 24 | - |
+
+## sir2_objects
+
+200 image(s); mean mask fraction 0.896.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 200 | 23.21 | +0.00 | 23.70 | +0.00 | 0.8856 | 0.8948 | +0.0000 | 0.9587 | 0.9837 | 0.0035 | 39.10 | 0 |
+
+Medians: input: PSNR_masked 22.82, PSNR 23.07, SSIM 0.9016.
+
+## sir2_postcard
+
+199 image(s); mean mask fraction 0.887.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 199 | 20.46 | +0.00 | 20.99 | +0.00 | 0.8849 | 0.8951 | +0.0000 | 0.9103 | 0.9284 | 0.0060 | 39.31 | 0 |
+
+Medians: input: PSNR_masked 20.50, PSNR 21.14, SSIM 0.9030.
+
+## sir2_wild
+
+55 image(s); mean mask fraction 0.631.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 55 | 24.04 | +0.00 | 26.08 | +0.00 | 0.8747 | 0.9045 | +0.0000 | 0.9443 | 0.9242 | 0.0051 | 39.51 | 0 |
+
+Medians: input: PSNR_masked 25.39, PSNR 26.28, SSIM 0.9258.
+
+## sir2
+
+454 image(s); mean mask fraction 0.860.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 454 | 22.10 | +0.00 | 22.80 | +0.00 | 0.8840 | 0.8961 | +0.0000 | 0.9357 | 0.9523 | 0.0048 | 39.24 | 0 |
+
+Medians: input: PSNR_masked 21.34, PSNR 21.83, SSIM 0.9031.
+
+## real20
+
+20 image(s); mean mask fraction 0.867.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 20 | 18.35 | +0.00 | 19.00 | +0.00 | 0.7378 | 0.7598 | +0.0000 | 0.8825 | 0.8338 | 0.0238 | 40.16 | 0 |
+
+Medians: input: PSNR_masked 17.44, PSNR 18.01, SSIM 0.7809.
+
+## nature
+
+20 image(s); mean mask fraction 0.849.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 20 | 19.94 | +0.00 | 20.66 | +0.00 | 0.7940 | 0.8112 | +0.0000 | 0.8660 | 0.8720 | 0.0104 | 39.92 | 0 |
+
+Medians: input: PSNR_masked 19.75, PSNR 20.48, SSIM 0.8204.
+
+## real_all
+
+494 image(s); mean mask fraction 0.860.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 494 | 21.86 | +0.00 | 22.56 | +0.00 | 0.8744 | 0.8872 | +0.0000 | 0.9308 | 0.9442 | 0.0058 | 39.30 | 0 |
+
+Medians: input: PSNR_masked 21.25, PSNR 21.74, SSIM 0.9008.
+
+## synthetic_test
+
+120 image(s); mean mask fraction 0.595.
+
+| Method | n | PSNR_masked | d PSNR_masked | PSNR | d PSNR | SSIM_masked | SSIM | d SSIM | SI | NCC | LMSE | PSNR_outside | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| input | 120 | 17.65 | +0.00 | 20.39 | +0.00 | 0.8155 | 0.8697 | +0.0000 | 0.9316 | 0.8201 | 0.0099 | 42.85 | 0 |
+
+Medians: input: PSNR_masked 17.43, PSNR 19.73, SSIM 0.8919.
+
+Severity strata (legacy oracle `severity_abs`; thresholds 0.25 / 0.60):
+
+| Method | PSNR_low | PSNR_med | PSNR_high | SSIM_low | SSIM_med | SSIM_high |
+|---|---:|---:|---:|---:|---:|---:|
+| input | 35.43 | 22.84 | 13.31 | 0.9593 | 0.8784 | 0.6634 |
+
+Severity strata (pair target; thresholds 0.25 / 0.60):
+
+| Method | PSNR_low_pair | PSNR_med_pair | PSNR_high_pair | SSIM_low_pair | SSIM_med_pair | SSIM_high_pair |
+|---|---:|---:|---:|---:|---:|---:|
+| input | 31.96 | 20.66 | 12.77 | 0.9524 | 0.8477 | 0.6375 |
+
+## Failures
+
+0 failed image(s).
+
+[deep] wrote results/deep/ (real_per_image.csv, synthetic_per_image.csv, map_metrics_synthetic.csv, map_metrics_sir2.csv, summary.json, summary.md)

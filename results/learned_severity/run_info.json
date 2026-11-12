@@ -1,0 +1,327 @@
+{
+ "select": {
+  "part": "select",
+  "argv": [
+   "--parts",
+   "select",
+   "--workers",
+   "2",
+   "--candidates",
+   "tw4=models/severity_unet_tw4.pt:results/learned_severity/variants/tw4",
+   "tw1=models/severity_unet_tw1.pt:results/learned_severity/variants/tw1",
+   "--split",
+   "results/learned_severity/variants/tw4/split.json",
+   "--promote",
+   "--classical-grid",
+   "--reuse-rows"
+  ],
+  "limit": null,
+  "workers": 2,
+  "config": {
+   "path": "configs/estimator_upgrades_pair.yaml",
+   "sha256": "607a3b09ba31565d5410cb2c60868f275ef9679b712d42b948230adcf1f093d4"
+  },
+  "model": {
+   "path": "models/severity_unet.pt",
+   "sha256": "538797c634cc761dc817220cd522b6cc5730461d5e75fa700dfd1ba2755c85da"
+  },
+  "source_tree_sha256": "a06e634588ae9dfa26cfe7d1aeb991271a85e95155ec7aa592b1d01b81129d60",
+  "classical_operating_point": {
+   "severity_floor": 0.2,
+   "dcp_power": 2.0,
+   "high_operator": "native",
+   "note": "the base config's own values; not re-tuned here"
+  },
+  "calibration": {
+   "calibration_target": "pair",
+   "packaged_json": "src/rsgar/severity/default_calibration.json",
+   "sha256_start": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "json_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "git_head_json_sha256": "5582a5168839bfcd1d723cef805b57891fd9faf806859d27f98e5117e02f3163",
+   "status": "new (differs from git HEAD)",
+   "snapshot_used": "models/calibration_snapshots/e9e1f983eec9e081",
+   "time_start": "2026-11-12T10:18:36",
+   "sha256_end": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "changed_during_run": false,
+   "time_end": "2026-11-12T10:18:36"
+  },
+  "n_images": 142,
+  "n_images_grid": 191,
+  "elapsed_s": 0.2,
+  "chosen_candidate": "tw1",
+  "chosen": {
+   "severity_floor": 0.4,
+   "dcp_power": 2.0,
+   "high_operator": "native",
+   "validation_PSNR": 21.767931262811825,
+   "validation_low_loss_vs_input": 0.16481796740869673,
+   "selection": "admissible_max_psnr"
+  }
+ },
+ "severity": {
+  "part": "severity",
+  "argv": [
+   "--parts",
+   "severity",
+   "sir2",
+   "--workers",
+   "2"
+  ],
+  "limit": null,
+  "workers": 2,
+  "config": {
+   "path": "configs/estimator_upgrades_pair.yaml",
+   "sha256": "607a3b09ba31565d5410cb2c60868f275ef9679b712d42b948230adcf1f093d4"
+  },
+  "model": {
+   "path": "models/severity_unet.pt",
+   "sha256": "538797c634cc761dc817220cd522b6cc5730461d5e75fa700dfd1ba2755c85da"
+  },
+  "source_tree_sha256": "a06e634588ae9dfa26cfe7d1aeb991271a85e95155ec7aa592b1d01b81129d60",
+  "classical_operating_point": {
+   "severity_floor": 0.2,
+   "dcp_power": 2.0,
+   "high_operator": "native",
+   "note": "the base config's own values; not re-tuned here"
+  },
+  "calibration": {
+   "calibration_target": "pair",
+   "packaged_json": "src/rsgar/severity/default_calibration.json",
+   "sha256_start": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "json_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "git_head_json_sha256": "5582a5168839bfcd1d723cef805b57891fd9faf806859d27f98e5117e02f3163",
+   "status": "new (differs from git HEAD)",
+   "snapshot_used": "models/calibration_snapshots/e9e1f983eec9e081",
+   "time_start": "2026-11-12T10:07:02",
+   "sha256_end": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "changed_during_run": false,
+   "time_end": "2026-11-12T10:12:37"
+  },
+  "data": "data/synthetic/test",
+  "n_images": 120,
+  "n_available": 120,
+  "learned_operating_point": {
+   "severity_floor": 0.4,
+   "dcp_power": 2.0,
+   "high_operator": "native"
+  },
+  "rows": 960,
+  "elapsed_s": 335.2
+ },
+ "sir2": {
+  "part": "sir2",
+  "argv": [
+   "--parts",
+   "severity",
+   "sir2",
+   "--workers",
+   "2"
+  ],
+  "limit": null,
+  "workers": 2,
+  "config": {
+   "path": "configs/estimator_upgrades_pair.yaml",
+   "sha256": "607a3b09ba31565d5410cb2c60868f275ef9679b712d42b948230adcf1f093d4"
+  },
+  "model": {
+   "path": "models/severity_unet.pt",
+   "sha256": "538797c634cc761dc817220cd522b6cc5730461d5e75fa700dfd1ba2755c85da"
+  },
+  "source_tree_sha256": "a06e634588ae9dfa26cfe7d1aeb991271a85e95155ec7aa592b1d01b81129d60",
+  "classical_operating_point": {
+   "severity_floor": 0.2,
+   "dcp_power": 2.0,
+   "high_operator": "native",
+   "note": "the base config's own values; not re-tuned here"
+  },
+  "calibration": {
+   "calibration_target": "pair",
+   "packaged_json": "src/rsgar/severity/default_calibration.json",
+   "sha256_start": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "json_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "git_head_json_sha256": "5582a5168839bfcd1d723cef805b57891fd9faf806859d27f98e5117e02f3163",
+   "status": "new (differs from git HEAD)",
+   "snapshot_used": "models/calibration_snapshots/e9e1f983eec9e081",
+   "time_start": "2026-11-12T10:12:37",
+   "sha256_end": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "changed_during_run": false,
+   "time_end": "2026-11-12T10:18:17"
+  },
+  "n_triplets": 40,
+  "skipped": [],
+  "selection": "evenly spaced over the name-sorted triplets of each sub-collection; the image budget is split evenly over the sub-collections",
+  "max_side": 512,
+  "reference": "G_sigma * ||R||_2 / sqrt(3) of the captured reflection layer",
+  "sigmas": [
+   4.0,
+   2.0,
+   8.0
+  ],
+  "primary_sigma": 4.0,
+  "pixel_stride": 2,
+  "rows": 480,
+  "elapsed_s": 340.5
+ },
+ "synthetic": {
+  "part": "synthetic",
+  "argv": [
+   "--parts",
+   "synthetic",
+   "summary",
+   "--workers",
+   "2"
+  ],
+  "limit": null,
+  "workers": 2,
+  "config": {
+   "path": "configs/estimator_upgrades_pair.yaml",
+   "sha256": "607a3b09ba31565d5410cb2c60868f275ef9679b712d42b948230adcf1f093d4"
+  },
+  "model": {
+   "path": "models/severity_unet.pt",
+   "sha256": "538797c634cc761dc817220cd522b6cc5730461d5e75fa700dfd1ba2755c85da"
+  },
+  "source_tree_sha256": "a06e634588ae9dfa26cfe7d1aeb991271a85e95155ec7aa592b1d01b81129d60",
+  "classical_operating_point": {
+   "severity_floor": 0.2,
+   "dcp_power": 2.0,
+   "high_operator": "native",
+   "note": "the base config's own values; not re-tuned here"
+  },
+  "calibration": {
+   "calibration_target": "pair",
+   "packaged_json": "src/rsgar/severity/default_calibration.json",
+   "sha256_start": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "json_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "git_head_json_sha256": "5582a5168839bfcd1d723cef805b57891fd9faf806859d27f98e5117e02f3163",
+   "status": "new (differs from git HEAD)",
+   "snapshot_used": "models/calibration_snapshots/e9e1f983eec9e081",
+   "time_start": "2026-11-12T10:18:37",
+   "sha256_end": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "changed_during_run": false,
+   "time_end": "2026-11-12T10:30:05"
+  },
+  "data": "data/synthetic/test",
+  "n_images": 120,
+  "n_available": 120,
+  "learned_operating_point": {
+   "severity_floor": 0.4,
+   "dcp_power": 2.0,
+   "high_operator": "native"
+  },
+  "rows": 840,
+  "elapsed_s": 687.5
+ },
+ "real": {
+  "part": "real",
+  "argv": [
+   "--parts",
+   "real",
+   "summary",
+   "--sir2-every",
+   "3",
+   "--workers",
+   "2"
+  ],
+  "limit": null,
+  "workers": 2,
+  "config": {
+   "path": "configs/estimator_upgrades_pair.yaml",
+   "sha256": "607a3b09ba31565d5410cb2c60868f275ef9679b712d42b948230adcf1f093d4"
+  },
+  "model": {
+   "path": "models/severity_unet.pt",
+   "sha256": "538797c634cc761dc817220cd522b6cc5730461d5e75fa700dfd1ba2755c85da"
+  },
+  "source_tree_sha256": "bf11f72532f811ddb936c56c60c3bf19d74d6d842525ebdac849c25ac56bd39a",
+  "classical_operating_point": {
+   "severity_floor": 0.2,
+   "dcp_power": 2.0,
+   "high_operator": "native",
+   "note": "the base config's own values; not re-tuned here"
+  },
+  "calibration": {
+   "calibration_target": "pair",
+   "packaged_json": "src/rsgar/severity/default_calibration.json",
+   "sha256_start": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "json_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+   "git_head_json_sha256": "5582a5168839bfcd1d723cef805b57891fd9faf806859d27f98e5117e02f3163",
+   "status": "new (differs from git HEAD)",
+   "snapshot_used": "models/calibration_snapshots/e9e1f983eec9e081",
+   "time_start": "2026-11-12T10:35:15",
+   "sha256_end": {
+    "default_calibration.json": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+    "severity_calibration.hgb-gate.joblib": "8e437fd5a30fa2b520b0dfe863b940b2830b23297d5041ede26a40d1ad9b9ac7",
+    "severity_calibration.hgb-nogate.joblib": "7e6c758f72423c433314a010ef059c46bc7fa68c8581e6d4253fb89d694b5374"
+   },
+   "changed_during_run": false,
+   "time_end": "2026-11-12T11:12:27"
+  },
+  "data": "data/real",
+  "max_side": 512,
+  "available": {
+   "sir2_objects": 200,
+   "sir2_postcard": 199,
+   "sir2_wild": 55,
+   "real20": 20,
+   "nature": 20
+  },
+  "listed": {
+   "sir2_objects": 67,
+   "sir2_postcard": 67,
+   "sir2_wild": 19,
+   "real20": 20,
+   "nature": 20
+  },
+  "sir2_every": 3,
+  "subset_rule": "every 3-th pair (indices 0, 3, 6, ...) of the name-sorted list of each SIR2 sub-collection; Real20 and Nature complete",
+  "n_images": 193,
+  "skipped_size_mismatch": [],
+  "learned_operating_point": {
+   "severity_floor": 0.4,
+   "dcp_power": 2.0,
+   "high_operator": "native"
+  },
+  "rows": 965,
+  "elapsed_s": 2232.2,
+  "full_run_command": ".venv-gpu/bin/python scripts/eval_learned_severity.py --parts real summary --workers 2",
+  "source_tree_note": "src/rsgar/severity/fusion.py and src/rsgar/calibration.py were edited by other work on the repository at 11:01:37 (XGBoost backend), while this part ran (10:35:15 - 11:12:27). The worker processes had imported the package at 10:35, so the rows were computed with the tree a06e634588ae9dfa (the one of the other parts); the field source_tree_sha256 of this record (bf11f72532f811dd) was hashed at the end of the part. Check made afterwards: a rerun of 7 of these images (5 arms, 280 values) and of 2 synthetic test images (7 arms) under the edited tree reproduced the stored values exactly (maximum absolute difference 0).",
+  "source_tree_sha256_at_start": "a06e634588ae9dfa26cfe7d1aeb991271a85e95155ec7aa592b1d01b81129d60"
+ }
+}

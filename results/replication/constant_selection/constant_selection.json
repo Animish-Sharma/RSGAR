@@ -1,0 +1,388 @@
+{
+ "mode": "select-constant",
+ "argv": [
+  "select-constant",
+  "--workers",
+  "4",
+  "--out",
+  "results/replication/constant_selection"
+ ],
+ "config": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/results/tuned_config.yaml",
+ "config_sha256": "2084949c694250ce136739c5b536caad565cc09105ced86a91c2f84fed35ea07",
+ "calibration": "/home/xeclipse/extra-2/Sem 5/DIP/Project/rsgar/src/rsgar/severity/default_calibration.json",
+ "calibration_sha256": "e9e1f983eec9e08128a31350028789d07b52afaf736b3fcce199e4c9f073f6b9",
+ "script_sha256": "5be23bfc00177f423625e25a71a0bfb3ffdf5eb3622fbf2e5fb66cfeacc9fe9d",
+ "constants": [
+  0.25,
+  0.5,
+  0.75,
+  1.0
+ ],
+ "started": "2026-11-12T19:26:36",
+ "images": [
+  "0000",
+  "0001",
+  "0002",
+  "0003",
+  "0004",
+  "0005",
+  "0006",
+  "0009",
+  "0011",
+  "0012",
+  "0013",
+  "0016",
+  "0017",
+  "0018",
+  "0019",
+  "0020",
+  "0021",
+  "0022",
+  "0023",
+  "0024",
+  "0025",
+  "0026",
+  "0027",
+  "0028",
+  "0031",
+  "0032",
+  "0034",
+  "0035",
+  "0036",
+  "0037",
+  "0038",
+  "0040",
+  "0041",
+  "0042",
+  "0043",
+  "0047",
+  "0051",
+  "0053",
+  "0054",
+  "0055",
+  "0058",
+  "0060",
+  "0061",
+  "0062",
+  "0063",
+  "0065",
+  "0066",
+  "0067",
+  "0068",
+  "0069",
+  "0070",
+  "0071",
+  "0073",
+  "0074",
+  "0076",
+  "0077",
+  "0078",
+  "0079",
+  "0080",
+  "0081"
+ ],
+ "selection": {
+  "folds": [
+   {
+    "fold": 0,
+    "n_images": 20,
+    "sources": [
+     "bsds500_145053",
+     "bsds500_157032",
+     "bsds500_172032",
+     "bsds500_23025",
+     "bsds500_249087",
+     "bsds500_27059",
+     "bsds500_301007",
+     "bsds500_353013",
+     "bsds500_388018",
+     "bsds500_65019",
+     "bsds500_78004",
+     "bsds500_81066",
+     "bsds500_94095",
+     "dead_leaves"
+    ],
+    "input_PSNR": 21.656515108588266,
+    "input_PSNR_low": 33.64760694030173
+   },
+   {
+    "fold": 1,
+    "n_images": 20,
+    "sources": [
+     "bsds500_100080",
+     "bsds500_105025",
+     "bsds500_118072",
+     "bsds500_134052",
+     "bsds500_15011",
+     "bsds500_16077",
+     "bsds500_207049",
+     "bsds500_231015",
+     "bsds500_25098",
+     "bsds500_286092",
+     "bsds500_302003",
+     "bsds500_384089",
+     "bsds500_43051",
+     "bsds500_68077",
+     "bsds500_80090",
+     "bsds500_86016",
+     "kodim05",
+     "smooth_procedural"
+    ],
+    "input_PSNR": 21.002408587146626,
+    "input_PSNR_low": 34.33877809517098
+   },
+   {
+    "fold": 2,
+    "n_images": 20,
+    "sources": [
+     "bsds500_108004",
+     "bsds500_134035",
+     "bsds500_138078",
+     "bsds500_155060",
+     "bsds500_167083",
+     "bsds500_207056",
+     "bsds500_232038",
+     "bsds500_254033",
+     "bsds500_254054",
+     "bsds500_296007",
+     "bsds500_296059",
+     "bsds500_35028",
+     "bsds500_388016",
+     "bsds500_45000",
+     "bsds500_69020",
+     "bsds500_8049",
+     "bsds500_87015",
+     "kodim07"
+    ],
+    "input_PSNR": 20.16842318363642,
+    "input_PSNR_low": 33.22702715673749
+   }
+  ],
+  "table": [
+   {
+    "index": 0,
+    "setting": {
+     "constant": 0.25
+    },
+    "high_operator": "native",
+    "PSNR": 21.09716526111685,
+    "low_loss_vs_input": -0.06619625823300061,
+    "tail_share": 0.0,
+    "fold_PSNR": [
+     21.79640109960335,
+     21.162670711430625,
+     20.332423972316562
+    ],
+    "fold_low_loss": [
+     -0.12169781422343799,
+     0.0749283673620443,
+     -0.15181932783760815
+    ],
+    "fold_tail_share": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fold_n_low": [
+     20,
+     20,
+     20
+    ],
+    "fold_n_tail": [
+     0,
+     0,
+     0
+    ],
+    "worst_fold_low_loss": 0.0749283673620443,
+    "worst_fold_tail_share": 0.0,
+    "admissible_mean_loss": true,
+    "admissible_tail": true,
+    "admissible": true,
+    "violation": 0.0
+   },
+   {
+    "index": 1,
+    "setting": {
+     "constant": 0.5
+    },
+    "high_operator": "native",
+    "PSNR": 21.438677318812342,
+    "low_loss_vs_input": 2.3481749015242657,
+    "tail_share": 0.5333333333333333,
+    "fold_PSNR": [
+     22.15306516576887,
+     21.024603551011424,
+     21.138363239656734
+    ],
+    "fold_low_loss": [
+     1.8527673749039448,
+     3.7719934562068076,
+     1.419763873462046
+    ],
+    "fold_tail_share": [
+     0.5,
+     0.7,
+     0.4
+    ],
+    "fold_n_low": [
+     20,
+     20,
+     20
+    ],
+    "fold_n_tail": [
+     10,
+     14,
+     8
+    ],
+    "worst_fold_low_loss": 3.7719934562068076,
+    "worst_fold_tail_share": 0.7,
+    "admissible_mean_loss": false,
+    "admissible_tail": false,
+    "admissible": false,
+    "violation": 8.771993456206808
+   },
+   {
+    "index": 2,
+    "setting": {
+     "constant": 0.75
+    },
+    "high_operator": "native",
+    "PSNR": 18.332325451013006,
+    "low_loss_vs_input": 13.945040413838313,
+    "tail_share": 0.95,
+    "fold_PSNR": [
+     19.261554082892953,
+     17.402252495383518,
+     18.333169774762542
+    ],
+    "fold_low_loss": [
+     12.921695112279025,
+     15.051585804435906,
+     13.86184032480001
+    ],
+    "fold_tail_share": [
+     0.95,
+     0.95,
+     0.95
+    ],
+    "fold_n_low": [
+     20,
+     20,
+     20
+    ],
+    "fold_n_tail": [
+     19,
+     19,
+     19
+    ],
+    "worst_fold_low_loss": 15.051585804435906,
+    "worst_fold_tail_share": 0.95,
+    "admissible_mean_loss": false,
+    "admissible_tail": false,
+    "admissible": false,
+    "violation": 22.551585804435906
+   },
+   {
+    "index": 3,
+    "setting": {
+     "constant": 1.0
+    },
+    "high_operator": "native",
+    "PSNR": 18.332325451013006,
+    "low_loss_vs_input": 13.945040413838313,
+    "tail_share": 0.95,
+    "fold_PSNR": [
+     19.261554082892953,
+     17.402252495383518,
+     18.333169774762542
+    ],
+    "fold_low_loss": [
+     12.921695112279025,
+     15.051585804435906,
+     13.86184032480001
+    ],
+    "fold_tail_share": [
+     0.95,
+     0.95,
+     0.95
+    ],
+    "fold_n_low": [
+     20,
+     20,
+     20
+    ],
+    "fold_n_tail": [
+     19,
+     19,
+     19
+    ],
+    "worst_fold_low_loss": 15.051585804435906,
+    "worst_fold_tail_share": 0.95,
+    "admissible_mean_loss": false,
+    "admissible_tail": false,
+    "admissible": false,
+    "violation": 22.551585804435906
+   }
+  ],
+  "selected": 0,
+  "chosen": {
+   "index": 0,
+   "setting": {
+    "constant": 0.25
+   },
+   "high_operator": "native",
+   "PSNR": 21.09716526111685,
+   "low_loss_vs_input": -0.06619625823300061,
+   "tail_share": 0.0,
+   "fold_PSNR": [
+    21.79640109960335,
+    21.162670711430625,
+    20.332423972316562
+   ],
+   "fold_low_loss": [
+    -0.12169781422343799,
+    0.0749283673620443,
+    -0.15181932783760815
+   ],
+   "fold_tail_share": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fold_n_low": [
+    20,
+    20,
+    20
+   ],
+   "fold_n_tail": [
+    0,
+    0,
+    0
+   ],
+   "worst_fold_low_loss": 0.0749283673620443,
+   "worst_fold_tail_share": 0.0,
+   "admissible_mean_loss": true,
+   "admissible_tail": true,
+   "admissible": true,
+   "violation": 0.0
+  },
+  "selected_setting": {
+   "constant": 0.25,
+   "high_operator": "native"
+  },
+  "selected_high_operator": "native",
+  "any_admissible": true,
+  "fallback_used": false,
+  "selection": "admissible_max_psnr",
+  "n_folds": 3,
+  "n_images": 60,
+  "max_low_loss_db": 1.0,
+  "tail_loss_db": 1.0,
+  "max_tail_share": 0.1,
+  "rule_id": "worst_fold_tail",
+  "rule": "max mean global PSNR subject to, in every one of 3 source-grouped folds of the calibration split (worst fold), a mean low-severity PSNR loss <= 1 dB and a share of images losing more than 1 dB in low-severity regions <= 0.1; if no setting qualifies, the setting with the smallest summed relative excess over the two limits"
+ },
+ "chosen_constant": 0.25,
+ "rule": "rsgar.tuning.select_operating_point, same images, folds and limits as the operating point of RSGAR (scripts/run_rq_experiments.py tune stage)",
+ "elapsed_s": 82.0
+}

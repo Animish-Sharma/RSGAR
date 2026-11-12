@@ -1,0 +1,12 @@
+[cache] computing 229 real targets with 4 workers ...
+[cache] 25/229 (58 s)
+[cache] 50/229 (115 s)
+[cache] 75/229 (167 s)
+[cache] 100/229 (223 s)
+[cache] 125/229 (278 s)
+[cache] 150/229 (352 s)
+[cache] 175/229 (417 s)
+[cache] 200/229 (478 s)
+[cache] 225/229 (532 s)
+[cache] 229/229 (539 s)
+[cache] 229 pairs cached under models/real_target_cache

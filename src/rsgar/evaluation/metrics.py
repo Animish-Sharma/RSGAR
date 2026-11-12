@@ -16,6 +16,15 @@ Full-reference restoration metrics (images in ``[0,1]`` sRGB):
   **reflection-suppression ratio** :math:`\mathrm{RSR} = 1 - \mathrm{MSE}_M(\hat T,T)/\mathrm{MSE}_M(I,T)`
   (fraction of the contamination energy removed; negative = worse than input).
 
+* **Masked PSNR / SSIM** (after Gen-SIRR, arXiv 2512.06358) – PSNR and SSIM
+  restricted to the *reflection mask* :math:`M = \{|I - T| > 5/255\}` of the
+  mixture :math:`I` and the transmission :math:`T`; the primary metrics of
+  ``docs/EVALUATION_PLAN.md``.
+* **SIR2 metrics** (Wan et al., ICCV 2017) – the structure index
+  :math:`\mathrm{SI} = (2\sigma_{xy}+c)/(\sigma_x^2+\sigma_y^2+c)`, the
+  normalised cross-correlation (NCC) and the local MSE (LMSE; Grosse et al.,
+  ICCV 2009), all insensitive to a global intensity change.
+
 Severity metrics: PLCC, SROCC, RMSE, AUROC (high-severity detection), IoU per
 regime and the **clean-pixel false-positive rate** (share of pixels with oracle
 severity < 0.1 whose estimate exceeds 0.17).
@@ -85,6 +94,18 @@ def epi(x: np.ndarray, ref: np.ndarray, mask: Optional[np.ndarray] = None) -> fl
 
 
 def ncc(x: np.ndarray, ref: np.ndarray, mask: Optional[np.ndarray] = None) -> float:
+    r"""Normalised cross-correlation (zero-mean), one of the SIR2 benchmark metrics (Wan et al., ICCV 2017).
+
+    .. math::
+        \mathrm{NCC}(x, y) = \frac{\sum_p (x_p-\bar x)(y_p-\bar y)}
+        {\sqrt{\sum_p (x_p-\bar x)^2 \sum_p (y_p-\bar y)^2} + 10^{-12}}
+
+    computed on the Rec.709 luminance of colour images (2-D inputs are used as they are), over the whole
+    image or over the pixels of ``mask``.  Range ``[-1, 1]``, higher is better, 1 for ``x = a*ref + b`` with
+    ``a > 0``: the mean subtraction and the normalisation remove a global intensity offset and gain, which
+    is why SIR2 uses it beside PSNR.  0 when either image is constant; NaN when ``mask`` has fewer than 16
+    pixels.
+    """
     a = luminance(ref) if ref.ndim == 3 else ref
     b = luminance(x) if x.ndim == 3 else x
     if mask is not None:
@@ -327,3 +348,160 @@ def severity_metrics(s_est: np.ndarray, s_gt_rel: np.ndarray, s_gt_abs: np.ndarr
     out["mIoU"] = float(np.mean(vals)) if vals else float("nan")
     out["FP_clean"] = clean_fp_rate(e, a)
     return out
+
+
+# ==========================================================================
+# Masked metrics (Gen-SIRR) and SIR2 benchmark metrics (SI, LMSE)
+# ==========================================================================
+REFLECTION_MASK_THR = 5.0 / 255.0   # Gen-SIRR (arXiv 2512.06358): reflection mask |I - T| > 5/255
+_MASK_TIE_TOL = 1e-6                # a difference of exactly 5 grey levels is not "> 5/255" (float32 rounding)
+SI_C = (0.03 * 1.0) ** 2            # stabiliser of the structure index = SSIM's C2 for a data range of 1
+
+
+def reflection_mask(mixture: np.ndarray, target: np.ndarray, threshold: float = REFLECTION_MASK_THR) -> np.ndarray:
+    r"""Reflection mask :math:`M = \{\mathbf{x} : \max_c |I_c(\mathbf{x}) - T_c(\mathbf{x})| > \text{threshold}\}`.
+
+    ``mixture`` (:math:`I`) and ``target`` (the transmission :math:`T`) are images in ``[0,1]``.  Gen-SIRR
+    (Li et al., arXiv 2512.06358, Sec. 4.2) thresholds "the difference map between the input and the ground
+    truth" at 5/255 and gives no further detail; here the mask is per pixel (a pixel belongs to it when any
+    colour channel differs by more than the threshold) and is neither dilated nor smoothed.  The comparison
+    is strict: a difference of exactly ``threshold`` is outside the mask (a tolerance of ``1e-6`` absorbs the
+    float32 rounding of 8-bit data).  Returns a boolean ``H x W`` array.
+    """
+    d = np.abs(np.asarray(mixture, dtype=np.float64) - np.asarray(target, dtype=np.float64))
+    if d.ndim == 3:
+        d = d.max(axis=2)
+    return d > float(threshold) + _MASK_TIE_TOL
+
+
+def masked_psnr(restored: np.ndarray, target: np.ndarray, mixture: np.ndarray,
+                threshold: float = REFLECTION_MASK_THR, min_pixels: int = 1) -> float:
+    r"""PSNR inside the reflection mask (masked PSNR after Gen-SIRR, arXiv 2512.06358).
+
+    .. math::
+        \mathrm{PSNR}_M = 10\log_{10}\frac{1}{\max(\mathrm{MSE}_M,\,10^{-10})},\qquad
+        \mathrm{MSE}_M = \frac{1}{|M|\,C}\sum_{\mathbf{x}\in M}\sum_{c}\big(\hat T_c(\mathbf{x}) - T_c(\mathbf{x})\big)^2,
+
+    with :math:`M = \{|I - T| > \text{threshold}\}` from :func:`reflection_mask` (``mixture`` = :math:`I`,
+    ``target`` = :math:`T`, ``restored`` = :math:`\hat T`; images in ``[0,1]``).  The mask depends only on the
+    mixture and the target, so every method is scored on the same pixels; ``masked_psnr(mixture, target,
+    mixture)`` is the *input-unchanged* row.  With a full mask the value equals :func:`psnr`.
+
+    Returns **NaN when the mask is empty** (fewer than ``min_pixels`` pixels; default 1), e.g. for a clean
+    image whose mixture equals its transmission – aggregate with ``np.nanmean`` and report the number of
+    images that have a mask.
+    """
+    m = reflection_mask(mixture, target, threshold)
+    if int(m.sum()) < max(1, int(min_pixels)):
+        return float("nan")
+    e = (np.asarray(restored, dtype=np.float64) - np.asarray(target, dtype=np.float64)) ** 2
+    return float(10.0 * np.log10(1.0 / max(float(np.mean(e[m])), MSE_FLOOR)))
+
+
+def masked_ssim(restored: np.ndarray, target: np.ndarray, mixture: np.ndarray,
+                threshold: float = REFLECTION_MASK_THR, min_pixels: int = 1) -> float:
+    r"""SSIM inside the reflection mask (masked SSIM after Gen-SIRR, arXiv 2512.06358).
+
+    The SSIM map of ``restored`` against ``target`` is computed on the whole image exactly as in :func:`ssim`
+    (11x11 Gaussian window, :math:`\sigma = 1.5`, averaged over the colour channels) and then averaged over
+    the pixels of :math:`M = \{|I - T| > \text{threshold}\}` (:func:`reflection_mask`):
+
+    .. math::
+        \mathrm{SSIM}_M = \frac{1}{|M|}\sum_{\mathbf{x}\in M}\mathrm{SSIM}(\hat T, T)(\mathbf{x}).
+
+    The local windows are *not* cropped to the mask, so a pixel on the mask border sees its unmasked
+    neighbours.  With a full mask the value equals :func:`ssim`.  Returns **NaN when the mask is empty**
+    (fewer than ``min_pixels`` pixels; default 1).
+    """
+    m = reflection_mask(mixture, target, threshold)
+    if int(m.sum()) < max(1, int(min_pixels)):
+        return float("nan")
+    return float(ssim_map(restored, target)[m].mean())
+
+
+def _gray64(im: np.ndarray) -> np.ndarray:
+    return (luminance(im) if im.ndim == 3 else np.asarray(im)).astype(np.float64)
+
+
+def structure_index(x: np.ndarray, ref: np.ndarray, mask: Optional[np.ndarray] = None, local: bool = True,
+                    sigma: float = 1.5, c: float = SI_C) -> float:
+    r"""Structure index (SI) of the SIR2 benchmark (Wan et al., ICCV 2017, Eq. 4).
+
+    .. math::
+        \mathrm{SI}(x, y) = \frac{2\sigma_{xy} + c}{\sigma_x^2 + \sigma_y^2 + c},
+
+    the contrast–structure part of SSIM without its luminance term, so a change of the mean intensity does
+    not lower it (:math:`\sigma_x^2,\sigma_y^2` variances, :math:`\sigma_{xy}` covariance, :math:`c =
+    (0.03\,L)^2 = 9\times10^{-4}` for the data range :math:`L = 1`, i.e. SSIM's :math:`C_2`).  Colour images
+    are reduced to Rec.709 luminance.
+
+    * ``local=True`` (default): the statistics are local, with SSIM's Gaussian window (:math:`\sigma = 1.5`,
+      truncated at 3.5σ → 11x11, reflected borders), and the SI map is averaged over the image or over
+      ``mask``.  The paper prints the formula without stating the support of the statistics; the local form
+      is the usual reading (SSIM's ``cs`` term).
+    * ``local=False``: one global variance / covariance over the image (or over the pixels of ``mask``),
+      which gives the closed form :math:`\mathrm{SI}(a\,y + b,\; y) = (2a\sigma_y^2 + c)/((1+a^2)\sigma_y^2 + c)`.
+
+    Range ``(-1, 1]``, higher is better, 1 for identical images and for ``x = ref + b``.  NaN when ``mask``
+    has fewer than 16 pixels.
+    """
+    a, b = _gray64(ref), _gray64(x)
+    if mask is not None:
+        mask = np.asarray(mask).astype(bool)
+        if mask.sum() < 16:
+            return float("nan")
+    if not local:
+        if mask is not None:
+            a, b = a[mask], b[mask]
+        da, db = a - a.mean(), b - b.mean()
+        return float((2.0 * np.mean(da * db) + c) / (np.mean(da * da) + np.mean(db * db) + c))
+    g = lambda u: ndi.gaussian_filter(u, sigma, mode="reflect", truncate=3.5)
+    mu_a, mu_b = g(a), g(b)
+    va = g(a * a) - mu_a * mu_a
+    vb = g(b * b) - mu_b * mu_b
+    vab = g(a * b) - mu_a * mu_b
+    si = (2.0 * vab + c) / (va + vb + c)
+    return float(si[mask].mean() if mask is not None else si.mean())
+
+
+def lmse(x: np.ndarray, ref: np.ndarray, window: int = 20, step: int = 10) -> float:
+    r"""Local mean squared error (LMSE) of Grosse et al. (ICCV 2009), the first SIR2 benchmark metric.
+
+    The image is covered by ``window x window`` patches :math:`w` with stride ``step`` (20 and 10, the
+    values of the reference implementation; stride = half the window).  In every patch the estimate is
+    rescaled by the least-squares gain before the squared error is taken, and the total is normalised by
+    the energy of the reference in the same patches:
+
+    .. math::
+        \mathrm{LMSE}(x, y) = \frac{\sum_w \min_{\alpha}\lVert y_w - \alpha\,x_w\rVert^2}{\sum_w \lVert y_w\rVert^2},
+        \qquad \alpha_w = \frac{\langle y_w, x_w\rangle}{\lVert x_w\rVert^2}
+        \;(\alpha_w = 0 \text{ when } \lVert x_w\rVert^2 \le 10^{-5}),
+
+    with :math:`y` = ``ref`` and :math:`x` the estimate, both reduced to Rec.709 luminance when they are
+    colour images.  Each patch term equals :math:`\lVert y_w\rVert^2 - \langle y_w, x_w\rangle^2/\lVert
+    x_w\rVert^2`.
+
+    Lower is better: 0 for ``x = ref`` and for any locally rescaled copy (``x = a*ref``, ``a != 0`` – the
+    metric is invariant to a local gain, not to an offset), 1 for an all-zero estimate or one orthogonal to
+    the reference in every patch; range ``[0, 1]``.  SIR2 reports the similarity ``sLMSE = 1 - LMSE``
+    (Wan et al., ICCV 2017, Eq. 3).  As in the reference code, rows / columns after the last full patch are
+    not visited; an image smaller than ``window`` is treated as one patch.  NaN when the reference has no
+    energy in the visited patches.
+    """
+    y, e = _gray64(ref), _gray64(x)
+    if y.shape != e.shape:
+        raise ValueError("x and ref must have the same spatial size")
+    h, w = y.shape
+    wh, ww = min(int(window), h), min(int(window), w)
+    st = max(1, int(step))
+
+    def patch_sums(u):
+        v = np.lib.stride_tricks.sliding_window_view(u, (wh, ww))[::st, ::st]
+        return v.sum(axis=(-1, -2))
+    s_yy, s_xx, s_xy = patch_sums(y * y), patch_sums(e * e), patch_sums(y * e)
+    ok = s_xx > 1e-5
+    err = np.where(ok, s_yy - s_xy ** 2 / np.where(ok, s_xx, 1.0), s_yy)
+    total = float(s_yy.sum())
+    if total <= 0:
+        return float("nan")
+    return float(max(float(err.sum()), 0.0) / total)
