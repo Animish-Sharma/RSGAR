@@ -24,3 +24,6 @@ results/second_look/deep/
 models/severity_calib_cache/
 models/real_target_cache/
 results/real_severity/target_examples.png
+
+# project documents (protocol, plans): kept locally; the frozen protocol is in the tag protocol-v2-frozen
+docs/

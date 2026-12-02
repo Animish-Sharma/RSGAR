@@ -337,7 +337,8 @@ photographs × 5 images (`data/synthetic/confirm`, generated after the freeze) a
 The exact code that ran is the git tag `protocol-v2-frozen` (commit `772acd0`). After the run we added the `rsgar`
 command and removed code comments from `src/rsgar`, so at later commits `python scripts/freeze_protocol.py --check`
 reports `src/rsgar` as changed. The frozen scripts and every other frozen file are still byte-identical. Check out
-the tag to verify the full freeze.
+the tag to verify the full freeze. The protocol documents (`docs/`, including `PROTOCOL_V2.md` and the freeze record)
+are only in that tag, not in later commits.
 
 Full results: `results/confirmatory/RESULTS.md`. In short:
 
