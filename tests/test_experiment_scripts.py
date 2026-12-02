@@ -28,7 +28,6 @@ def report():
     return _load("generate_report_assets")
 
 
-# ------------------------------------------------------------------ experiment runner
 def test_rq3_keeps_one_learner_across_subsets(runner):
     base = runner.rq3_configs(hgb_available=False)
     assert len(base) == 31 + 4 + 5 and runner.RQ3_HGB not in [c["name"] for c in base]
@@ -56,13 +55,12 @@ def test_paired_uses_sources_and_holm_covers_cluster_p_values(runner):
     runner.holm_all(comps)
     for c in comps:
         assert c["p_holm"] >= c["p_wilcoxon"] and c["p_cluster_holm"] >= c["p_cluster"]
-    assert comps[0]["p_cluster"] == pytest.approx(2 / 2 ** 8)        # all 8 sources favour A: exact signed-rank p
+    assert comps[0]["p_cluster"] == pytest.approx(2 / 2 ** 8)
     assert comps[0]["p_cluster_holm"] == pytest.approx(2 * comps[0]["p_cluster"])
-    legacy = [{k: v for k, v in r.items() if k != "source"} for r in rows]      # rows without a source column
+    legacy = [{k: v for k, v in r.items() if k != "source"} for r in rows]
     assert "n_clusters" not in runner.paired(legacy, "A", "B", "PSNR")
 
 
-# ------------------------------------------------------------------ report generator
 def _comp(b, metric, diff, p_holm, p_src=None, ci=None, n_clusters=18):
     c = {"a": "RSGAR", "b": b, "metric": metric, "n": 120, "mean_diff": diff, "p_wilcoxon": p_holm / 2,
          "p_holm": p_holm, "win_rate": 0.6, "ci95_lo": diff - 0.1, "ci95_hi": diff + 0.1}
@@ -88,7 +86,7 @@ def test_cluster_sentence_reports_changed_conclusions(report):
     same = {"comparisons": [_comp("Input", "PSNR", 0.67, 0.001, 0.004)]}
     assert "None of these 1 headline conclusions changes" in " ".join(
         report.cluster_sentences(same, [("Input", "PSNR")]))
-    legacy = {"comparisons": [_comp("Input", "PSNR", 0.67, 0.001)]}             # result file without cluster fields
+    legacy = {"comparisons": [_comp("Input", "PSNR", 0.67, 0.001)]}
     assert "contains no source-level" in report.cluster_sentences(legacy)[0]
     few = {"comparisons": [dict(_comp("Input", "PSNR", 0.67, 0.001, 0.5, n_clusters=2), p_cluster=float("nan"),
                                 p_cluster_holm=float("nan"))]}
@@ -99,14 +97,14 @@ def test_component_sentence_names_negligible_components(report):
     agg = {"RSGAR": {"PSNR": 21.050}, "RSGAR w/o variational": {"PSNR": 21.044},
            "RSGAR w/o pyramid": {"PSNR": 21.055}, "RSGAR veil-only": {"PSNR": 20.90}}
     text = report.component_sentence(agg)
-    assert "(ablated variant − full RSGAR" in text                  # sign: effect of removing the component
+    assert "(ablated variant − full RSGAR" in text
     assert "the Track-1 variational solver changes global PSNR by -0.006 dB" in text
     assert "Laplacian-pyramid blending (replaced by a per-pixel mix) changes global PSNR by +0.005 dB" in text
     assert "below 0.05 dB, so these components do not measurably contribute" in text
     assert "Above the threshold: everything beyond veil subtraction" in text and "(-0.150 dB)" in text
     none = report.component_sentence({"RSGAR": {"PSNR": 21.0}, "RSGAR w/o pyramid": {"PSNR": 20.0}})
     assert "No ablated component changes global PSNR by less than 0.05 dB" in none
-    assert report.component_sentence({"RSGAR": {"PSNR": 21.0}}) is None          # rows absent: say nothing
+    assert report.component_sentence({"RSGAR": {"PSNR": 21.0}}) is None
 
 
 def test_tuning_sentences_handle_new_and_legacy_files(report):

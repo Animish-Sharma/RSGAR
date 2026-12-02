@@ -279,25 +279,22 @@ THRESHOLD_RULES = ("released", "magnitude", "eq7")
 NORMALIZATIONS = ("auto", "released", "eq9")
 DOMAINS = ("srgb", "linear")
 
-# Settings of the authors' released demo (demo.m / septRelSmo.m), every option explicit.  The defaults of
-# this module are these, with normalization="auto" resolving to "released" for threshold="released".
 RELEASED_PARAMS = {"lam": 50.0, "beta0": 20.0, "eta": 2.0, "iters": 3, "tau": 1e-16,
                    "threshold": "released", "domain": "srgb", "normalization": "released"}
-# Defaults of this module before it was matched to the released code (paper-only reimplementation).
 LEGACY_PARAMS = {"lam": 100.0, "beta0": 20.0, "eta": 2.0, "iters": 4, "tau": 1e-16,
                  "threshold": "magnitude", "domain": "linear", "normalization": "eq9"}
 
 
 @dataclass
 class LiBrownConfig:
-    lam: float = 50.0             # lambda: weight of the Gaussian (Laplacian) smoothness term on R = I - T
-    beta0: float = 20.0           # initial half-quadratic weight (released: 2^0 / 0.05)
-    eta: float = 2.0              # growth factor of beta per outer iteration
-    iters: int = 3                # outer iterations (released: for i = 1:3)
-    tau: float = 1e-16            # denominator stabiliser of Eq. 8
-    threshold: str = "released"   # released (sum_c |g_c| < 1/beta -> 0) | magnitude (per channel) | eq7 (as printed)
-    domain: str = "srgb"          # srgb (as the demo) | linear
-    normalization: str = "auto"   # released (loop of septRelSmo.m) | eq9 (exact minimiser of Eq. 9) | auto
+    lam: float = 50.0
+    beta0: float = 20.0
+    eta: float = 2.0
+    iters: int = 3
+    tau: float = 1e-16
+    threshold: str = "released"
+    domain: str = "srgb"
+    normalization: str = "auto"
 
 
 def resolve_normalization(normalization: str, threshold: str) -> str:
@@ -396,12 +393,12 @@ def released_normalization(t: np.ndarray, lb: np.ndarray, ub: np.ndarray, max_it
     b = tv - np.broadcast_to(np.asarray(ub, dtype=np.float64), t.shape).ravel()
     oa, ob = np.argsort(a), np.argsort(b)
     a, b = a[oa], b[ob]
-    ca = np.concatenate(([0.0], np.cumsum(tv[oa])))      # ca[k]: sum of t over the k smallest t - lb
-    cb = np.concatenate(([0.0], np.cumsum(tv[ob])))      # cb[-1] - cb[k]: sum of t over the n - k largest t - ub
+    ca = np.concatenate(([0.0], np.cumsum(tv[oa])))
+    cb = np.concatenate(([0.0], np.cumsum(tv[ob])))
     s = 0.0
     for _ in range(int(max_iter)):
-        kl = int(np.searchsorted(a, -s, side="left"))    # number of values with t + s < lb
-        ku = int(np.searchsorted(b, -s, side="right"))   # n - ku values with t + s > ub
+        kl = int(np.searchsorted(a, -s, side="left"))
+        ku = int(np.searchsorted(b, -s, side="right"))
         dt = (ca[kl] + kl * s + (cb[-1] - cb[ku]) + (n - ku) * s) * 2.0 / n
         s -= dt
         if abs(dt) < 1.0 / n:
@@ -417,8 +414,8 @@ def normalization_shift(t: np.ndarray, lb: np.ndarray, ub: np.ndarray, tol: floa
     nearest to ``0`` is located by bisection.  If a whole interval of shifts is feasible, the one closest
     to the zero-mean solution is taken.
     """
-    lo_gap = lb - t      # s must reach this to remove a lower-bound violation
-    hi_gap = ub - t      # s must stay below this to avoid an upper-bound violation
+    lo_gap = lb - t
+    hi_gap = ub - t
 
     def f(s: float) -> float:
         return float(np.minimum(s - lo_gap, 0.0).sum() + np.maximum(s - hi_gap, 0.0).sum())
@@ -427,7 +424,7 @@ def normalization_shift(t: np.ndarray, lb: np.ndarray, ub: np.ndarray, tol: floa
     if f0 == 0.0:
         return 0.0
     if f0 < 0.0:
-        a, b = 0.0, float(max(lo_gap.max(), 0.0))     # f(b) >= 0: no lower violation is left at b
+        a, b = 0.0, float(max(lo_gap.max(), 0.0))
         while b - a > tol:
             m = 0.5 * (a + b)
             if f(m) < 0.0:
@@ -435,7 +432,7 @@ def normalization_shift(t: np.ndarray, lb: np.ndarray, ub: np.ndarray, tol: floa
             else:
                 b = m
         return b
-    a, b = float(min(hi_gap.min(), 0.0)), 0.0          # f(a) <= 0: no upper violation is left at a
+    a, b = float(min(hi_gap.min(), 0.0)), 0.0
     while b - a > tol:
         m = 0.5 * (a + b)
         if f(m) > 0.0:
@@ -470,12 +467,9 @@ def separate_layers(img: np.ndarray, cfg: Optional[LiBrownConfig] = None) -> Tup
     t = i.copy()
     beta = float(cfg.beta0)
     for _ in range(int(cfg.iters)):
-        # g-update: keep a gradient only where it is large (rules: see threshold_gradients)
         gx = threshold_gradients(_dx(t), beta, cfg.threshold)
         gy = threshold_gradients(_dy(t), beta, cfg.threshold)
-        # T-update (Eq. 8); its additive constant is fixed by the normalisation below
         t = solve_transmission(data, gx, gy, beta, cfg.lam, grad_sq, lap_sq, cfg.tau)
-        # normalisation and projection onto 0 <= T <= I, per channel
         for c in range(t.shape[2]):
             if normalization == "released":
                 t[..., c] = released_normalization(t[..., c], lb[..., c], i[..., c])

@@ -68,13 +68,12 @@ def _first(stream, k):
     return list(itertools.islice(stream, k))
 
 
-# ============================================================================================ selection helpers
 def test_order_key_hash_and_source_id():
     assert B.order_key("000000123456.jpg") == hashlib.sha256(b"rsgar-coco-v1:000000123456.jpg").hexdigest()
     assert B.source_id("000000123456.jpg") == "coco_000000123456"
     rows = [{"file_name": "a.jpg", "sha256": "11"}, {"file_name": "b.jpg", "sha256": "22"}]
     assert B.source_list_sha256(rows) == hashlib.sha256(b"a.jpg 11\nb.jpg 22\n").hexdigest()
-    assert B.source_list_sha256(rows) != B.source_list_sha256(rows[::-1])      # order is part of the list
+    assert B.source_list_sha256(rows) != B.source_list_sha256(rows[::-1])
 
 
 def test_dhash_and_colour_test():
@@ -84,7 +83,7 @@ def test_dhash_and_colour_test():
     ok, buf = cv2.imencode(".jpg", (a * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 70])
     a_jpg = cv2.resize(cv2.imdecode(buf, cv2.IMREAD_COLOR).astype(np.float32) / 255, (300, 240),
                        interpolation=cv2.INTER_AREA)
-    assert B.hamming(B.dhash64(a), B.dhash64(a_jpg)) <= 3              # re-encoded, resized copy
+    assert B.hamming(B.dhash64(a), B.dhash64(a_jpg)) <= 3
     assert B.hamming(B.dhash64(a), B.dhash64(b)) > B.DHASH_MAX_DISTANCE
     assert 0 <= B.dhash64(a) < 2 ** 64
     grey = np.repeat(a.mean(axis=2, keepdims=True), 3, axis=2)
@@ -99,10 +98,10 @@ def test_select_sources_rule(tmp_path):
     base = [_coarse_photo(rng, (330, 420)) for _ in range(8)]
     ref_img = _coarse_photo(rng, (330, 420))
     files = {f"{i:012d}.jpg": im for i, im in enumerate(base)}
-    files["000000000100.jpg"] = np.repeat(base[0].mean(axis=2, keepdims=True), 3, axis=2).astype(np.uint8)  # grey
-    files["000000000101.jpg"] = cv2.resize(base[1], (400, 300))                                              # small
-    files["000000000102.jpg"] = cv2.resize(ref_img, (400, 320))                         # copy of a reference
-    files["000000000103.jpg"] = cv2.GaussianBlur(base[2], (0, 0), 1.0)                  # copy of base[2]
+    files["000000000100.jpg"] = np.repeat(base[0].mean(axis=2, keepdims=True), 3, axis=2).astype(np.uint8)
+    files["000000000101.jpg"] = cv2.resize(base[1], (400, 300))
+    files["000000000102.jpg"] = cv2.resize(ref_img, (400, 320))
+    files["000000000103.jpg"] = cv2.GaussianBlur(base[2], (0, 0), 1.0)
     members = []
     for name, im in files.items():
         assert cv2.imwrite(str(img_dir / name), im, [cv2.IMWRITE_JPEG_QUALITY, 95])
@@ -113,7 +112,6 @@ def test_select_sources_rule(tmp_path):
     groups = (("confirm", 2), ("dev1", 2))
     rows, st = B.select_sources(img_dir, members, refs, groups=groups, scan_all=True)
     assert st["greyscale"] == 1 and st["small"] == 1 and st["dup_reference"] == 1
-    # whichever of base[2] / its blurred copy comes first in the order is kept, the other is a duplicate
     assert st["dup_earlier_candidate"] == 1
     dropped = {d["file_name"] for d in st["dropped"]}
     first_of_pair = min(("000000000002.jpg", "000000000103.jpg"), key=order.index)
@@ -125,7 +123,6 @@ def test_select_sources_rule(tmp_path):
     B.write_assignment(tmp_path / "a.csv", rows)
     back = B.read_assignment(tmp_path / "a.csv")
     assert [r["file_name"] for r in back["confirm"] + back["dev1"]] == kept[:4]
-    # a file that does not match its archive member is refused
     members[0]["crc32"] ^= 1
     with pytest.raises(RuntimeError):
         B.select_sources(img_dir, members, refs, groups=groups, scan_all=True)
@@ -149,14 +146,13 @@ def test_archive_extraction_is_byte_only_and_path_safe(tmp_path):
     assert (out / "000000000001.jpg").read_bytes() == b"\xff\xd8 not really a jpeg"
     assert res["counts"]["written"] == 1 and res["counts"]["skipped"] == 4
     assert not (tmp_path / "evil.jpg").exists()
-    again = B.extract_coco_archive(zpath, out)                                 # identical file: kept
+    again = B.extract_coco_archive(zpath, out)
     assert again["counts"]["already_present"] == 1 and again["counts"]["written"] == 0
     (out / "000000000001.jpg").write_bytes(b"changed")
     with pytest.raises(RuntimeError):
         B.extract_coco_archive(zpath, out)
 
 
-# ================================================================================================ the generator
 def test_same_seed_same_images_and_different_seed_differs(tmp_path):
     img_dir, rows = _fake_group(tmp_path, n=4)
     a = _first(B.iter_balanced(rows, img_dir, SIZE, 71, composites=2, negatives=1), 4)
@@ -198,11 +194,11 @@ def test_per_source_balance_reflection_source_and_layout(tmp_path):
             assert set(m["scenario"]) == {"glass", "lighting", "reflection", "texture"}
     assert set(per) == src_ids
     assert all(sorted(v["pos"]) == [0, 1, 2] and sorted(v["neg"]) == [0, 1] for v in per.values())
-    assert kinds == [HARD_NEGATIVE_KINDS[i % 5] for i in range(12)]           # kinds cycled as in test_negatives
+    assert kinds == [HARD_NEGATIVE_KINDS[i % 5] for i in range(12)]
     assert man["per_source_counts"] == {"positives": [3], "negatives": [2]}
     assert man["source_list_sha256"] == B.source_list_sha256(rows)
     assert not (out.parent / ".dev1.tmp").exists()
-    with pytest.raises(FileExistsError):                                       # never overwritten silently
+    with pytest.raises(FileExistsError):
         B.generate_balanced_split("dev1", rows, img_dir, out, size=SIZE, composites=1, negatives=0)
 
 
@@ -212,12 +208,12 @@ def test_reflections_are_uniform_over_the_other_sources(tmp_path):
     for _, _, m in _first(B.iter_balanced(rows, img_dir, 16, 5, composites=60, negatives=0), 180):
         assert m["reflection_source"] != m["transmission_source"]
         picks[(m["transmission_source"], m["reflection_source"])] += 1
-    assert len(picks) == 6 and min(picks.values()) > 15                        # 3 x 2 ordered pairs, ~30 each
+    assert len(picks) == 6 and min(picks.values()) > 15
 
 
 def test_redraw_rule_is_bounded_and_recorded(tmp_path, monkeypatch):
     img_dir, rows = _fake_group(tmp_path, n=3)
-    monkeypatch.setattr(B, "MIN_MASK_SHARE", 1.01)                             # unreachable: always redrawn
+    monkeypatch.setattr(B, "MIN_MASK_SHARE", 1.01)
     man = B.generate_balanced_split("dev2", rows, img_dir, tmp_path / "dev2", size=SIZE, composites=1,
                                     negatives=0)
     metas = [s["meta"] for s in SyntheticReflectionDataset(tmp_path / "dev2")]
@@ -234,7 +230,6 @@ def test_negative_recipe_is_the_test_negatives_recipe():
     assert full == B.negative_recipe()
 
 
-# ============================================================================================== confirm guard
 def _write_protocol(path: Path, lines):
     path.write_text("\n".join(["# RSGAR protocol v2", "", *lines, ""]), encoding="utf-8")
     return path
@@ -255,34 +250,32 @@ def test_confirm_guard(tmp_path):
         assert "REFUSED" in str(e.value)
         assert not (out / "confirm").exists()
 
-    refused()                                                                  # no --protocol
-    refused("--protocol", str(tmp_path / "PROTOCOL_V2.md"))                    # file does not exist
+    refused()
+    refused("--protocol", str(tmp_path / "PROTOCOL_V2.md"))
     wrong_name = _write_protocol(tmp_path / "protocol.md", ["status: frozen", f"confirm_sources_sha256: {good_hash}"])
     refused("--protocol", str(wrong_name))
     d = tmp_path / "p"
     d.mkdir()
     p = d / "PROTOCOL_V2.md"
-    refused("--protocol", str(_write_protocol(p, [f"confirm_sources_sha256: {good_hash}"])))   # not frozen
+    refused("--protocol", str(_write_protocol(p, [f"confirm_sources_sha256: {good_hash}"])))
     refused("--protocol", str(_write_protocol(p, ["status: draft", f"confirm_sources_sha256: {good_hash}"])))
     refused("--protocol", str(_write_protocol(p, ["status: frozen", "confirm_sources_sha256: " + "0" * 64])))
-    refused("--protocol", str(_write_protocol(p, ["status: frozen"])))         # no hash line
+    refused("--protocol", str(_write_protocol(p, ["status: frozen"])))
     refused("--protocol", str(_write_protocol(p, ["status: frozen", f"confirm_sources_sha256: {good_hash}",
                                                   "confirm_sources_sha256: " + "0" * 64])))
     _write_protocol(p, ["status: frozen", f"confirm_sources_sha256: {good_hash}"])
-    refused("--protocol", str(p), "--limit", "2")                              # confirm is generated in full
+    refused("--protocol", str(p), "--limit", "2")
     refused("--protocol", str(p), "--overwrite")
-    with pytest.raises(B.ProtocolError):                                       # the module refuses on its own too
+    with pytest.raises(B.ProtocolError):
         B.generate_balanced_split("confirm", rows, img_dir, out / "confirm", size=SIZE, composites=1, negatives=0)
-    # a valid frozen protocol unlocks it (here: fake sources, temporary output)
     assert script.main(base + ["--protocol", str(p)]) == 0
     man = json.loads((out / "confirm" / "manifest.json").read_text())
     assert man["split_seed"] == 73 and man["n_images"] == 8
     assert man["protocol"]["confirm_sources_sha256"] == good_hash
-    with pytest.raises(SystemExit):                                            # generated once
+    with pytest.raises(SystemExit):
         script.main(base + ["--protocol", str(p)])
 
 
-# ================================================================== existing splits are regenerated byte for byte
 def _compare_first(stream, disk: Path, tmp: Path, k: int = 3):
     for n, s, meta in itertools.islice(stream, k):
         save_sample(tmp, f"{n:04d}", s, meta)
@@ -311,7 +304,7 @@ def test_existing_test_calib_and_negative_splits_regenerate_byte_identically(tmp
                        DATA / "synthetic" / "test_negatives", tmp_path / "test_negatives")
 
     cal = syn.get("calib")
-    if cal is None:                                                            # legacy calibration recipe
+    if cal is None:
         bank = ImageBank(kodak, "calib", seed=1)
         stream = gen.iter_samples(bank, 256, 11, 0.1)
     else:
@@ -328,7 +321,6 @@ def test_existing_test_calib_and_negative_splits_regenerate_byte_identically(tmp
     _compare_first(stream, DATA / "synthetic" / "calib", tmp_path / "calib")
 
 
-# ======================================================================================== generated dev splits
 DEV_ASSIGNMENT = DATA / "external" / "coco_val2017" / "assignment.csv"
 
 
@@ -351,7 +343,7 @@ def test_generated_dev_split_is_balanced(split, tmp_path):
     assert all(m["reflection_source"] != m["transmission_source"] for m in metas if not m["negative"])
     kinds = collections.Counter(m["negative_kind"] for m in metas if m["negative"])
     assert set(kinds) == set(HARD_NEGATIVE_KINDS) and max(kinds.values()) - min(kinds.values()) <= 1
-    if split == "dev1":                                     # the stream on disk is reproduced by the generator
+    if split == "dev1":
         img_dir = DEV_ASSIGNMENT.parent / "images"
         if not all((img_dir / r["file_name"]).is_file() for r in groups[split][:2]):
             pytest.skip("COCO source photos are not present")

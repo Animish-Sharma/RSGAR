@@ -12,7 +12,6 @@ from rsgar import safety_gate as sg
 from rsgar.evaluation.metrics import psnr
 
 
-# ------------------------------------------------------------------ Clopper–Pearson
 @pytest.mark.parametrize("e, expected", [(0, 0.0247), (1, 0.0389), (2, 0.0515), (10, 0.137), (21, 0.242)])
 def test_clopper_pearson_known_values_n120(e, expected):
     u = sg.clopper_pearson_upper(e, 120)
@@ -30,7 +29,6 @@ def test_clopper_pearson_edges_and_interval():
     assert lo == 0.0 and hi == pytest.approx(stats.beta.ppf(0.975, 1, 20))
     lo, hi = sg.clopper_pearson_interval(20, 20)
     assert hi == 1.0 and lo == pytest.approx(stats.beta.ppf(0.025, 20, 1))
-    # agrees with scipy's exact binomial interval
     ref = stats.binomtest(7, 40).proportion_ci(confidence_level=0.95, method="exact")
     lo, hi = sg.clopper_pearson_interval(7, 40)
     assert lo == pytest.approx(ref.low, rel=1e-9) and hi == pytest.approx(ref.high, rel=1e-9)
@@ -38,13 +36,12 @@ def test_clopper_pearson_edges_and_interval():
         sg.clopper_pearson_upper(5, 3)
 
 
-# ------------------------------------------------------------------ CRC: k values, equivalences, safe end
 def test_crc_k_values_n1309():
     assert [sg.crc_k(1309, a) for a in (0.05, 0.02, 0.01)] == [64, 25, 12]
     s = np.linspace(0, 1, 1309)
     for a, k in ((0.05, 64), (0.02, 25), (0.01, 12)):
         r = sg.crc_gate(s, np.ones(1309, bool), a, return_details=True)
-        assert r.k == k and r.loss_sum == k and r.lam == s[k]     # tau = (k+1)-th smallest harmful score
+        assert r.k == k and r.loss_sum == k and r.lam == s[k]
 
 
 def _explicit_threshold_losses(s, unit_loss, groups=None):
@@ -63,7 +60,7 @@ def _explicit_threshold_losses(s, unit_loss, groups=None):
 def test_gates_equal_general_crc(seed):
     rng = np.random.default_rng(seed)
     n = 157
-    s = np.round(rng.normal(size=n), 1)                          # many ties
+    s = np.round(rng.normal(size=n), 1)
     h = rng.random(n) < 1 / (1 + np.exp(-2 * s))
     g = rng.integers(0, 35, size=n)
     for a in (0.05, 0.1, 0.3):
@@ -83,18 +80,17 @@ def test_gates_equal_general_crc(seed):
 
 
 def test_general_crc_safe_end_and_monotonize():
-    lam = np.array([3.0, 2.0, 1.0, 0.0])                        # permissive -> safe
+    lam = np.array([3.0, 2.0, 1.0, 0.0])
     L = np.ones((10, 4))
     L[:, -1] = 0.0
-    r = sg.crc_calibrate(L, lam, 0.05)                          # B/(n+1) = 0.091 > alpha: nothing admissible
+    r = sg.crc_calibrate(L, lam, 0.05)
     assert r.lam == 0.0 and not r.admissible and r.extra["index"] == 3
-    r = sg.crc_calibrate(np.vstack([L] * 10), lam, 0.05)        # only the safe end is admissible
+    r = sg.crc_calibrate(np.vstack([L] * 10), lam, 0.05)
     assert r.lam == 0.0 and r.admissible
     assert sg.crc_gate(np.arange(10.0), np.ones(10, bool), 0.05) == -np.inf
     assert sg.crc_gate_clustered(np.arange(10.0), np.ones(10, bool), np.arange(10), 0.05) == -np.inf
     assert sg.crc_beta(np.full(10, 0.3), 0.05) == 0.0
-    assert sg.crc_gate(np.arange(100.0), np.zeros(100, bool), 0.05) == np.inf   # no harmful image
-    # non-monotone rows are monotonized (Corollary 1): result equals that on the running max
+    assert sg.crc_gate(np.arange(100.0), np.zeros(100, bool), 0.05) == np.inf
     rng = np.random.default_rng(0)
     Lr = (rng.random((200, 6)) < np.linspace(0.6, 0.0, 6)).astype(float)
     Lr[:, -1] = 0
@@ -102,21 +98,19 @@ def test_general_crc_safe_end_and_monotonize():
     r1, r2 = sg.crc_calibrate(Lr, np.arange(6.0), 0.2), sg.crc_calibrate(Lm, np.arange(6.0), 0.2)
     assert r1.lam == r2.lam and not r1.extra["was_monotone"]
     with pytest.raises(ValueError):
-        sg.crc_calibrate(L * 2, lam, 0.05)                      # loss above B
+        sg.crc_calibrate(L * 2, lam, 0.05)
 
 
-# ------------------------------------------------------------------ CRC validity by simulation
 def test_image_level_crc_simulation():
     rng = np.random.default_rng(1)
     reps, n, alpha, ph = 4000, 50, 0.1, 0.3
     h = rng.random((reps, n)) < ph
-    s = rng.normal(size=(reps, n)) + h                           # harmful images score higher
+    s = rng.normal(size=(reps, n)) + h
     taus = np.array([sg.crc_gate(s[i], h[i], alpha) for i in range(reps)])
-    risk = ph * stats.norm.cdf(taus - 1.0)                       # exact P(restored and harmful | tau)
+    risk = ph * stats.norm.cdf(taus - 1.0)
     se = risk.std(ddof=1) / np.sqrt(reps)
     assert risk.mean() <= alpha + 4 * se + 1e-3
-    assert risk.mean() >= alpha - 2 / (n + 1)                    # CRC is tight (Thm. 2): not vacuous
-    # the naive budget floor(n*alpha) (no B/(n+1) correction) would be invalid here
+    assert risk.mean() >= alpha - 2 / (n + 1)
     naive = []
     for i in range(reps):
         hs = np.sort(s[i][h[i]])
@@ -141,8 +135,8 @@ def test_clustered_crc_simulation():
     x, w = hermegauss(80)
     w = w / w.sum()
     pu = 1 / (1 + np.exp(-(-1.0 + 1.2 * x)))
-    tt = np.clip(taus, -50, 50)                                  # +-inf -> Phi = 1 / 0
-    risk = (w * pu * stats.norm.cdf(tt[:, None] - 1.0 - c * x[None, :])).sum(1)   # E[source loss | tau]
+    tt = np.clip(taus, -50, 50)
+    risk = (w * pu * stats.norm.cdf(tt[:, None] - 1.0 - c * x[None, :])).sum(1)
     se = risk.std(ddof=1) / np.sqrt(reps)
     assert risk.mean() <= alpha + 4 * se + 1e-3
     assert risk.mean() >= alpha - 2 / (K + 1) - 0.02
@@ -159,12 +153,11 @@ def test_db_loss_crc_simulation():
         d = rng.normal(mu_d, sd_d, size=n)
         s = -d + rng.normal(0, sd_n, size=n)
         taus[i] = sg.crc_gate_db(s, d, alpha_db, b_max=bmax)
-    # E[1{s < tau} min((-d)+, B)] by numerical integration over s of E[min(Z+, B) | s], Z = -d | s Gaussian
     grid = np.linspace(mu_s - 12 * np.sqrt(var_s), mu_s + 12 * np.sqrt(var_s), 200_001)
     mz = -(mu_d + cov / var_s * (grid - mu_s))
     sz = np.sqrt(sd_d ** 2 - cov ** 2 / var_s)
 
-    def pos_part(a):                                             # E[(Z - a)+]
+    def pos_part(a):
         zz = (mz - a) / sz
         return (mz - a) * stats.norm.cdf(zz) + sz * stats.norm.pdf(zz)
 
@@ -172,7 +165,7 @@ def test_db_loss_crc_simulation():
     cum = np.concatenate([[0], np.cumsum((dens[1:] + dens[:-1]) / 2 * np.diff(grid))])
     risk = np.interp(np.clip(taus, grid[0], grid[-1]), grid, cum)
     se = risk.std(ddof=1) / np.sqrt(reps)
-    assert cum[-1] > alpha_db                                    # always restoring would violate the target
+    assert cum[-1] > alpha_db
     assert risk.mean() <= alpha_db + 4 * se + 1e-3
     assert risk.mean() >= alpha_db - bmax * 2 / (n + 1)
 
@@ -195,7 +188,6 @@ def test_resplit_validity_mean_risk_below_alpha():
     assert v["level"] == "source" and v["mean_risk"] <= 0.3 + 4 * v["se_risk"]
 
 
-# ------------------------------------------------------------------ Learn-then-Test
 def _cond_risk(tau, ph=0.3, mu=1.5):
     a = ph * stats.norm.cdf(tau - mu)
     b = (1 - ph) * stats.norm.cdf(tau)
@@ -206,7 +198,7 @@ def _cond_risk(tau, ph=0.3, mu=1.5):
 def test_ltt_conditional_simulation():
     rng = np.random.default_rng(5)
     reps, n, alpha, delta, ph = 2000, 400, 0.15, 0.1, 0.3
-    fit = rng.normal(size=20_000) + 1.5 * (rng.random(20_000) < ph)          # independent "fitting split"
+    fit = rng.normal(size=20_000) + 1.5 * (rng.random(20_000) < ph)
     fixed_grid = np.quantile(fit, np.linspace(0.05, 1.0, 20))
     viol = {"default": 0, "fixed": 0, "every_rank": 0}
     cover = {"default": [], "fixed": [], "every_rank": []}
@@ -218,12 +210,12 @@ def test_ltt_conditional_simulation():
             r = sg.ltt_conditional_gate(s, h, alpha, delta, grid=grid, levels=lv, return_details=True)
             if r.certified:
                 viol[name] += int(_cond_risk(r.threshold) > alpha)
-                assert r.cp_upper <= alpha + 1e-12            # p <= delta  <=>  CP(1-delta) upper <= alpha
+                assert r.cp_upper <= alpha + 1e-12
             cover[name].append(r.coverage if r.certified else 0.0)
     slack = 3 * np.sqrt(delta * (1 - delta) / reps)
     for name in viol:
         assert viol[name] / reps <= delta + slack, name
-        assert np.mean(cover[name]) > 0.2, name                 # certification is not vacuous
+        assert np.mean(cover[name]) > 0.2, name
 
 
 def test_ltt_details():
@@ -232,19 +224,16 @@ def test_ltt_details():
     assert sg.ltt_conditional_gate(s, np.ones(200, bool), 0.05) == -np.inf
     assert sg.ltt_min_accepted(0.05, 0.1) == 45 and sg.ltt_min_accepted(0.1, 0.1) == 22
     h = np.zeros(200, bool)
-    h[60:68] = True                                              # a block of 8 harmful images at s = 60..67
+    h[60:68] = True
     r = sg.ltt_conditional_gate(s, h, 0.1, 0.1, return_details=True)
-    # rank grid: ranks 22, 30, 40, ..., 200; ranks <= 60 have no harm (p = 0.9^r <= 0.1), rank 70 has 8
     np.testing.assert_array_equal(r.n_acc[:6], [22, 30, 40, 50, 60, 70])
     np.testing.assert_allclose(r.p_values, stats.binom.cdf(r.n_harm, r.n_acc, 0.1))
     assert r.threshold == 60.0 and r.n_accepted == 60 and r.n_harmful == 0 and r.certified
     assert r.cp_upper <= 0.1 < sg.clopper_pearson_upper(8, 70, 0.9)
-    # a fixed grid whose first threshold accepts too few images certifies nothing (fixed sequence stops)
     assert sg.ltt_conditional_gate(s, h, 0.1, 0.1, grid=[3.0, 50.0, 60.0]) == -np.inf
     assert sg.ltt_conditional_gate(s, h, 0.1, 0.1, grid=[30.0, 50.0, 60.0, 100.0]) == 60.0
 
 
-# ------------------------------------------------------------------ β roots and β-CRC
 def _harm_bruteforce(x, r, t, betas, delta, mask=None, eval_mask=None):
     m = 1.0 if mask is None else (mask[..., None] if mask.ndim == 2 else mask)
     p0 = psnr(x, t, eval_mask)
@@ -257,7 +246,7 @@ def test_beta_roots_match_bruteforce(seed, delta):
     rng = np.random.default_rng(seed)
     x = rng.random((12, 10, 3))
     r = rng.random((12, 10, 3))
-    w = rng.uniform(-0.3, 1.0)                                   # b ranges from negative to positive
+    w = rng.uniform(-0.3, 1.0)
     t = x + w * (r - x) + 0.1 * rng.normal(size=x.shape)
     mask = [None, (rng.random((12, 10)) > 0.4).astype(float), rng.random((12, 10))][seed % 3]
     emask = None if seed < 3 else rng.random((12, 10)) > 0.3
@@ -267,7 +256,7 @@ def test_beta_roots_match_bruteforce(seed, delta):
     assert np.isfinite(root) and root < 5
     first = betas[np.argmax(harm)] if harm.any() else np.inf
     assert abs(first - root) <= 1e-3 + 1e-9
-    assert not harm[betas <= root - 1e-3].any() and harm[betas >= root + 1e-3].all()   # an up-ray
+    assert not harm[betas <= root - 1e-3].any() and harm[betas >= root + 1e-3].all()
     if root > 1e-6:
         assert not _harm_bruteforce(x, r, t, [root * (1 - 1e-7)], delta, mask, emask)[0]
     assert _harm_bruteforce(x, r, t, [root * (1 + 1e-6) + 1e-9], delta, mask, emask)[0]
@@ -285,11 +274,11 @@ def test_beta_roots_vectorised_and_special_cases():
     np.testing.assert_allclose(vec, one, rtol=1e-12)
     x = rng.random((8, 8, 3))
     t = rng.random((8, 8, 3))
-    assert sg.beta_roots(x, t, t, 0.0) == np.inf                 # perfect restoration: only helps on [0, 1]
+    assert sg.beta_roots(x, t, t, 0.0) == np.inf
     assert sg.beta_roots(x, t, t, 1.0) == np.inf
-    assert sg.beta_roots(x, t, t, 0.0, beta_max=np.inf) == pytest.approx(2.0)    # = 1 + 10^(delta/20)
-    assert sg.beta_roots(x, x, t, 1.0, beta_max=np.inf) == np.inf                # no change at all
-    assert sg.beta_roots(x, 2 * x - t, t, 0.0) == 0.0             # moves away from t: harms at any beta > 0
+    assert sg.beta_roots(x, t, t, 0.0, beta_max=np.inf) == pytest.approx(2.0)
+    assert sg.beta_roots(x, x, t, 1.0, beta_max=np.inf) == np.inf
+    assert sg.beta_roots(x, 2 * x - t, t, 0.0) == 0.0
     with pytest.raises(ValueError):
         sg.beta_roots(x, t, t, -1.0)
 
@@ -303,7 +292,7 @@ def test_crc_beta_order_statistic_and_clustered():
         assert sg.crc_beta(bs, a) == min(np.sort(bs)[k], 1.0)
         assert sg.crc_beta(bs, a, beta_max=np.inf) == np.sort(bs)[k]
         assert sg.crc_beta_clustered(bs, np.arange(n), a, beta_max=np.inf) == np.sort(bs)[k]
-        grid = np.concatenate([np.unique(bs[np.isfinite(bs)]), [np.inf]])[::-1]   # permissive -> safe
+        grid = np.concatenate([np.unique(bs[np.isfinite(bs)]), [np.inf]])[::-1]
         grid = np.concatenate([grid, [0.0]])
         L = (bs[:, None] < grid[None, :]).astype(float)
         assert sg.crc_calibrate(L, grid, a).lam == sg.crc_beta(bs, a, beta_max=np.inf)
@@ -312,21 +301,20 @@ def test_crc_beta_order_statistic_and_clustered():
     assert 0 <= r.lam <= 1 and r.adjusted_risk <= 0.1 + 1e-12 and r.n == len(np.unique(g))
 
 
-# ------------------------------------------------------------------ per-pixel gate
 def test_pixel_gate_equals_general_crc():
     rng = np.random.default_rng(9)
     n = 40
     S = [np.round(rng.random((10, 12)), 2) for _ in range(n)]
-    D = [rng.random((10, 12)) < 0.2 + 0.6 * s for s in S]       # damage is likelier at high scores
+    D = [rng.random((10, 12)) < 0.2 + 0.6 * s for s in S]
     C = [rng.random((10, 12)) < 0.6 for _ in range(n)]
-    C[0][:] = False                                              # an image with no clean pixel
+    C[0][:] = False
     taus = sg._desc_grid(np.concatenate([s.ravel() for s in S]))
     L = np.array([[np.sum((s < t) & d & c) / max(c.sum(), 1) for t in taus] for s, d, c in zip(S, D, C)])
     for a in (0.05, 0.1):
         ref = sg.crc_calibrate(L, taus, a).lam
         assert sg.crc_pixel_gate(S, D, C, a) == ref == sg.crc_pixel_gate(S, D, C, a, grid=taus)
         coarse = sg.crc_pixel_gate(S, D, C, a, grid=8)
-        assert coarse <= ref                                     # any grid is valid, coarse = more conservative
+        assert coarse <= ref
     g = np.repeat(np.arange(10), 4)
     Gm = np.array([L[g == k].mean(0) for k in range(10)])
     r = sg.crc_pixel_gate(S, D, C, 0.2, groups=g, return_details=True)
@@ -335,7 +323,6 @@ def test_pixel_gate_equals_general_crc():
     assert dm.all() and not sg.pixel_damage(np.zeros((4, 4)), np.full((4, 4), 0.001), np.zeros((4, 4))).any()
 
 
-# ------------------------------------------------------------------ non-inferiority and certificates
 def test_noninferiority_and_harm_certificate():
     rng = np.random.default_rng(10)
     g = np.repeat(np.arange(30), 5)
@@ -357,12 +344,11 @@ def test_noninferiority_and_harm_certificate():
     assert c["source_t_upper"] > c["source_mean_rate"] and c["source_boot_upper"] >= c["source_mean_rate"]
 
 
-# ------------------------------------------------------------------ risk–coverage curves
 def test_risk_coverage_and_augrc():
     rng = np.random.default_rng(11)
     n = 500
     h = rng.random(n) < 0.25
-    s = np.round(rng.normal(size=n) + h, 1)                      # ties
+    s = np.round(rng.normal(size=n) + h, 1)
     cur = sg.risk_coverage_curve(s, h, gain=rng.normal(size=n))
     p = h.mean()
     auroc = stats.mannwhitneyu(s[h], s[~h]).statistic / (h.sum() * (~h).sum())
@@ -376,7 +362,6 @@ def test_risk_coverage_and_augrc():
     assert sg.oracle_gate_curve(h)["augrc"] <= cur["augrc"] <= sg.random_gate_curve(h)["augrc"]
 
 
-# ------------------------------------------------------------------ harm features and scorer
 def test_harm_features_finite_and_fast():
     rng = np.random.default_rng(12)
     x = rng.random((256, 256, 3)).astype(np.float32)
@@ -384,13 +369,13 @@ def test_harm_features_finite_and_fast():
     S = rng.random((256, 256)).astype(np.float32)
     f = sg.harm_features(x, out, S, deep_out=rng.random((256, 256, 3)))
     assert all(np.isfinite(v) for v in f.values()) and "deep_diff_s_lt0.2" in f and len(f) >= 20
-    f0 = sg.harm_features(x, x, np.zeros((256, 256)))           # degenerate: constant S, no change
+    f0 = sg.harm_features(x, x, np.zeros((256, 256)))
     assert all(np.isfinite(v) for v in f0.values()) and f0["chg_mean"] == 0 and "deep_diff_mean" not in f0
     big = rng.random((512, 512, 3)).astype(np.float32)
     sg.harm_features(big, big * 0.9, S.repeat(2, 0).repeat(2, 1))
     t0 = time.perf_counter()
     sg.harm_features(big, big * 0.9, S.repeat(2, 0).repeat(2, 1))
-    assert time.perf_counter() - t0 < 0.5                       # ~0.05 s; generous bound for a shared machine
+    assert time.perf_counter() - t0 < 0.5
 
 
 @pytest.mark.parametrize("method", ["logistic", "quantile"])
@@ -405,9 +390,9 @@ def test_harm_scorer_deterministic_picklable_and_informative(method):
     s2 = m2.score(feats)
     np.testing.assert_array_equal(s1, s2)
     np.testing.assert_array_equal(pickle.loads(pickle.dumps(m2)).score(feats), s2)
-    np.testing.assert_array_equal(m2.score(X), s2)                # dict and matrix input agree
+    np.testing.assert_array_equal(m2.score(X), s2)
     harm = dps < -1.0
     auroc = stats.mannwhitneyu(s2[harm], s2[~harm]).statistic / (harm.sum() * (~harm).sum())
-    assert auroc > 0.8                                            # larger score = more harmful
-    const = sg.HarmScorer().fit(feats, np.full(n, 5.0))           # single class: constant score, no crash
+    assert auroc > 0.8
+    const = sg.HarmScorer().fit(feats, np.full(n, 5.0))
     assert np.all(const.score(feats) == 0.0)

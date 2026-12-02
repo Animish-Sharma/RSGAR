@@ -61,7 +61,6 @@ def count_li_brown(monkeypatch):
     return calls
 
 
-# --------------------------------------------------------------------------- default = native
 def test_default_config_is_native_and_equals_config_without_the_keys(contaminated_samples):
     cfg = load_config(str(DEFAULT_YAML))
     assert cfg["restoration"]["high_operator"] == "native"
@@ -71,7 +70,7 @@ def test_default_config_is_native_and_equals_config_without_the_keys(contaminate
     rest = {k: v for k, v in cfg["restoration"].items() if k not in ("high_operator", "li_brown_medium_mix")}
     with_keys = RSGAR({"restoration": cfg["restoration"]})
     absent = RSGAR({"restoration": rest})
-    absent.cfg["restoration"].pop("high_operator", None)          # also if the built-in defaults gain the keys
+    absent.cfg["restoration"].pop("high_operator", None)
     absent.cfg["restoration"].pop("li_brown_medium_mix", None)
     assert "high_operator" not in absent.cfg["restoration"]
     explicit = RSGAR({"restoration": {**rest, "high_operator": "native", "li_brown_medium_mix": 0.7}})
@@ -84,7 +83,6 @@ def test_default_config_is_native_and_equals_config_without_the_keys(contaminate
             r = model.restore(mix, keep_branches=True, **kw)
             assert np.array_equal(r.restored, ref.restored)
             assert set(r.branches) == set(ref.branches) and "li_brown" not in r.branches
-    # native ignores li_brown_precomputed altogether (here: an array of the wrong shape)
     r = absent.restore(mix, severity_override=s_abs, li_brown_precomputed=np.zeros((3, 3, 3), np.float32))
     assert np.array_equal(r.restored, absent.restore(mix, severity_override=s_abs).restored)
 
@@ -95,7 +93,6 @@ def test_native_never_calls_li_brown(count_li_brown, contaminated_samples):
     assert count_li_brown == []
 
 
-# --------------------------------------------------------------------------- identity at S == 0
 @pytest.mark.parametrize("mix", [0.0, 1.0])
 def test_hybrid_identity_when_severity_is_zero(scenes, count_li_brown, mix):
     """Same bounds as test_rsgar_identity_on_clean_image_when_severity_is_zero, and equal to native."""
@@ -107,10 +104,9 @@ def test_hybrid_identity_when_severity_is_zero(scenes, count_li_brown, mix):
         assert psnr(r.restored, img) > 42.0, name
         assert epi(r.restored, img) > 0.98, name
         assert np.array_equal(r.restored, native.restore(img, severity_override=zero).restored), name
-    assert count_li_brown == []          # no regime uses the layer separation, so it is not even run
+    assert count_li_brown == []
 
 
-# --------------------------------------------------------------------------- low regime untouched
 @pytest.mark.parametrize("mix", [0.0, 0.5, 1.0])
 def test_low_severity_pixels_equal_native_outside_blending_footprint(scenes, mix):
     """Margin: 4 * 2**(levels-1) = 64 px for the default 5 pyramid levels.
@@ -129,13 +125,12 @@ def test_low_severity_pixels_equal_native_outside_blending_footprint(scenes, mix
     margin = 4 * 2 ** (5 - 1)
     far = slice(0, 144 - margin)
     assert np.max(np.abs(hyb.restored[:, far] - nat.restored[:, far])) <= 1e-6
-    assert np.array_equal(hyb.branches["low"], nat.branches["low"])          # the Low branch itself is native's
-    assert np.max(np.abs(hyb.restored[:, 200:] - nat.restored[:, 200:])) > 0.05   # ... while High does change
+    assert np.array_equal(hyb.branches["low"], nat.branches["low"])
+    assert np.max(np.abs(hyb.restored[:, 200:] - nat.restored[:, 200:])) > 0.05
     if mix == 0.0:
         assert np.array_equal(hyb.branches["medium"], nat.branches["medium"])
 
 
-# --------------------------------------------------------------------------- high regime improves
 @pytest.mark.parametrize("lb_params", [None, LEGACY_PARAMS, RELEASED_PARAMS], ids=["config", "legacy", "released"])
 @pytest.mark.parametrize("pair", [("astronaut", "motorcycle"), ("astronaut", "chelsea")])
 def test_hybrid_beats_native_where_high_severity_covers_a_blurred_reflection(scenes, pair, lb_params):
@@ -153,10 +148,9 @@ def test_hybrid_beats_native_where_high_severity_covers_a_blurred_reflection(sce
     mse_hyb = float(np.mean((hyb[mask] - truth[mask]) ** 2))
     assert mse_hyb < mse_nat, (mse_hyb, mse_nat)
     assert psnr(hyb, truth, mask) > psnr(nat, truth, mask) + 1.0
-    assert psnr(hyb, truth, mask) > psnr(mixture, truth, mask)               # and better than doing nothing
+    assert psnr(hyb, truth, mask) > psnr(mixture, truth, mask)
 
 
-# --------------------------------------------------------------------------- inspectable branches
 def test_branches_expose_the_li_brown_output(scenes):
     _, mixture, _ = _blurred_reflection_case(scenes, "astronaut", "chelsea")
     sev = _three_band_severity()
@@ -169,10 +163,8 @@ def test_branches_expose_the_li_brown_output(scenes):
     expected = li_brown_restore(mixture, **model.cfg["li_brown"])
     assert np.array_equal(hyb.branches["li_brown"], expected)
     assert np.array_equal(model.li_brown_output(mixture), expected)
-    # the High branch that enters the blend is the Li & Brown output (sRGB -> linear -> sRGB round trip)
     assert np.max(np.abs(hyb.branches["high"] - expected)) < 1e-4
     assert _hybrid().restore(mixture, severity_override=sev).branches == {}
-    # with keep_branches the branch is shown even when no regime uses it; the output is unaffected
     zero = np.zeros_like(sev)
     r0 = model.restore(mixture, severity_override=zero, keep_branches=True)
     assert np.array_equal(r0.branches["li_brown"], expected)
@@ -205,7 +197,6 @@ def test_medium_mix_interpolates_between_native_medium_and_li_brown(scenes):
     assert np.max(np.abs(half.restored - nat.restored)) > 0.01
 
 
-# --------------------------------------------------------------------------- one solve per image
 def test_li_brown_runs_once_or_uses_the_precomputed_output(scenes, count_li_brown):
     _, mixture, _ = _blurred_reflection_case(scenes, "astronaut", "chelsea")
     sev = _three_band_severity()
@@ -217,14 +208,13 @@ def test_li_brown_runs_once_or_uses_the_precomputed_output(scenes, count_li_brow
     again = model.restore(mixture, severity_override=sev, keep_branches=True, li_brown_precomputed=pre)
     other = model.restore(mixture, severity_override=sev, rcfg_override={"severity_floor": 0.3},
                           li_brown_precomputed=pre)
-    assert count_li_brown == [1, 1]                               # no further solve
+    assert count_li_brown == [1, 1]
     assert np.array_equal(again.restored, ref.restored) and np.array_equal(other.restored, ref.restored)
     assert np.array_equal(again.branches["li_brown"], pre)
     with pytest.raises(ValueError, match="li_brown_precomputed"):
         model.restore(mixture, severity_override=sev, li_brown_precomputed=pre[:100])
 
 
-# --------------------------------------------------------------------------- validation
 def test_unknown_high_operator_and_bad_mix_are_rejected(clean_image):
     with pytest.raises(ValueError, match="high_operator"):
         RSGAR({"restoration": {"high_operator": "librown"}})
@@ -238,6 +228,5 @@ def test_unknown_high_operator_and_bad_mix_are_rejected(clean_image):
         model.restore(clean_image, severity_override=zero, rcfg_override={"high_operator": "Li & Brown"})
     with pytest.raises(ValueError, match="high_operator"):
         model.restore(clean_image, severity_override=zero, rcfg_override={"high_operator": None})
-    # the override accepted by the tuner's grid: high_operator at the top level of the restoration override
     r = model.restore(clean_image, severity_override=zero, rcfg_override={"high_operator": "li_brown"})
     assert psnr(r.restored, clean_image) > 42.0

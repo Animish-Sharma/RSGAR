@@ -15,9 +15,9 @@ torch = pytest.importorskip("torch")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from rsgar import learned_severity as LS  # noqa: E402
+from rsgar import learned_severity as LS
 
-SMALL = {"widths": [8, 12, 16, 24, 32]}          # same depth and stride as the default, quick on one CPU thread
+SMALL = {"widths": [8, 12, 16, 24, 32]}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -39,7 +39,7 @@ def test_default_model_is_within_the_parameter_budget():
     n = LS.count_parameters(model)
     assert n == sum(p.numel() for p in model.parameters())
     assert 1_000_000 < n <= LS.MAX_PARAMETERS == 3_000_000
-    assert n == 2_524_217                        # the count quoted in the module docstring and the reports
+    assert n == 2_524_217
     assert model.stride == 16 and model.in_channels == 3
     assert LS.DEFAULT_MODEL_CONFIG["extra_channels"] == []
 
@@ -61,7 +61,6 @@ def test_predict_shape_dtype_range_for_odd_sizes(small_model, shape):
     assert s.dtype == np.float32
     assert s.flags["C_CONTIGUOUS"]
     assert np.all(np.isfinite(s)) and float(s.min()) >= 0.0 and float(s.max()) <= 1.0
-    # what RSGAR.restore does with a severity_override must leave the map unchanged
     assert np.array_equal(np.clip(s, 0, 1).astype(np.float32), s)
 
 
@@ -81,7 +80,7 @@ def test_prediction_on_a_stride_multiple_equals_the_plain_forward_pass(small_mod
     with torch.no_grad():
         ref = torch.sigmoid(small_model(torch.from_numpy(img.transpose(2, 0, 1))[None]))[0, 0].numpy()
     assert np.allclose(LS.predict_severity(img, small_model, "cpu"), ref, atol=1e-6)
-    with pytest.raises(ValueError):                       # the bare network insists on multiples of the stride
+    with pytest.raises(ValueError):
         small_model(torch.zeros(1, 3, 40, 40))
 
 
@@ -90,8 +89,8 @@ def test_pad_to_stride_reflects_and_crops_back():
     y, (h, w) = LS.pad_to_stride(x, 4)
     assert (h, w) == (5, 7) and y.shape == (2, 3, 8, 8)
     assert torch.equal(y[..., :5, :7], x)
-    assert torch.equal(y[..., 5, :7], x[..., 3, :])       # reflection (the border row is not repeated)
-    z, _ = LS.pad_to_stride(x[..., :2, :2], 16)           # too small to reflect: edge replication
+    assert torch.equal(y[..., 5, :7], x[..., 3, :])
+    z, _ = LS.pad_to_stride(x[..., :2, :2], 16)
     assert z.shape[-2:] == (16, 16) and torch.equal(z[..., 15, 15], x[..., 1, 1])
     same, _ = LS.pad_to_stride(torch.zeros(1, 3, 32, 16), 16)
     assert same.shape == (1, 3, 32, 16)
@@ -100,7 +99,7 @@ def test_pad_to_stride_reflects_and_crops_back():
 def test_save_load_round_trip_with_weights_only(tmp_path, small_model):
     cfg = LS.model_config({**SMALL, "selected_epoch": 7, "note": "unit test"})
     path = LS.save_severity_model(tmp_path / "net.pt", small_model, cfg)
-    payload = torch.load(str(path), map_location="cpu", weights_only=True)     # nothing in the file needs pickle
+    payload = torch.load(str(path), map_location="cpu", weights_only=True)
     assert set(payload) == {"format", "state_dict", "config_json"}
     assert all(isinstance(v, torch.Tensor) for v in payload["state_dict"].values())
     assert json.loads(payload["config_json"])["widths"] == SMALL["widths"]
@@ -137,7 +136,7 @@ def test_source_grouped_split_has_no_source_overlap():
     assert va_src == set(sp["val_sources"]) and tr_src == set(sp["train_sources"])
     n = sp["n_sources"]
     assert n == len(set(sources)) and len(sp["val_sources"]) == round(0.15 * n)
-    assert sp == LS.source_grouped_split(sources, 0.15, seed=0)             # deterministic
+    assert sp == LS.source_grouped_split(sources, 0.15, seed=0)
     assert sp["val_sources"] != LS.source_grouped_split(sources, 0.15, seed=1)["val_sources"]
     with pytest.raises(ValueError):
         LS.source_grouped_split(["a", "a"], 0.15)
@@ -156,9 +155,6 @@ def test_real_split_file_is_source_disjoint_if_present():
     assert 0.10 <= share <= 0.20
 
 
-# --------------------------------------------------------------------------
-# helpers of scripts/eval_learned_severity.py (pure functions, no image is read)
-# --------------------------------------------------------------------------
 @pytest.fixture(scope="module")
 def eval_script():
     import importlib.util
@@ -176,7 +172,7 @@ def test_eval_csv_columns_and_arms(eval_script):
         assert col in E.REAL_FIELDS and col in E.SYNTH_FIELDS
     assert E.MAIN_ARMS == ("input", "rsgar_classical", "rsgar_learned", "rsgar_oracle")
     assert set(E.MAIN_ARMS) < set(E.SYNTH_ARMS) and set(E.SYNTH_ARMS) == set(E.ARM_LABELS)
-    assert E.clamp_workers(8) == 2 and E.clamp_workers(0) == 1          # never more than two worker processes
+    assert E.clamp_workers(8) == 2 and E.clamp_workers(0) == 1
     assert (E.TAU1, E.TAU2) == (0.25, 0.60)
 
 
@@ -193,7 +189,6 @@ def test_eval_selection_rule_prefers_an_admissible_variant(eval_script, tmp_path
         rows.append({"image": img, "source": src, "estimator": "input", "config": "input", "PSNR": 20.0, "PSNR_low": 30.0,
                      "PSNR_med": 20.0, "PSNR_high": 12.0, "PSNR_masked": 17.0})
         for gi in range(len(grid)):
-            # "bold": higher PSNR but 3 dB of low-severity loss everywhere; "careful": lower PSNR, no loss at config 1
             rows.append({"image": img, "source": src, "estimator": "bold", "config": gi, "PSNR": 23.0, "PSNR_low": 27.0,
                          "PSNR_med": 21.0, "PSNR_high": 15.0, "PSNR_masked": 19.0})
             rows.append({"image": img, "source": src, "estimator": "careful", "config": gi, "PSNR": 21.0 + gi,
@@ -205,4 +200,4 @@ def test_eval_selection_rule_prefers_an_admissible_variant(eval_script, tmp_path
     assert len(inputs) == 10 and inp["PSNR"] == pytest.approx(20.0)
     assert not records["bold"]["any_admissible"] and records["careful"]["any_admissible"]
     assert records["careful"]["selected"]["severity_floor"] == 0.4
-    assert chosen == "careful"                      # admissible before fallback, although "bold" has the higher PSNR
+    assert chosen == "careful"

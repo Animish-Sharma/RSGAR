@@ -43,14 +43,10 @@ from skimage.metrics import structural_similarity
 from ..utils import luminance
 
 MSE_FLOOR = 1e-10
-CLEAN_ORACLE_THR = 0.10   # a pixel is "clean" when its absolute oracle severity is below this
-CLEAN_FP_THR = 0.17       # ... and a false positive when the estimate exceeds this (= tau1 - delta, the
-#                           severity at which the default Low-regime membership starts to drop below 1)
+CLEAN_ORACLE_THR = 0.10
+CLEAN_FP_THR = 0.17
 
 
-# ==========================================================================
-# Global metrics
-# ==========================================================================
 def psnr(x: np.ndarray, ref: np.ndarray, mask: Optional[np.ndarray] = None) -> float:
     e = (x.astype(np.float64) - ref.astype(np.float64)) ** 2
     if mask is not None:
@@ -131,7 +127,6 @@ def reflection_suppression_ratio(x: np.ndarray, inp: np.ndarray, ref: np.ndarray
     return float(1.0 - np.mean(e_out) / den)
 
 
-# ---------------------------------------------------------------- GMSD
 def gmsd(x: np.ndarray, ref: np.ndarray, c: float = 170.0) -> float:
     """Gradient Magnitude Similarity Deviation (Xue et al. 2014), 0–255 luma."""
     def prep(im):
@@ -146,7 +141,6 @@ def gmsd(x: np.ndarray, ref: np.ndarray, c: float = 170.0) -> float:
     return float(q.std())
 
 
-# ---------------------------------------------------------------- FSIM
 def _fft_grid(rows: int, cols: int):
     def rng(n):
         return (np.arange(-(n - 1) / 2, (n - 1) / 2 + 1) / (n - 1)) if n % 2 else (np.arange(-n / 2, n / 2) / n)
@@ -248,9 +242,6 @@ def fsim(x: np.ndarray, ref: np.ndarray, color: bool = False) -> float:
     return float(np.sum(s_pc * s_g * sc * pcm) / np.sum(pcm))
 
 
-# ==========================================================================
-# Bundles
-# ==========================================================================
 def full_reference_metrics(x: np.ndarray, ref: np.ndarray, inp: Optional[np.ndarray] = None,
                            with_fsim: bool = True) -> Dict[str, float]:
     out = {"PSNR": psnr(x, ref), "SSIM": ssim(x, ref), "GMSD": gmsd(x, ref), "EPI": epi(x, ref)}
@@ -282,9 +273,6 @@ def regime_masks(s_gt_abs: np.ndarray, tau1: float = 0.25, tau2: float = 0.60) -
     return {"low": s_gt_abs < tau1, "med": (s_gt_abs >= tau1) & (s_gt_abs < tau2), "high": s_gt_abs >= tau2}
 
 
-# ==========================================================================
-# Severity-map metrics (RQ1)
-# ==========================================================================
 def auroc(scores: np.ndarray, labels: np.ndarray) -> float:
     """Rank-based (Mann–Whitney) AUROC."""
     labels = labels.astype(bool).ravel()
@@ -292,7 +280,7 @@ def auroc(scores: np.ndarray, labels: np.ndarray) -> float:
     npos, nneg = labels.sum(), (~labels).sum()
     if npos == 0 or nneg == 0:
         return float("nan")
-    r = rankdata(scores)  # average ranks for ties
+    r = rankdata(scores)
     return float((r[labels].sum() - npos * (npos + 1) / 2) / (npos * nneg))
 
 
@@ -350,12 +338,9 @@ def severity_metrics(s_est: np.ndarray, s_gt_rel: np.ndarray, s_gt_abs: np.ndarr
     return out
 
 
-# ==========================================================================
-# Masked metrics (Gen-SIRR) and SIR2 benchmark metrics (SI, LMSE)
-# ==========================================================================
-REFLECTION_MASK_THR = 5.0 / 255.0   # Gen-SIRR (arXiv 2512.06358): reflection mask |I - T| > 5/255
-_MASK_TIE_TOL = 1e-6                # a difference of exactly 5 grey levels is not "> 5/255" (float32 rounding)
-SI_C = (0.03 * 1.0) ** 2            # stabiliser of the structure index = SSIM's C2 for a data range of 1
+REFLECTION_MASK_THR = 5.0 / 255.0
+_MASK_TIE_TOL = 1e-6
+SI_C = (0.03 * 1.0) ** 2
 
 
 def reflection_mask(mixture: np.ndarray, target: np.ndarray, threshold: float = REFLECTION_MASK_THR) -> np.ndarray:

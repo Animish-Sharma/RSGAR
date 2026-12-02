@@ -97,14 +97,12 @@ def main() -> int:
         json.dump(S, fh, indent=1, default=lambda o: None if isinstance(o, float) and not math.isfinite(o) else o)
 
     L: List[str] = []
-    # data
     L += ["### Data folders after de-duplication", "", "| Folder | Candidates | Written | Dropped |", "|---|---:|---:|---:|"]
     drops: Dict[str, int] = {}
     for d in dedup.get("dropped", []):
         drops[d["folder"]] = drops.get(d["folder"], 0) + 1
     for k, n in (dedup.get("n_written") or {}).items():
         L.append(f"| `{k}` | {dedup['n_candidates'].get(k)} | {n} | {drops.get(k, 0)} |")
-    # target chain
     chk = tuning.get("check")
     if chk:
         L += ["", "### Target recipe, before / after each step (check set, synthetic calibration pairs)", "",
@@ -137,7 +135,7 @@ def main() -> int:
             rr = [r for r in rows if r["set"] == s]
             if not rr:
                 continue
-            m = lambda k: float(np.mean([float(r[k]) for r in rr]))  # noqa: E731
+            m = lambda k: float(np.mean([float(r[k]) for r in rr]))
             L.append(f"| {s} | {len(rr)} | {f(m('reflection_mask_fraction'))} | {f(m('pair_target_mean'))} | "
                      f"{f(m('pair_target_high'))} | {f(m('real_target_mean'))} | {f(m('real_target_high'))} |")
     if runs:

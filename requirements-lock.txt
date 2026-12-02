@@ -1,0 +1,17 @@
+# Exact versions the rsgar command and the test suite were checked with (Python 3.12, 2026-12-01).
+# The saved models (severity calibration, safety gates) are scikit-learn pickles: keep scikit-learn at this version.
+numpy==2.5.4
+scipy==1.18.1
+scikit-image==0.26.0
+scikit-learn==1.9.1
+opencv-python-headless==5.0.0.93
+pyyaml==6.0.3
+joblib==1.6.0
+tqdm==4.70.1
+matplotlib==3.11.2
+pytest
+# deep mode (optional), CPU build:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+# or a CUDA build, e.g. --index-url https://download.pytorch.org/whl/cu128
+# torchvision==0.26.0 (same index) is needed only by scripts/run_deep_baselines.py (DSRNet) and its tests,
+# not by the rsgar command.

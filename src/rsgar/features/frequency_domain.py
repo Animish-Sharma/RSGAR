@@ -59,7 +59,7 @@ def spectral_features(gray: np.ndarray, block: int = 32, stride: int = 16):
     coeff = sfft.dctn(w * taper, type=2, axes=(1, 2), norm="ortho")
     power = coeff.reshape(len(w), -1) ** 2
     onehot, rad = _radial_bins(block)
-    pr = power @ onehot.T + 1e-10          # (nwin, nbins)
+    pr = power @ onehot.T + 1e-10
     lo, mid_lo, mid_hi, hi = 1, block // 8, block // 4, block // 2
     sel = np.arange(lo, block)
     logf = np.log(rad[sel] + 0.5)

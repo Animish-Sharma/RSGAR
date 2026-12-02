@@ -44,8 +44,7 @@ def cfg(runner):
     return runner.load_config(str(ROOT / "configs" / "default_config.yaml"))
 
 
-# ------------------------------------------------------------------ synthetic stage-0 results
-TAIL_IMAGES = (0, 1, 2)       # one image of each of three sources, i.e. one per fold with 18 images / 6 sources
+TAIL_IMAGES = (0, 1, 2)
 
 
 def fake_tune_map(runner, lb_gain=0.5, lb_tail=False, base_loss=0.6):
@@ -83,30 +82,27 @@ def fake_tune_map(runner, lb_gain=0.5, lb_tail=False, base_loss=0.6):
 
 def _tune(runner, cfg, n=18, **kw):
     fake = fake_tune_map(runner, **kw)
-    # the tests below describe the native / Li & Brown search; the default search (which adds the yang operator)
-    # is covered by tests/test_integration_rq.py
     tuned, record = runner.tune_stage(fake, "calib", list(range(n)), cfg, high_operators=("native", "li_brown"))
-    return tuned, json.loads(json.dumps(record, default=float)), fake      # as read back from tuning.json
+    return tuned, json.loads(json.dumps(record, default=float)), fake
 
 
-# ------------------------------------------------------------------ experiment runner: RQ2 method lists
 def test_rq2_operator_methods_when_tuned_operator_is_native(runner, cfg):
     assert runner.high_operator_of(cfg) == "native"
-    for c in (cfg, {"restoration": {}}, {}):                  # a config without the key is native
+    for c in (cfg, {"restoration": {}}, {}):
         meths = runner.rq2_operator_methods(c)
         assert [m["name"] for m in meths] == ["RSGAR + Li & Brown high operator",
                                               "RSGAR + Li & Brown high operator (oracle S)"]
         assert [m["oracle"] for m in meths] == [False, True]
         assert all(m["over"] == {"high_operator": "li_brown"} and m["high_operator"] == "li_brown" for m in meths)
-    assert runner.RSGAR_HYBRID_ORACLE == f"{runner.RSGAR_HYBRID} (oracle S)"          # named like "RSGAR (oracle S)"
+    assert runner.RSGAR_HYBRID_ORACLE == f"{runner.RSGAR_HYBRID} (oracle S)"
     assert runner.RSGAR_ORACLE == f"{runner.RSGAR_MAIN} (oracle S)"
     fsim = runner.rq2_fsim_methods(cfg)
     assert {runner.RSGAR_HYBRID, runner.RSGAR_HYBRID_ORACLE, "RSGAR", "RSGAR (oracle S)", "Input"} <= set(fsim)
     targets = runner.rq2_comparison_targets(cfg)
     assert targets[:9] == ["Uniform classical λ_low", "Uniform classical λ_med", "Uniform classical λ_high",
                            "Uniform RSGAR-ops S≡0.25", "Uniform RSGAR-ops S≡0.5", "Uniform RSGAR-ops S≡0.75",
-                           "Uniform RSGAR-ops S≡1.0", runner.LI_BROWN, "Input"]       # the earlier family, unchanged
-    assert targets[9:] == [runner.RSGAR_HYBRID]                                       # the oracle row is no target
+                           "Uniform RSGAR-ops S≡1.0", runner.LI_BROWN, "Input"]
+    assert targets[9:] == [runner.RSGAR_HYBRID]
     assert runner.RSGAR_NATIVE not in fsim + targets
 
 
@@ -138,7 +134,6 @@ def test_rq2_summary_adds_the_operator_row_with_the_statistics_of_the_other_targ
         json.dumps(rq2, default=float)
 
 
-# ------------------------------------------------------------------ experiment runner: variants and ablations
 def test_variant_configs_set_only_their_keys(runner, cfg):
     cfg["restoration"].update({"severity_floor": 0.1, "high_operator": "li_brown"})
     before = copy.deepcopy(cfg)
@@ -148,18 +143,16 @@ def test_variant_configs_set_only_their_keys(runner, cfg):
     for name, over in expect.items():
         assert runner.variant_override(name) == over
         v = runner.variant_config(cfg, name)
-        assert v["restoration"] == {**before["restoration"], **over}          # nothing else in `restoration` moves
+        assert v["restoration"] == {**before["restoration"], **over}
         assert {k: x for k, x in v.items() if k != "restoration"} == {k: x for k, x in before.items()
                                                                        if k != "restoration"}
-    assert cfg == before                                                      # the input config is not modified
+    assert cfg == before
     assert runner.variant_config(cfg, "full") == before
-    runner.variant_override("no_variational")["track_mix"] = 9                # a copy, not the table entry
+    runner.variant_override("no_variational")["track_mix"] = 9
     assert runner.SIMPLIFY_VARIANTS["no_variational"] == {"track_mix": 0.0}
     with pytest.raises(KeyError):
         runner.variant_override("no_such_variant")
-    # simplest first, the full pipeline last
     assert runner.SIMPLIFY_ORDER == ("no_variational_per_pixel_blend", "no_variational", "per_pixel_blend", "full")
-    # the variants use the switches of the RQ2 ablation rows
     assert runner.SIMPLIFY_VARIANTS["no_variational"] == runner.RQ2_ABLATIONS["RSGAR w/o variational"]
     assert runner.SIMPLIFY_VARIANTS["per_pixel_blend"] == runner.RQ2_ABLATIONS["RSGAR w/o pyramid"]
 
@@ -169,7 +162,7 @@ def test_ablation_rows_are_kept_and_noops_are_detected(runner, cfg):
     veil = runner.RQ2_ABLATIONS["RSGAR veil-only"]
     assert {k: v for k, v in veil.items() if k != "high_operator"} == {"track_mix": 0.0, "medium": {"kappa": 0.0},
                                                                          "high": {"kappa": 0.0}}
-    assert veil["high_operator"] == "native"            # "veil subtraction only" also when the pipeline is the hybrid
+    assert veil["high_operator"] == "native"
     assert runner.rq2_ablation_noops(cfg) == []
     assert runner.rq2_ablation_noops(runner.variant_config(cfg, "no_variational")) == ["RSGAR w/o variational"]
     assert runner.rq2_ablation_noops(runner.variant_config(cfg, "per_pixel_blend")) == ["RSGAR w/o pyramid"]
@@ -178,7 +171,7 @@ def test_ablation_rows_are_kept_and_noops_are_detected(runner, cfg):
     both["restoration"]["high_operator"] = "li_brown"
     assert runner.rq2_ablation_noops(both) == ["RSGAR w/o variational", "RSGAR w/o pyramid"]
     legacy = copy.deepcopy(cfg)
-    legacy["restoration"].pop("high_operator")          # tuned_config.yaml of an older run
+    legacy["restoration"].pop("high_operator")
     assert runner.rq2_ablation_noops(legacy) == []
 
 
@@ -197,13 +190,11 @@ def test_tail_share_limit_and_li_brown_need_are_read_from_the_config(runner, cfg
         "severity_floor": 0.2, "veil": {"dcp_power": 2.0}, "high_operator": "native"}
 
 
-# ------------------------------------------------------------------ experiment runner: stage tune
 def test_tune_stage_searches_the_operator_and_writes_fold_and_simplification_numbers(runner, cfg):
     before = copy.deepcopy(cfg)
     tuned, rec, fake = _tune(runner, cfg, lb_gain=0.5)
     assert cfg == before
     assert fake.calls == [("tune (calib)", 18, 40), ("simplify (calib)", 18, 4)]
-    # operating point: floor x power x operator, chosen on the fake calibration rows
     assert rec["search"] == {"severity_floor": [0.0, 0.1, 0.2, 0.3, 0.4], "dcp_power": [1.0, 2.0],
                              "high_operator": ["native", "li_brown"], "li_brown_medium_mix": [0.0, 0.5, 1.0]}
     assert len(rec["grid"]) == 40 and [g["index"] for g in rec["grid"]] == list(range(40))
@@ -212,7 +203,7 @@ def test_tune_stage_searches_the_operator_and_writes_fold_and_simplification_num
     sel = rec["selected"]
     assert sel == rec["grid"][rec["selected_index"]] and rec["selected_index"] == 10
     assert (sel["severity_floor"], sel["veil"], sel["high_operator"]) == (0.0, {"dcp_power": 1.0}, "li_brown")
-    assert sel["li_brown_medium_mix"] == 0.0                    # equal fake gain for every mix: the lowest index wins
+    assert sel["li_brown_medium_mix"] == 0.0
     assert rec["selected_high_operator"] == "li_brown"
     for key in ("fold_low_loss", "fold_tail_share", "fold_n_low", "fold_n_tail", "fold_PSNR"):
         assert all(len(g[key]) == 3 for g in rec["grid"])
@@ -223,7 +214,6 @@ def test_tune_stage_searches_the_operator_and_writes_fold_and_simplification_num
     assert rec["any_admissible"] and not rec["fallback_used"] and rec["selection"] == "admissible_max_psnr"
     assert rec["rule_id"] == "worst_fold_tail" and rec["n_folds"] == 3 and len(rec["folds"]) == 3
     assert rec["n_images"] == 18 and rec["n_sources"] == 6
-    # simplification at that point: no variational track is 0.01 dB below the full pipeline, the other two 0.2 dB
     simp = rec["simplification"]
     assert simp["chosen"] == "no_variational" and simp["reason"] == "simplest_qualifying_variant"
     assert simp["reference"] == "full" and not simp["fallback_used"] and simp["best_variant"] == "full"
@@ -240,8 +230,7 @@ def test_tune_stage_searches_the_operator_and_writes_fold_and_simplification_num
         assert {"label", "override", "PSNR", "PSNR_low", "PSNR_high", "fold_low_loss", "fold_tail_share",
                 "worst_fold_low_loss", "worst_fold_tail_share", "within_tol", "admissible"} <= set(st)
     assert simp["chosen_stats"] == v["no_variational"] and simp["chosen_label"] == runner.SIMPLIFY_LABELS["no_variational"]
-    assert simp["reference_check"]["abs_diff"] == pytest.approx(0.0, abs=1e-9)   # full variant = selected grid point
-    # tuned config: operating point, operator and the adopted variant; nothing else
+    assert simp["reference_check"]["abs_diff"] == pytest.approx(0.0, abs=1e-9)
     rc = tuned["restoration"]
     assert (rc["severity_floor"], rc["veil"]["dcp_power"], rc["high_operator"]) == (0.0, 1.0, "li_brown")
     assert rc["track_mix"] == 0.0 and rc["pyramid_levels"] == before["restoration"]["pyramid_levels"]
@@ -257,7 +246,6 @@ def test_tune_stage_searches_the_operator_and_writes_fold_and_simplification_num
 
 
 def test_tune_stage_applies_the_tail_share_limit_from_the_config(runner, cfg):
-    # the hybrid has the higher PSNR but one image per fold (1 of 6 = 17 %) loses 1.5 dB in low-severity regions
     tuned, rec, _ = _tune(runner, cfg, lb_gain=0.5, lb_tail=True)
     hyb = [g for g in rec["grid"] if g["high_operator"] == "li_brown"]
     assert all(g["admissible_mean_loss"] and not g["admissible_tail"] and not g["admissible"] for g in hyb)
@@ -266,18 +254,16 @@ def test_tune_stage_applies_the_tail_share_limit_from_the_config(runner, cfg):
     assert rec["selected"]["high_operator"] == "native" and tuned["restoration"]["high_operator"] == "native"
     assert rec["selected"]["PSNR"] < hyb[0]["PSNR"]
     assert [m["name"] for m in runner.rq2_operator_methods(tuned)] == [runner.RSGAR_HYBRID, runner.RSGAR_HYBRID_ORACLE]
-    # with tuning.max_tail_share = 0.2 the same rows make the hybrid admissible
     cfg["tuning"]["max_tail_share"] = 0.2
     tuned, rec, _ = _tune(runner, cfg, lb_gain=0.5, lb_tail=True)
     assert rec["max_tail_share"] == 0.2 and rec["simplification"]["max_tail_share"] == 0.2
     assert rec["selected"]["high_operator"] == "li_brown" and tuned["tuning"] == {"max_tail_share": 0.2}
-    # a config without the tuning section uses the default limit
     cfg.pop("tuning")
     assert _tune(runner, cfg, lb_gain=0.5, lb_tail=True)[1]["max_tail_share"] == 0.10
 
 
 def test_tune_stage_falls_back_and_runs_on_two_images(runner, cfg):
-    tuned, rec, _ = _tune(runner, cfg, lb_gain=-0.5, base_loss=2.0)       # every setting loses > 1 dB everywhere
+    tuned, rec, _ = _tune(runner, cfg, lb_gain=-0.5, base_loss=2.0)
     assert not rec["any_admissible"] and rec["fallback_used"] and rec["selection"] == "fallback_least_violation"
     assert not rec["selected"]["admissible"] and rec["selected"]["violation"] > 0
     assert rec["selected"]["severity_floor"] == 0.4 and rec["selected"]["high_operator"] == "native"
@@ -285,7 +271,7 @@ def test_tune_stage_falls_back_and_runs_on_two_images(runner, cfg):
     assert simp["chosen"] == "full" and simp["fallback_used"] and simp["adopted_override"] == {}
     assert tuned["restoration"]["track_mix"] == cfg["restoration"]["track_mix"]
     assert tuned["restoration"]["severity_floor"] == 0.4
-    tuned, rec, fake = _tune(runner, cfg, n=2)                            # --max-images 2: two sources, two folds
+    tuned, rec, fake = _tune(runner, cfg, n=2)
     assert rec["n_images"] == 2 and rec["n_folds"] == 2 and len(rec["selected"]["fold_tail_share"]) == 2
     assert rec["simplification"]["n_folds"] == 2 and rec["simplification"]["chosen"] in runner.SIMPLIFY_VARIANTS
     assert fake.calls == [("tune (calib)", 2, 40), ("simplify (calib)", 2, 4)]
@@ -311,7 +297,6 @@ def test_simplification_record_keeps_the_full_pipeline_when_simpler_variants_are
     assert rec["input"]["PSNR"] == 20.0
 
 
-# ------------------------------------------------------------------ report: method lists
 def test_report_and_runner_agree_on_the_new_method_names(runner, report):
     assert (report.HYB, report.HYB_ORA, report.NAT) == (runner.RSGAR_HYBRID, runner.RSGAR_HYBRID_ORACLE,
                                                         runner.RSGAR_NATIVE)
@@ -321,15 +306,15 @@ def test_report_and_runner_agree_on_the_new_method_names(runner, report):
     assert {k for k, _ in report.COMPONENT_ABLATIONS} == set(runner.RQ2_ABLATIONS)
     assert set(report.SIMPLIFY_REASONS) == {"psnr_below_tol", "mean_loss", "tail_share"}
     colours = [report.D.METHOD_COLORS[m] for m in (report.RS, report.ORA, report.LB, report.HYB, report.HYB_ORA)]
-    assert len(set(colours)) == len(colours)                    # the new series do not reuse another method's hue
+    assert len(set(colours)) == len(colours)
 
 
 def test_report_lists_the_operator_rows_that_are_present(report):
     base = ["Input", report.UNIF, report.LB, report.CONST, report.RS, report.ORA]
     row = {"PSNR_low": 34.0, "PSNR_high": 15.0, "SSIM_low": 0.9, "RSR_high": 0.2}
     old = {m: dict(row) for m in base}
-    native = {**old, report.HYB: dict(row), report.HYB_ORA: dict(row)}        # tuned operator: native
-    hybrid = {**old, report.NAT: dict(row)}                                   # tuned operator: li_brown
+    native = {**old, report.HYB: dict(row), report.HYB_ORA: dict(row)}
+    hybrid = {**old, report.NAT: dict(row)}
     assert report.rq2_figure_methods(old) == base and report.rq2_table_order(old) == base
     assert report.rq2_figure_methods(native) == base + [report.HYB, report.HYB_ORA]
     assert report.rq2_table_order(native)[-4:] == [report.RS, report.ORA, report.HYB, report.HYB_ORA]
@@ -343,7 +328,6 @@ def test_report_lists_the_operator_rows_that_are_present(report):
     assert report.HYB_ORA not in report.RQ2_STATS_BASELINES
 
 
-# ------------------------------------------------------------------ report: sentence builders
 OLD_GRID_KEYS = ("index", "high_operator", "tail_share", "fold_tail_share", "fold_n_low", "fold_n_tail",
                  "worst_fold_tail_share", "admissible_mean_loss", "admissible_tail", "violation")
 OLD_TOP_KEYS = ("simplification", "max_tail_share", "tail_loss_db", "fallback_used", "selection", "search",
@@ -361,7 +345,7 @@ def _old_style(tuning):
 
 
 def test_tuning_sentences_report_tail_share_and_operator(runner, report, cfg):
-    _, tuning, _ = _tune(runner, cfg, lb_gain=0.5, lb_tail=True)          # hybrid rejected by the tail condition
+    _, tuning, _ = _tune(runner, cfg, lb_gain=0.5, lb_tail=True)
     text = " ".join(report.tuning_sentences(tuning))
     assert "severity floor 0.0, veil DCP power 1.0, high-severity operator `native`" in text
     assert "0.60 dB, 0.60 dB, 0.60 dB (worst fold 0.60 dB, limit 1 dB)" in text
@@ -373,13 +357,13 @@ def test_tuning_sentences_report_tail_share_and_operator(runner, report, cfg):
            in text
     assert "pooled-mean rule would have selected severity floor 0.0, DCP power 1.0, high-severity operator " \
            "`li_brown`" in text and "and worst-fold tail share 17%." in text
-    _, tuning, _ = _tune(runner, cfg, lb_gain=0.5)                         # hybrid admissible and selected
+    _, tuning, _ = _tune(runner, cfg, lb_gain=0.5)
     text = " ".join(report.tuning_sentences(tuning))
     assert "high-severity operator `li_brown`" in text and "40 of 40 settings satisfy both limits in every fold." in text
     assert "`li_brown` was selected. The best admissible `native` setting (severity floor 0.0, DCP power 1.0) " \
            "reaches a mean PSNR of" in text and "(-0.50 dB relative to the selected setting)" in text
     assert "The earlier pooled-mean rule would have selected the same setting." in text
-    _, tuning, _ = _tune(runner, cfg, base_loss=2.0)                       # nothing admissible: fallback
+    _, tuning, _ = _tune(runner, cfg, base_loss=2.0)
     text = " ".join(report.tuning_sentences(tuning))
     assert "No setting satisfies both limits in every fold, so the least-violating setting" in text
     assert "its worst-fold loss is 1.60 dB (limit 1 dB) and its worst-fold tail share 100% (limit 10%)" in text
@@ -403,7 +387,7 @@ def test_tuning_and_simplification_sentences_tolerate_old_files(runner, report, 
     assert header == ["severity_floor", "dcp_power", "PSNR", "PSNR low", "PSNR high", "low loss vs input", "loss fold 1",
                       "loss fold 2", "loss fold 3", "worst fold", "admissible"]
     assert len(rows) == 10 and all(len(r) == len(header) for r in rows) and "Tail columns" not in caption
-    pooled = {"rule": "pooled rule", "n_images": 60,                        # the oldest format: no per-fold numbers
+    pooled = {"rule": "pooled rule", "n_images": 60,
               "grid": [{"severity_floor": 0.3, "veil": {"dcp_power": 2.0}, "PSNR": 21.5, "PSNR_low": 34.0,
                         "PSNR_high": 15.0, "low_loss_vs_input": 0.9}]}
     pooled["selected"] = pooled["grid"][0]
@@ -444,8 +428,7 @@ def test_simplification_sentences_read_the_decision_from_the_file(runner, report
     caption, header, rows = report.simplification_table(tuning)
     assert [r[0] for r in rows] == [runner.SIMPLIFY_LABELS[n] for n in runner.SIMPLIFY_ORDER]
     assert [r[-1] for r in rows] == ["", "yes", "", ""] and all(len(r) == len(header) for r in rows)
-    assert [r[-3] for r in rows] == ["no", "yes", "no", "yes"]                     # within tolerance
-    # nothing simpler qualifies: the full pipeline is kept; nothing qualifies at all: fallback wording
+    assert [r[-3] for r in rows] == ["no", "yes", "no", "yes"]
     simp = tuning["simplification"]
     kept = copy.deepcopy(tuning)
     kept["simplification"].update({"chosen": "full", "reason": "reference_is_simplest_qualifying",
@@ -468,7 +451,7 @@ def _agg_row(psnr, low, med, high):
 def test_operator_sentences_cover_both_cases_and_old_files(report):
     base = {"Input": _agg_row(20.4, 34.6, 22.0, 13.9), report.RS: _agg_row(21.05, 34.10, 23.0, 14.88),
             report.ORA: _agg_row(26.0, 35.0, 25.0, 20.5), report.LB: _agg_row(18.9, 20.02, 22.0, 18.46)}
-    assert report.operator_sentences({"aggregate": base, "comparisons": []}) == []      # older result file
+    assert report.operator_sentences({"aggregate": base, "comparisons": []}) == []
     assert report.operator_sentences({}) == []
     comps = [{"a": "RSGAR", "b": report.HYB, "metric": m, "mean_diff": d, "p_holm": p, "p_cluster": p,
               "p_cluster_holm": 2 * p} for m, d, p in (("PSNR_high", -0.45, 0.01), ("PSNR_med", -0.30, 0.02),
@@ -483,7 +466,7 @@ def test_operator_sentences_cover_both_cases_and_old_files(report):
     assert "low-severity PSNR +0.12 dB (p = 0.2000; source-level p = 0.4000), global PSNR -0.40 dB" in text
     assert "With the oracle severity map the hybrid reaches 19.00 dB in high-severity regions and 25.00 dB " \
            "globally, against 20.50 dB and 26.00 dB for the native operator." in text
-    hybrid = {"aggregate": {**base, report.NAT: _agg_row(20.9, 34.3, 22.8, 14.2)}}       # no comparisons: means only
+    hybrid = {"aggregate": {**base, report.NAT: _agg_row(20.9, 34.3, 22.8, 14.2)}}
     (text,) = report.operator_sentences(hybrid)
     assert "RSGAR in this result set is the hybrid" in text and "(*RSGAR (native high operator)*)" in text
     assert "is 14.20 dB against 14.88 dB for RSGAR" in text
@@ -526,7 +509,6 @@ def test_li_brown_provenance_follows_the_recorded_settings(report):
                                                        "It was not checked against the authors' reference code.")
 
 
-# ------------------------------------------------------------------ report: whole report on synthetic result folders
 def _rq2_methods(runner, cfg):
     floor = float(cfg["restoration"]["severity_floor"])
     return (["Input", runner.RSGAR_MAIN, runner.RSGAR_ORACLE] + [f"Uniform classical λ_{l}" for l in ("low", "med", "high")]
@@ -549,7 +531,7 @@ def _rq2_rows(runner, cfg, n=12):
             if name == runner.RSGAR_MAIN:
                 main = vals
             if name in noops:
-                vals = dict(main)                   # the component is already off: the row equals RSGAR
+                vals = dict(main)
             rows.append({**vals, **ident, "method": name})
     return rows
 
@@ -631,7 +613,7 @@ def _make_old(res, report):
         rq2.pop(key)
     for key in ("families", "yang_operator_variants", "yang", "comparisons_status", "evaluation_plan",
                 "primary_metrics", "secondary_metrics", "input_row", "mask", "severity_target"):
-        rq2.pop(key, None)              # fields of the frozen evaluation plan: an older folder has none of them
+        rq2.pop(key, None)
     rq2["aggregate"] = {k: v for k, v in rq2["aggregate"].items() if k not in report.OPERATOR_ROWS}
     rq2["comparisons"] = [c for c in rq2["comparisons"] if c["b"] not in report.OPERATOR_ROWS]
     (res / "rq2_summary.json").write_text(json.dumps(rq2))
@@ -651,7 +633,6 @@ def test_report_is_generated_from_new_and_old_result_folders(runner, report, cfg
     _write_results(res, runner, tuned, tuning)
     if case == "old":
         _make_old(res, report)
-    # no pipeline run and no test images: the two example figures are skipped, all other figures are drawn
     monkeypatch.setattr(report, "demo_rows", lambda data, info, cfg: ([], (None, None, None)))
     monkeypatch.setattr(report.D, "pipeline_grid", lambda rows, path, labels: path)
     monkeypatch.setattr(report.D, "regime_panel", lambda a, b, c, path: path)
@@ -680,18 +661,17 @@ def test_report_is_generated_from_new_and_old_result_folders(runner, report, cfg
         assert "high-severity operator = `native`" in text
         assert "* **High-severity operator.** RSGAR in this result set uses its native high-severity operator" in text
         for name in (report.HYB, report.HYB_ORA):
-            assert text.count(f"| {name} |") >= 2                     # global and regional RQ2 tables
-        assert f"| {report.HYB} | PSNR_high |" in text                # paired statistics like the other baselines
+            assert text.count(f"| {name} |") >= 2
+        assert f"| {report.HYB} | PSNR_high |" in text
         assert f"| {report.NAT} |" not in text
     else:
         assert "high-severity operator = `li_brown`" in text
         assert "* **High-severity operator.** RSGAR in this result set is the hybrid" in text
         assert text.count(f"| {report.NAT} |") >= 2 and f"| {report.NAT} | PSNR_high |" in text
         assert f"| {report.HYB} |" not in text
-        assert "and the Li & Brown high-severity operator)" in text   # what the veil-only row removes for the hybrid
+        assert "and the Li & Brown high-severity operator)" in text
 
 
-# ------------------------------------------------------------------ driver: stage tune writes under --results only
 def test_main_tune_stage_writes_only_under_results(runner, cfg, tmp_path, monkeypatch, capsys):
     """``main()`` restricted to stage ``tune``, in this process: the worker pool is replaced by the fake map
     (no pipeline, no real data), the calibration split is a folder of ``meta.json`` stubs."""
@@ -699,7 +679,7 @@ def test_main_tune_stage_writes_only_under_results(runner, cfg, tmp_path, monkey
     for i in range(6):
         d = data / "synthetic" / "calib" / f"{i:04d}"
         d.mkdir(parents=True)
-        (d / "meta.json").write_text(json.dumps({"clean": i == 3}))          # clean images are not tuned on
+        (d / "meta.json").write_text(json.dumps({"clean": i == 3}))
     before = sorted(str(p.relative_to(data)) for p in data.rglob("*"))
     fake = fake_tune_map(runner, lb_gain=0.5)
 
@@ -718,10 +698,9 @@ def test_main_tune_stage_writes_only_under_results(runner, cfg, tmp_path, monkey
                                       "--config", str(ROOT / "configs" / "default_config.yaml")])
     runner.main()
     assert sorted(p.name for p in res.iterdir()) == ["run_info.json", "tuned_config.yaml", "tuning.json"]
-    assert sorted(str(p.relative_to(data)) for p in data.rglob("*")) == before          # --data is only read
+    assert sorted(str(p.relative_to(data)) for p in data.rglob("*")) == before
     assert sorted(p.name for p in tmp_path.iterdir()) == ["data", "out"]
-    assert fake.calls == [("tune (calib)", 2, 50), ("simplify (calib)", 2, 4)]            # --max-images 2; 50 =
-    #                                                      native 10 + li_brown 30 + yang 10 (the default search)
+    assert fake.calls == [("tune (calib)", 2, 50), ("simplify (calib)", 2, 4)]
     tuning = json.loads((res / "tuning.json").read_text())
     tuned = yaml.safe_load((res / "tuned_config.yaml").read_text())
     assert tuning["n_images"] == 2 and tuning["max_tail_share"] == 0.10 and "simplification" in tuning
@@ -732,6 +711,5 @@ def test_main_tune_stage_writes_only_under_results(runner, cfg, tmp_path, monkey
     out = capsys.readouterr().out
     assert "high_operator=li_brown" in out and "simplification: adopted 'no_variational'" in out
     assert "worst 0% (limit 10%)" in out
-    # later stages start from the tuned file: it is a complete, loadable config
     again = runner.load_config(str(res / "tuned_config.yaml"))
     assert again == tuned and runner.rq2_operator_methods(again)[0]["name"] == runner.RSGAR_NATIVE

@@ -8,23 +8,17 @@ from rsgar.evaluation.statistical_tests import (EXACT_MAX_CLUSTERS, cluster_boot
                                                 tost_equivalence)
 
 
-# ------------------------------------------------------------------ sign-flip test
 def test_sign_flip_hand_computed_p_values():
-    # means 1, 2, 3: of the 8 signed sums only +6 and -6 reach |6|
     r = cluster_sign_flip_test([1.0, 2.0, 3.0], ["a", "b", "c"])
     assert r["p_value"] == pytest.approx(2 / 8) and r["p_greater"] == pytest.approx(1 / 8)
     assert r["p_less"] == pytest.approx(1.0)
     assert r["statistic"] == pytest.approx(2.0) and r["n_clusters"] == 3
     assert r["exact"] is True and r["n_permutations"] == 8
-    # images are averaged within their cluster first: means 1, 3, -2 -> observed sum 2;
-    # |±1 ±3 ±2| >= 2 for 6 of the 8 patterns (the two exceptions sum to 0)
     r = cluster_sign_flip_test([1.0, 1.0, 3.0, 3.0, -2.0], ["a", "a", "b", "b", "c"])
     assert r["p_value"] == pytest.approx(6 / 8) and r["statistic"] == pytest.approx(2 / 3)
-    assert r["p_greater"] == pytest.approx(3 / 8)       # sums >= 2: 6, 4, 2
-    assert r["p_less"] == pytest.approx(6 / 8)          # sums <= 2: 2, 0, 0, -2, -4, -6
-    # ties count as "at least as extreme": means 1, 1 -> sums 2, 0, 0, -2
+    assert r["p_greater"] == pytest.approx(3 / 8)
+    assert r["p_less"] == pytest.approx(6 / 8)
     assert cluster_sign_flip_test([1.0, 1.0], [0, 1])["p_value"] == pytest.approx(2 / 4)
-    # a zero cluster mean stays in the count and cannot make the result more extreme
     assert cluster_sign_flip_test([0.0, 1.0], [0, 1])["p_value"] == pytest.approx(1.0)
 
 
@@ -33,7 +27,6 @@ def test_sign_flip_smallest_p_is_two_over_two_to_the_n():
         r = cluster_sign_flip_test(np.arange(1, n + 1, dtype=float), list(range(n)))
         assert r["exact"] and r["n_permutations"] == 2 ** n
         assert r["p_value"] == pytest.approx(2.0 / 2 ** n) and r["p_greater"] == pytest.approx(1.0 / 2 ** n)
-    # the sign of the effect only swaps the one-sided p-values
     neg = cluster_sign_flip_test(-np.arange(1, 6, dtype=float), list(range(5)))
     assert neg["p_value"] == pytest.approx(2 / 32) and neg["p_less"] == pytest.approx(1 / 32)
     assert neg["p_greater"] == pytest.approx(1.0) and neg["statistic"] == pytest.approx(-3.0)
@@ -59,8 +52,7 @@ def test_sign_flip_uses_clusters_not_images():
     base = cluster_sign_flip_test(means, list(range(6)))
     rep = cluster_sign_flip_test(np.repeat(means, 20), np.repeat(np.arange(6), 20))
     assert rep["n_clusters"] == 6 and rep["p_value"] == pytest.approx(base["p_value"])
-    assert rep["p_value"] >= 2 / 2 ** 6            # 120 images cannot buy more than 6 clusters allow
-    # the order of the samples and the label values are irrelevant
+    assert rep["p_value"] >= 2 / 2 ** 6
     perm = rng.permutation(120)
     shuffled = cluster_sign_flip_test(np.repeat(means, 20)[perm], [f"photo{c}" for c in np.repeat(np.arange(6), 20)[perm]])
     assert shuffled["p_value"] == pytest.approx(base["p_value"])
@@ -76,7 +68,6 @@ def test_sign_flip_exhaustive_up_to_20_clusters_then_monte_carlo():
     r21 = cluster_sign_flip_test(d21, list(range(21)), n_monte_carlo=5000, seed=3)
     assert r21["exact"] is False and r21["n_permutations"] == 5000
     assert 1 / 5001 <= r21["p_value"] <= 1.0
-    # Monte Carlo is reproducible for a seed
     assert cluster_sign_flip_test(d21, list(range(21)), n_monte_carlo=5000, seed=3)["p_value"] == r21["p_value"]
     with pytest.raises(ValueError):
         cluster_sign_flip_test(d21, list(range(21)), n_monte_carlo=0)
@@ -107,7 +98,7 @@ def test_sign_flip_holds_its_level_under_the_null():
     for alpha in (0.05, 0.10):
         rate = np.mean(p <= alpha)
         assert rate <= alpha + 3 * np.sqrt(alpha * (1 - alpha) / n_sim), (alpha, rate)
-    assert np.mean(p <= 0.10) > 0.05                 # ... without being uselessly conservative
+    assert np.mean(p <= 0.10) > 0.05
 
 
 def test_sign_flip_detects_a_consistent_effect_and_handles_bad_input():
@@ -116,13 +107,12 @@ def test_sign_flip_detects_a_consistent_effect_and_handles_bad_input():
     cl = np.repeat(np.arange(18), 6)
     r = cluster_sign_flip_test(d, cl)
     assert r["exact"] and r["n_clusters"] == 18 and r["p_value"] == pytest.approx(2 / 2 ** 18)
-    # non-finite differences are dropped with their labels
     d2 = d.copy()
     d2[::6] = np.nan
     r2 = cluster_sign_flip_test(d2, cl)
     assert r2["n_clusters"] == 18 and np.isfinite(r2["p_value"])
     d3 = d.copy()
-    d3[cl == 0] = np.nan                              # a cluster with no finite value disappears
+    d3[cl == 0] = np.nan
     assert cluster_sign_flip_test(d3, cl)["n_clusters"] == 17
     empty = cluster_sign_flip_test([np.nan, np.nan], ["a", "b"])
     assert empty["n_clusters"] == 0 and np.isnan(empty["p_value"]) and empty["exact"] is False
@@ -130,7 +120,6 @@ def test_sign_flip_detects_a_consistent_effect_and_handles_bad_input():
         cluster_sign_flip_test([1.0, 2.0], ["a"])
 
 
-# ------------------------------------------------------------------ TOST
 def _clustered(effect, sd_between, n_clusters=18, per=6, seed=0, sd_within=0.2):
     rng = np.random.default_rng(seed)
     cl = np.repeat(np.arange(n_clusters), per)
@@ -155,7 +144,7 @@ def test_tost_rejects_a_large_effect_sample():
         r = tost_equivalence(d, cl, margin=0.5)
         assert r["equivalent"] is False and r["equivalent_t"] is False
         assert r["mean_diff"] == pytest.approx(effect, abs=0.2)
-        if effect > 0:      # clearly not worse than -margin (non-inferior), but not below +margin
+        if effect > 0:
             assert r["p_lower"] < 0.05 and r["p_upper"] > 0.95 and r["p_upper_t"] > 0.95
         else:
             assert r["p_upper"] < 0.05 and r["p_lower"] > 0.95 and r["p_lower_t"] > 0.95
@@ -179,7 +168,7 @@ def test_tost_decision_equals_interval_inside_margins():
         r = tost_equivalence(d, cl, margin=0.5, n_boot=4000, seed=k)
         lo, hi = r["ci"]
         if min(abs(lo + 0.5), abs(hi - 0.5)) < 5e-3:
-            continue                                  # percentile interpolation at the very edge
+            continue
         assert r["equivalent"] == (lo > -0.5 and hi < 0.5), (k, r)
         seen.add(r["equivalent"])
     assert seen == {True, False}
@@ -187,7 +176,6 @@ def test_tost_decision_equals_interval_inside_margins():
 
 def test_tost_statistics_and_references():
     d, cl = _clustered(0.1, 0.3, n_clusters=12, seed=4)
-    # unequal cluster sizes make the two estimands differ
     keep = np.ones(len(d), bool)
     keep[cl == 0] = False
     keep[np.flatnonzero(cl == 0)[:1]] = True
@@ -197,16 +185,12 @@ def test_tost_statistics_and_references():
     assert r["mean_diff"] == pytest.approx(means.mean())
     pooled = tost_equivalence(d, cl, margin=0.5, n_boot=3000, seed=11, statistic="pooled")
     assert pooled["mean_diff"] == pytest.approx(d.mean()) and pooled["mean_diff"] != pytest.approx(r["mean_diff"])
-    # the pooled interval is the existing cluster bootstrap at level 1 - 2*alpha (same draws)
     assert pooled["ci"] == pytest.approx(list(cluster_bootstrap_ci(d, cl, n_boot=3000, alpha=0.10, seed=11)))
-    # the t-based sensitivity check is the classical TOST on the cluster means
     assert r["p_lower_t"] == pytest.approx(stats.ttest_1samp(means, -0.5, alternative="greater").pvalue)
     assert r["p_upper_t"] == pytest.approx(stats.ttest_1samp(means, 0.5, alternative="less").pvalue)
-    # reproducible for a seed, and a wider margin can only help
     assert tost_equivalence(d, cl, margin=0.5, n_boot=3000, seed=11) == r
     wide = tost_equivalence(d, cl, margin=5.0, n_boot=3000, seed=11)
     assert wide["equivalent"] and wide["p_tost"] <= r["p_tost"]
-    # alpha sets the interval level
     r10 = tost_equivalence(d, cl, margin=0.5, alpha=0.10, n_boot=3000, seed=11)
     assert r10["ci_level"] == pytest.approx(0.80) and r10["ci"][0] >= r["ci"][0] and r10["ci"][1] <= r["ci"][1]
 
@@ -217,12 +201,10 @@ def test_tost_degenerate_and_invalid_input():
     assert one["mean_diff"] == pytest.approx(0.0) and np.isnan(one["ci"][0])
     none = tost_equivalence([np.nan], ["a"], margin=0.5)
     assert none["equivalent"] is False and none["n"] == 0 and np.isnan(none["mean_diff"])
-    # identical cluster means: no spread, the decision follows the position of the mean
     same = tost_equivalence([0.1] * 6, list("aabbcc"), margin=0.5)
     assert same["equivalent"] is True and same["equivalent_t"] is True and same["ci"] == pytest.approx([0.1, 0.1])
     far = tost_equivalence([0.9] * 6, list("aabbcc"), margin=0.5)
     assert far["equivalent"] is False and far["equivalent_t"] is False
-    # NaNs are dropped with their labels
     d, cl = _clustered(0.0, 0.1, seed=5)
     d2 = d.copy()
     d2[::7] = np.nan

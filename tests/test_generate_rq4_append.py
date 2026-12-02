@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 
 SIZE = "32"
-# the seed scheme of the full generator: one random stream per split, seeded 41 … 48 for the RQ4 conditions
 RQ4_SEEDS = {"glass_single": 41, "glass_double": 42, "lighting_daylight": 43, "lighting_lowlight": 44,
              "reflection_specular": 45, "reflection_diffuse": 46, "texture_textured": 47, "texture_smooth": 48}
 OTHER_SEEDS = {"calib": 11, "test": 22, "clean": 33}
@@ -39,7 +38,7 @@ def _load(name):
 
 def _run(gen, data, *args):
     data = Path(data).resolve()
-    assert ROOT not in data.parents and (ROOT / "data").resolve() not in (data, *data.parents)   # scratch only
+    assert ROOT not in data.parents and (ROOT / "data").resolve() not in (data, *data.parents)
     gen.main(["--data", str(data), "--size", SIZE, *args])
 
 
@@ -90,7 +89,7 @@ def base(gen, tmp_path_factory):
     kodak = data / "external" / "kodak"
     kodak.mkdir(parents=True)
     rng = np.random.default_rng(0)
-    for i in (1, 2, 13, 14, 15, 16):                    # 1–12 feed the calib bank, 13–24 the test bank
+    for i in (1, 2, 13, 14, 15, 16):
         img = cv2.GaussianBlur(rng.integers(0, 256, (48, 64, 3)).astype(np.uint8), (0, 0), 1.5)
         assert cv2.imwrite(str(kodak / f"kodim{i:02d}.png"), img)
     _run(gen, data, "--n-calib", "2", "--n-test", "2", "--n-clean", "1", "--n-rq4", "3", "--no-download",
@@ -109,27 +108,25 @@ def topped(gen, base, tmp_path_factory):
     data = _clone(base, tmp_path_factory.mktemp("rq4_topped"))
     before = {"files": _snapshot(data), "dirs": _dirs(data), "manifest": _manifest(data)}
     with pytest.MonkeyPatch.context() as mp:
-        # neither --no-download nor --skip-calibration is passed: --only-rq4 alone must imply both
         _forbid(mp, gen, "download_kodak", "calibrate", "install_calibration", "generate_split", "load_config")
         _run(gen, data, "--only-rq4", "--n-rq4", "5")
     return data, before
 
 
-# ------------------------------------------------------------------ what a top-up writes
 def test_existing_files_are_byte_identical_and_counts_reach_n(topped):
     data, before = topped
     after = _snapshot(data)
-    assert set(before["files"]) <= set(after)                                   # nothing deleted
+    assert set(before["files"]) <= set(after)
     changed = sorted(k for k, v in before["files"].items() if after[k] != v)
-    assert changed == ["manifest.json"]                                         # every image/meta untouched
+    assert changed == ["manifest.json"]
     expected_new = {f"synthetic/rq4/{c}/{k:04d}/{f}" for c in RQ4_SEEDS for k in (3, 4) for f in SAMPLE_FILES}
-    assert set(after) - set(before["files"]) == expected_new                    # only rq4, numbering continued
+    assert set(after) - set(before["files"]) == expected_new
     new_dirs = {f"synthetic/rq4/{c}/{k:04d}" for c in RQ4_SEEDS for k in (3, 4)}
-    assert _dirs(data) == before["dirs"] | new_dirs                             # no staging folder left behind
+    assert _dirs(data) == before["dirs"] | new_dirs
     for c in RQ4_SEEDS:
         d = data / "synthetic" / "rq4" / c
         assert sorted(p.name for p in d.iterdir()) == [f"{k:04d}" for k in range(5)]
-        for k in (3, 4):                                                        # same structure as the old ones
+        for k in (3, 4):
             assert {p.name for p in (d / f"{k:04d}").iterdir()} == {p.name for p in (d / "0000").iterdir()}
             for f in ("mixture.png", "severity_abs.png"):
                 old = cv2.imread(str(d / "0000" / f), cv2.IMREAD_UNCHANGED)
@@ -151,7 +148,6 @@ def test_new_images_have_new_seeds_and_new_content(topped):
     seeds, mixtures = [], {}
     for split, seed in {**OTHER_SEEDS, **{f"rq4/{c}": s for c, s in RQ4_SEEDS.items()}}.items():
         metas = _metas(data, split)
-        # per-image seed id = split seed × 1000 + folder number, for old and appended images alike
         assert [m["seed"] for m in metas.values()] == [seed * 1000 + k for k in range(len(metas))]
         seeds += [m["seed"] for m in metas.values()]
         for sid, m in metas.items():
@@ -159,14 +155,14 @@ def test_new_images_have_new_seeds_and_new_content(topped):
             mixtures[rel] = hashlib.sha256((data / rel).read_bytes()).hexdigest()
             if split.startswith("rq4/"):
                 factor, level = split[4:].split("_")
-                assert m["scenario"][factor] == level                           # the pinned factor is respected
-            if split != "calib":                                                # test-side bank only
+                assert m["scenario"][factor] == level
+            if split != "calib":
                 assert not {m["transmission_source"], m["reflection_source"]} & CALIB_ONLY_SOURCES
-    assert len(set(seeds)) == len(seeds)                                        # no seed id shared by two images
-    assert len(set(mixtures.values())) == len(mixtures)                         # no duplicated image anywhere
+    assert len(set(seeds)) == len(seeds)
+    assert len(set(mixtures.values())) == len(mixtures)
     new = [rel for rel in mixtures if rel not in before["files"]]
     assert len(new) == 8 * 2
-    for c in RQ4_SEEDS:                                                         # appended parameters are fresh draws
+    for c in RQ4_SEEDS:
         metas = _metas(data, f"rq4/{c}")
         assert len({(m["theta_deg"], m["azimuth_deg"], m["strength"]) for m in metas.values()}) == 5
 
@@ -175,18 +171,16 @@ def test_manifest_updates_only_the_rq4_counts(topped):
     data, before = topped
     man, old = _manifest(data), before["manifest"]
     assert man["splits"] == {**old["splits"], **{f"rq4/{c}": 5 for c in RQ4_SEEDS}}
-    assert list(man["splits"]) == list(old["splits"]) and list(man) == list(old)            # key order kept
+    assert list(man["splits"]) == list(old["splits"]) and list(man) == list(old)
     assert {k: v for k, v in man.items() if k != "splits"} == {k: v for k, v in old.items() if k != "splits"}
-    for split, n in man["splits"].items():                                                   # counts match the disk
+    for split, n in man["splits"].items():
         assert len(_metas(data, split)) == n
-    # the file differs from the old one in exactly the eight count lines
     old_lines = json.dumps(old, indent=2).splitlines()
     new_lines = (data / "manifest.json").read_text().splitlines()
     assert len(old_lines) == len(new_lines)
     assert sum(a != b for a, b in zip(old_lines, new_lines)) == 8
 
 
-# ------------------------------------------------------------------ runs that must change nothing
 def test_second_identical_run_is_a_no_op(gen, topped):
     data, _ = topped
     state = (_snapshot(data, mtimes=True), _dirs(data))
@@ -206,7 +200,7 @@ def test_smaller_n_deletes_nothing(gen, topped):
 def test_only_short_conditions_are_topped_up(gen, topped, tmp_path):
     data, _ = topped
     part = _clone(data, tmp_path)
-    for k in (3, 4):                                    # one condition back at 3 images, the others stay at 5
+    for k in (3, 4):
         (part / "synthetic" / "rq4" / "glass_double" / f"{k:04d}").rename(tmp_path / f"moved_{k}")
     state = _snapshot(part)
     _run(gen, part, "--only-rq4", "--n-rq4", "4")
@@ -214,12 +208,10 @@ def test_only_short_conditions_are_topped_up(gen, topped, tmp_path):
     assert set(after) - set(state) == {f"synthetic/rq4/glass_double/0003/{f}" for f in SAMPLE_FILES}
     assert [k for k, v in state.items() if after[k] != v] == ["manifest.json"]
     assert _manifest(part)["splits"] == {**_manifest(data)["splits"], "rq4/glass_double": 4}
-    # … and the re-created 0003 is the image that was there before
     ref = {k: v for k, v in _snapshot(data).items() if k.startswith("synthetic/rq4/glass_double/0003/")}
     assert {k: v for k, v in after.items() if k.startswith("synthetic/rq4/glass_double/0003/")} == ref
 
 
-# ------------------------------------------------------------------ determinism
 def test_stepwise_top_up_equals_one_step_and_a_full_generation(gen, base, tmp_path):
     def rq4(data):
         return {k: v for k, v in _snapshot(data).items() if k.startswith("synthetic/rq4/")}
@@ -230,14 +222,12 @@ def test_stepwise_top_up_equals_one_step_and_a_full_generation(gen, base, tmp_pa
     _run(gen, two, "--only-rq4", "--n-rq4", "4")
     _run(gen, two, "--only-rq4", "--n-rq4", "6")
     assert len(rq4(one)) == 8 * 6 * len(SAMPLE_FILES)
-    assert rq4(two) == rq4(one) and _manifest(two) == _manifest(one)            # 3 → 6 equals 3 → 4 → 6
-    # the full generator (no --only-rq4) with --n-rq4 6 writes the very same RQ4 images …
+    assert rq4(two) == rq4(one) and _manifest(two) == _manifest(one)
     full = tmp_path / "full"
     shutil.copytree(base / "external", full / "external")
     _run(gen, full, "--n-calib", "2", "--n-test", "2", "--n-clean", "1", "--n-rq4", "6", "--no-download",
          "--skip-calibration")
     assert rq4(full) == rq4(one)
-    # … and its other splits do not depend on --n-rq4
     other = {k: v for k, v in _snapshot(base).items() if k.startswith("synthetic/") and "/rq4/" not in k}
     assert other == {k: v for k, v in _snapshot(full).items() if k.startswith("synthetic/") and "/rq4/" not in k}
     assert _manifest(full)["splits"] == {"calib": 2, "test": 2, "clean": 1, **{f"rq4/{c}": 6 for c in RQ4_SEEDS}}
@@ -249,7 +239,7 @@ def test_interrupted_top_up_leaves_no_partial_folder_and_resumes(gen, topped, ba
 
     def flaky(root, sid, sample, meta):
         calls.append(sid)
-        if len(calls) == 4:                             # dies half-way through the 4th new sample
+        if len(calls) == 4:
             (Path(root) / sid).mkdir(parents=True)
             (Path(root) / sid / "mixture.png").write_bytes(b"partial")
             raise KeyboardInterrupt
@@ -261,14 +251,13 @@ def test_interrupted_top_up_leaves_no_partial_folder_and_resumes(gen, topped, ba
     monkeypatch.undo()
     counts = {c: len(_metas(data, f"rq4/{c}")) for c in RQ4_SEEDS}
     assert sum(counts.values()) == 8 * 3 + 3
-    for c, n in counts.items():                         # complete folders only, and the manifest follows the disk
+    for c, n in counts.items():
         assert sorted(p.name for p in (data / "synthetic" / "rq4" / c).iterdir()) == [f"{k:04d}" for k in range(n)]
         assert _manifest(data)["splits"][f"rq4/{c}"] == n
-    _run(gen, data, "--only-rq4", "--n-rq4", "5")       # the next run finishes the job
+    _run(gen, data, "--only-rq4", "--n-rq4", "5")
     assert _snapshot(data) == _snapshot(topped[0]) and _dirs(data) == _dirs(topped[0])
 
 
-# ------------------------------------------------------------------ refusals (nothing may be written)
 def test_refuses_when_the_existing_images_cannot_be_continued(gen, base, tmp_path):
     def refused(data, *args):
         state = (_snapshot(data, mtimes=True), _dirs(data))
@@ -278,19 +267,19 @@ def test_refuses_when_the_existing_images_cannot_be_continued(gen, base, tmp_pat
         assert (_snapshot(data, mtimes=True), _dirs(data)) == state
         return str(err.value.code)
 
-    other_bank = _clone(base, tmp_path, "bank")         # a different source bank would give different images
+    other_bank = _clone(base, tmp_path, "bank")
     (other_bank / "external" / "kodak" / "kodim16.png").rename(tmp_path / "kodim16.png")
     assert "not reproduced" in refused(other_bank)
 
-    gap = _clone(base, tmp_path, "gap")                 # folders must be the contiguous run 0000 … n-1
+    gap = _clone(base, tmp_path, "gap")
     (gap / "synthetic" / "rq4" / "texture_smooth" / "0001").rename(tmp_path / "moved_0001")
     assert "contiguous" in refused(gap)
 
-    partial = _clone(base, tmp_path, "partial")         # a numbered folder without meta.json is never overwritten
+    partial = _clone(base, tmp_path, "partial")
     (partial / "synthetic" / "rq4" / "glass_single" / "0003").mkdir()
     assert "contiguous" in refused(partial)
 
-    wrong_size = _clone(base, tmp_path, "size")         # image size is checked against the manifest and the images
+    wrong_size = _clone(base, tmp_path, "size")
     state = _snapshot(wrong_size)
     with pytest.raises(SystemExit):
         gen.main(["--data", str(wrong_size), "--size", "48", "--only-rq4", "--n-rq4", "5"])
@@ -299,7 +288,7 @@ def test_refuses_when_the_existing_images_cannot_be_continued(gen, base, tmp_pat
         gen.main(["--data", str(wrong_size), "--size", "48", "--only-rq4", "--n-rq4", "5"])
     assert _snapshot(wrong_size) == {k: v for k, v in state.items() if k != "manifest.json"}
 
-    with pytest.raises(SystemExit):                     # per-image seed ids would leave the condition's block
+    with pytest.raises(SystemExit):
         _run(gen, _clone(base, tmp_path, "many"), "--only-rq4", "--n-rq4", "1001")
     with pytest.raises(SystemExit):
         _run(gen, _clone(base, tmp_path, "flags"), "--only-rq4", "--skip-generation")

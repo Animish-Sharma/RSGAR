@@ -64,10 +64,9 @@ def test_without_corrections_it_is_the_pair_target(reflected_pair):
 
 def test_registration_recovers_a_subpixel_translation(scenes):
     t = scenes["astronaut"]
-    tp = _shift(t, 2.4, -1.3)                 # tp(x) = t(x - d)
+    tp = _shift(t, 2.4, -1.3)
     reg = RT.register_pair(t, tp, "euclidean", method="auto")
     assert reg["accepted"]
-    # the warp maps mixture coordinates into tp coordinates: x + d
     np.testing.assert_allclose(reg["warp"][:, 2], [2.4, -1.3], atol=0.25)
     err = np.abs(_interior(reg["transmission"]) - _interior(t)).mean()
     assert err < np.abs(_interior(tp) - _interior(t)).mean() / 3
@@ -85,7 +84,7 @@ def test_registration_methods_and_identity_fallback(scenes, method):
 
 def test_photometric_fit_recovers_gain_despite_a_reflection(reflected_pair):
     i, t, _ = reflected_pair
-    g = np.array([1.2, 1.1, 1.3])             # T~ brighter than the transmission inside I
+    g = np.array([1.2, 1.1, 1.3])
     fit = RT.fit_photometric(i, _gain(t, g), mode="gain", space="linear", trim_lo=0.05, trim_hi=0.5)
     np.testing.assert_allclose(fit["gain"], 1.0 / g, rtol=0.03)
     with pytest.raises(ValueError):
@@ -94,7 +93,7 @@ def test_photometric_fit_recovers_gain_despite_a_reflection(reflected_pair):
 
 def test_exposure_difference_is_not_severity(scenes):
     t = scenes["motorcycle"]
-    darker = _gain(t, [0.8, 0.82, 0.78])      # the captured T is darker; no reflection at all
+    darker = _gain(t, [0.8, 0.82, 0.78])
     naive = pair_severity_target(t, darker)
     real = RT.real_severity_target(t, darker)
     assert float((naive >= 0.25).mean()) > 0.15
@@ -124,14 +123,12 @@ def test_reflection_is_found_under_capture_errors(reflected_pair):
 def test_shift_tolerant_residual_keeps_a_uniform_veil_and_drops_an_edge():
     h, w = 64, 64
     t = np.zeros((h, w, 3))
-    t[:, 32:] = 0.8                           # one vertical edge
-    i = t + 0.1                               # uniform veil
+    t[:, 32:] = 0.8
+    i = t + 0.1
     tol = RT._tolerant_residual(i, t, 2, 1.0, "max")
-    # away from the edge (more than radius + 3 sigma) the veil is kept exactly; next to a step edge a shifted T
-    # can be brighter than I, so the minimum over shifts trims the veil there (the price of the tolerance)
     np.testing.assert_allclose(tol[8:-8, 8:26], 0.1, atol=1e-6)
     np.testing.assert_allclose(tol[8:-8, 38:56], 0.1, atol=1e-6)
-    shifted = np.roll(t, 2, axis=1)           # the same edge, two pixels off, no veil
+    shifted = np.roll(t, 2, axis=1)
     no_tol = RT._tolerant_residual(t, shifted, 0, 1.0, "max")
     with_tol = RT._tolerant_residual(t, shifted, 2, 1.0, "max")
     assert float(no_tol[8:-8, 20:44].max()) > 0.2

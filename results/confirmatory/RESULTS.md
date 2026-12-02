@@ -17,8 +17,8 @@ The full output, with every hypothesis, the sensitivity analyses and the descrip
 | G gated deep pipeline | the gate makes the deep network safe and keeps its gain | G1–G3 | **3 of 3 confirmed** |
 | R real photographs | guidance and certified harm on 100 untouched pairs | R1–R5 | **R1 confirmed, R2 failed**, so R3–R5 were not tested |
 
-16 of the 21 hypotheses were confirmed at family level α = 0.01 (family-wise error rate ≤ 0.05). One failed, and
-four were not tested because of the fixed sequence.
+17 of the 21 hypotheses were confirmed at family level α = 0.01 (family-wise error rate ≤ 0.05). One failed (R2), and
+three (R3–R5) were not tested because of the fixed sequence.
 
 ## Synthetic confirm split
 

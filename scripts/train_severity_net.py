@@ -104,7 +104,7 @@ DEFAULT_MODEL = ROOT / "models" / "severity_unet.pt"
 DEFAULT_RESULTS = ROOT / "results" / "learned_severity"
 DEFAULT_CACHE = ROOT / "models" / "severity_calib_cache"
 MIN_AVAILABLE_MB = 2000
-TAU1, TAU2 = 0.25, 0.60               # regime thresholds of the default config (regime_masks)
+TAU1, TAU2 = 0.25, 0.60
 SELECTION_CRITERION = ("lowest validation balanced MAE = mean of the mean absolute errors inside the three "
                        "target strata y < 0.25, 0.25 <= y < 0.60, y >= 0.60 (pixels pooled over the validation "
                        "images of the calibration split)")
@@ -117,9 +117,6 @@ LOG_FIELDS = ("epoch", "lr", "train_loss", "train_bce", "train_tail_l1", "val_lo
               "is_best")
 
 
-# --------------------------------------------------------------------------
-# small helpers
-# --------------------------------------------------------------------------
 def available_mb() -> Optional[float]:
     try:
         with open("/proc/meminfo") as f:
@@ -188,9 +185,6 @@ def gpu_process_mb() -> Optional[float]:
     return None
 
 
-# --------------------------------------------------------------------------
-# data: calibration split only
-# --------------------------------------------------------------------------
 def check_calibration_dir(data: os.PathLike) -> Path:
     """The training data folder; anything but ``data/synthetic/calib`` of this project is refused."""
     p = Path(data).resolve()
@@ -233,7 +227,6 @@ def build_or_load_cache(data: Path, index: Sequence[Dict], cache_dir: Path) -> T
         with open(meta_path) as f:
             old = json.load(f)
         if old.get("ids") == ids and old.get("params") == _clean_json(fp["params"]) and old.get("data") == fp["data"]:
-            # memory-mapped: the pages are file-backed and shared, not private memory of this process
             return (np.load(cache_dir / "mixtures.npy", mmap_mode="r"),
                     np.load(cache_dir / "targets.npy", mmap_mode="r"))
         print("[cache] stale cache, rebuilding", flush=True)
@@ -284,9 +277,6 @@ def augment_batch(mix: np.ndarray, tgt: np.ndarray, idx: np.ndarray, crop: int, 
     return xs, ys
 
 
-# --------------------------------------------------------------------------
-# validation metrics (NumPy; the same definitions as the evaluation script)
-# --------------------------------------------------------------------------
 def validation_metrics(pred: np.ndarray, target: np.ndarray) -> Dict[str, float]:
     """``pred`` / ``target``: float32 ``N x H x W``.  Per-image PLCC / SROCC / AUROC-high / RMSE from
     ``rsgar.evaluation.metrics.severity_metrics`` (mean over the images where they are defined) and the
@@ -339,15 +329,12 @@ def reliability_table(pred: np.ndarray, target: np.ndarray, bins: int = 10) -> D
                           "of (pixel share) * |mean prediction - mean target|"}
 
 
-# --------------------------------------------------------------------------
-# figure
-# --------------------------------------------------------------------------
 def plot_curves(rows: Sequence[Dict], best_epoch: int, path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     surface, ink, muted, grid = "#fcfcfb", "#1f1f1e", "#6b6a64", "#e4e3de"
-    c1, c2, c3, c4 = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"       # categorical slots 1-4, fixed order
+    c1, c2, c3, c4 = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
     ep = [r["epoch"] for r in rows]
 
     def col(k):
@@ -387,9 +374,6 @@ def plot_curves(rows: Sequence[Dict], best_epoch: int, path: Path) -> None:
     plt.close(fig)
 
 
-# --------------------------------------------------------------------------
-# training
-# --------------------------------------------------------------------------
 def train(args) -> Dict:
     import torch
     import torch.nn.functional as F
@@ -454,7 +438,7 @@ def train(args) -> Dict:
     if n_params > LS.MAX_PARAMETERS:
         raise SystemExit(f"model has {n_params} parameters, above the limit of {LS.MAX_PARAMETERS}")
     y_mean = float(tgt[tr_idx].mean() / 65535.0)
-    with torch.no_grad():                                 # start at the mean severity of the training targets
+    with torch.no_grad():
         model.head.bias.fill_(math.log(max(y_mean, 1e-4) / (1.0 - min(y_mean, 1.0 - 1e-4))))
 
     steps_per_epoch = max(1, len(tr_idx) // args.batch_size)
@@ -579,7 +563,6 @@ def train(args) -> Dict:
         peak_reserved = torch.cuda.max_memory_reserved() / 1024 ** 2
         smi_mb = gpu_process_mb()
 
-    # the selected checkpoint, re-read from disk exactly as a user would read it
     model, saved_cfg = LS.load_severity_model(model_path, device)
     pred, vm = validate()
     assert abs(vm["val_balanced_mae"] - best["value"]) < 5e-3, "reloaded checkpoint does not reproduce the best epoch"

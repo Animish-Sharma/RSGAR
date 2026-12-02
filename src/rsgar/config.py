@@ -11,9 +11,9 @@ import yaml
 DEFAULT_CONFIG: Dict[str, Any] = {
     "seed": 0,
     "severity": {
-        "fusion": "supervised",                    # supervised | entropy | individual:<family>
-        "fusion_model": "auto",                    # logistic | hgb | auto (auto = what calibration selected)
-        "target": "legacy",                        # legacy | pair (rsgar.severity_target.severity_target_mode)
+        "fusion": "supervised",
+        "fusion_model": "auto",
+        "target": "legacy",
         "families": ["spatial", "edge", "contrast", "frequency", "color"],
         "use_gate": True,
         "use_guided_filter": True,
@@ -26,9 +26,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
                     "adaptive": False},
         "cv_Cs": [0.003, 0.01, 0.03, 0.1],
         "cv_folds": 3,
-        "cv_jobs": 4,                      # parallel CV fits (memory: each holds a copy of X)
+        "cv_jobs": 4,
         "pixels_per_image": 1500,
-        # gradient-boosted alternative for the full five-family models (grid = source-grouped CV, calibration only)
         "hgb": {"enabled": True, "max_leaf_nodes": [4, 7, 15], "learning_rate": [0.1],
                 "max_iter": [25, 50, 100, 200, 400], "min_samples_leaf": [100], "l2_regularization": [1.0],
                 "clean_weight": [1, 2, 4, 8], "fp_weight": 1.0, "logloss_tolerance": 0.05,
@@ -46,16 +45,15 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "variational": {"alpha": 0.9, "lam_T": 0.004, "p": 1.0, "lam_R": 2.0, "gamma0": 1.0,
                         "gamma_min": 0.05, "beta_gamma": 0.8, "zeta": 0.8, "rho": 0.02,
                         "admm_iters": 10, "cg_iters": 20},
-        "track_mix": 0.3,              # weight of the variational (Track 1) output in med/high regimes
+        "track_mix": 0.3,
         "pyramid_levels": 5,
         "ghost_conf_thr": 6.0,
     },
     "baseline": {"lam": 0.005, "beta": 1.0, "eps": 1.0e-3, "prior": "l1", "rho": 0.05, "iters": 40,
                  "domain": "linear",
                  "sweep": {"low": 0.002, "med": 0.005, "high": 0.012}},
-    # published baseline: Li & Brown, CVPR 2014 (see rsgar.restoration.baseline_li_brown for every choice)
     "li_brown": {"lam": 50.0, "beta0": 20.0, "eta": 2.0, "iters": 3, "threshold": "released", "domain": "srgb",
-                 "normalization": "released"},  # the authors' released code (demo.m / septRelSmo.m)
+                 "normalization": "released"},
 }
 
 

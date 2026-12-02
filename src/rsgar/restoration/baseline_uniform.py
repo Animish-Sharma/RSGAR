@@ -37,13 +37,13 @@ from ..utils import dct2, dct_laplacian_eigs, dx, dxT, dy, dyT, idct2
 
 @dataclass
 class UniformBaselineConfig:
-    lam: float = 0.005        # lambda_0 (uniform regularisation strength)
-    beta: float = 1.0         # beta_0 (Li & Brown reflection smoothness weight)
-    eps: float = 1e-3         # DC anchor
-    prior: str = "l1"         # l1 (ADMM) | l0 (HQS with continuation)
-    rho: float = 0.05         # ADMM penalty / initial HQS weight multiplier
+    lam: float = 0.005
+    beta: float = 1.0
+    eps: float = 1e-3
+    prior: str = "l1"
+    rho: float = 0.05
     iters: int = 40
-    domain: str = "linear"    # linear | srgb
+    domain: str = "linear"
 
 
 def _solve_channel(i: np.ndarray, cfg: UniformBaselineConfig) -> np.ndarray:
@@ -61,7 +61,7 @@ def _solve_channel(i: np.ndarray, cfg: UniformBaselineConfig) -> np.ndarray:
             rhs = data_w * i_hat + rho * dct2(dxT(gx - ux) + dyT(gy - uy))
             t = idct2(rhs / (data_w + rho * mu)).astype(np.float32)
             tx, ty = dx(t) + ux, dy(t) + uy
-            mag = np.sqrt(tx ** 2 + ty ** 2) + 1e-12  # isotropic per channel
+            mag = np.sqrt(tx ** 2 + ty ** 2) + 1e-12
             shrink = np.maximum(1.0 - (cfg.lam / rho) / mag, 0.0)
             gx, gy = tx * shrink, ty * shrink
             ux, uy = tx - gx, ty - gy
@@ -85,6 +85,6 @@ def uniform_restore(img_srgb: np.ndarray, cfg: Optional[UniformBaselineConfig] =
     cfg = cfg or UniformBaselineConfig(**kw)
     img = to_float(img_srgb)
     x = srgb_to_linear(img) if cfg.domain == "linear" else img
-    out = _solve_channel(np.ascontiguousarray(x, np.float32), cfg)  # channels batched
+    out = _solve_channel(np.ascontiguousarray(x, np.float32), cfg)
     out = np.clip(out, 0, 1)
     return linear_to_srgb(out) if cfg.domain == "linear" else out.astype(np.float32)

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Second look (docs/PROTOCOL_V2.md, section 8, step 3): the frozen real pipelines on the 494 SIR2 / Real20 / Nature
-# pairs, which every method has been evaluated on before.  NOT confirmatory: same statistics, labelled "second look".
-# Uses the network outputs already in data/deep_outputs/eval (512 px, the same resize rule).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=".venv/bin/python -I"
@@ -21,7 +18,6 @@ for sub in $SUBSETS; do
       --save-variants iso2d,raw --no-oracles --workers 4 > "$LOG/fusion_$sub.log" 2>&1
   $PY scripts/fused_to_replication.py --fusion-dir "$OUT/fusion/zhu2024__apply_$sub" --variant iso2d \
       --maps "$OUT/replication/$sub/maps" --out "$OUT/replication/${sub}__zhu2024_iso2d" >> "$LOG/fusion_$sub.log" 2>&1
-  # the gates read the second-opinion network from <deep-root>/<split>/outputs/<method>/<split>
   for d in "$sub" "${sub}__zhu2024_iso2d"; do
     mkdir -p "$OUT/deep/$d/outputs/dsrnet"
     ln -sfn "$(pwd)/data/deep_outputs/eval/outputs/dsrnet/$sub" "$OUT/deep/$d/outputs/dsrnet/$d"
@@ -32,13 +28,11 @@ for sub in $SUBSETS; do
       --real-root data/real --rep-root "$OUT/replication" --deep-root "$OUT/deep" --out "$OUT/gates" \
       >> "$LOG/gates_$sub.log" 2>&1
 done
-# pooled files (all 494 pairs) and one analysis per subset and pooled; only family R applies here
 $PY - "$OUT" $SUBSETS <<'PYEOF'
 import csv, json, sys
 from pathlib import Path
 out, subs = Path(sys.argv[1]), sys.argv[2:]
 def cat(paths, dst):
-    # image ids are made unique across subsets (names such as "003" occur in more than one subset)
     rows = []
     for p in paths:
         sub = next(s for s in subs if s in str(p))

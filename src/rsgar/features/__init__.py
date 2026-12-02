@@ -15,7 +15,7 @@ FAMILIES = {
     frequency_domain.NAME: frequency_domain,
     color_luminance.NAME: color_luminance,
 }
-FAMILY_NAMES = tuple(FAMILIES.keys())  # ('spatial', 'edge', 'contrast', 'frequency', 'color')
+FAMILY_NAMES = tuple(FAMILIES.keys())
 FAMILY_LABELS = {
     "spatial": "Spatial/Ghosting",
     "edge": "Edge/Structural",
@@ -24,8 +24,6 @@ FAMILY_LABELS = {
     "color": "Colour/Luminance",
 }
 SUBFEATURES = {name: mod.SUBFEATURES for name, mod in FAMILIES.items()}
-# ``filter_bank`` (multi-scale Laplacian / LoG columns) is deliberately *not* a family: it adds design
-# columns to the gradient-boosted fusion only (see rsgar.features.filter_bank).
 
 
 def extract_all(pp: PreprocessedImage, cfg: Optional[Mapping] = None, norm_table: Optional[Mapping] = None,

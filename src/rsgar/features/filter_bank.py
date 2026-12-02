@@ -81,8 +81,6 @@ def filter_bank(lum: np.ndarray, cfg: Optional[Mapping] = None) -> Dict[str, np.
     out: Dict[str, np.ndarray] = {}
     energy, pooled_grad = {}, {}
     for s in st["sigmas"]:
-        # 5-point Laplacian of the smoothed image: unlike a truncated LoG kernel it has no DC leak, so the
-        # response does not depend on local brightness (exactly zero on a constant image)
         log = (s * s) * laplacian(gaussian(lum, s)).astype(np.float32)
         gx, gy = gaussian_gradient(lum, s)
         gx, gy = s * gx, s * gy

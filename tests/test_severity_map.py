@@ -40,7 +40,6 @@ def test_regime_partition_of_unity(transition, adaptive):
     assert np.allclose(total, 1.0, atol=1e-6)
     for w in (r.w_low, r.w_med, r.w_high):
         assert w.min() >= 0.0 and w.max() <= 1.0
-    # memberships are saturated far from the thresholds
     if transition == "raised_cosine" and not adaptive:
         assert np.all(r.w_low[s < 0.25 - 0.08] == 1.0)
         assert np.all(r.w_high[s > 0.60 + 0.08] == 1.0)

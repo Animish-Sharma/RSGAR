@@ -53,7 +53,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rsgar import real_data as RD  # noqa: E402
+from rsgar import real_data as RD
 
 TRAIN_ROOT = ROOT / "data" / "real_train"
 TEST_ROOT = ROOT / "data" / "real"
@@ -70,9 +70,6 @@ DHASH_MAX_HAMMING = 6
 FORBIDDEN_IBCLN = ("testB", "testA1", "testA2")
 
 
-# --------------------------------------------------------------------------
-# hashes
-# --------------------------------------------------------------------------
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -115,9 +112,6 @@ def reference_hashes() -> List[Dict]:
     return refs
 
 
-# --------------------------------------------------------------------------
-# candidates
-# --------------------------------------------------------------------------
 def nature_candidates() -> Tuple[List[Dict], Dict]:
     mix, tra = RD._images(IBCLN / "natural_I"), RD._images(IBCLN / "natural_T")
     names = sorted(set(mix) & set(tra), key=RD.natural_key)
@@ -163,7 +157,7 @@ def zhang_candidates() -> Tuple[List[Dict], Dict]:
         if stem not in mix or stem not in tra:
             unpaired.append(stem)
             continue
-        if not (_complete(mix[stem]) and _complete(tra[stem])):     # empty, or a JPEG still being written
+        if not (_complete(mix[stem]) and _complete(tra[stem])):
             unpaired.append(stem)
             continue
         name = f"{idx:03d}"
@@ -196,9 +190,6 @@ def openrr_candidates() -> Tuple[List[Dict], Dict]:
     return out, info
 
 
-# --------------------------------------------------------------------------
-# main steps
-# --------------------------------------------------------------------------
 def hash_candidates(cands: List[Dict]) -> None:
     for c in cands:
         for layer in ("mixture", "transmission"):
@@ -299,7 +290,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if a.check:
         print(json.dumps(verify(), indent=1))
         return 0
-    for forbidden in FORBIDDEN_IBCLN:          # guard: the Nature test folders are never part of a candidate list
+    for forbidden in FORBIDDEN_IBCLN:
         assert all(forbidden not in str(p) for p in (IBCLN / "natural_I", IBCLN / "natural_T"))
 
     print("[refs] hashing the test sets ...", flush=True)

@@ -50,10 +50,10 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):      # one thread per worker process
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import numpy as np  # noqa: E402
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -61,12 +61,11 @@ sys.path.insert(0, str(ROOT / "src"))
 MAX_IMAGES_CAP = 40
 MAX_WORKERS_CAP = 4
 DEFAULT_OUT = ROOT / "results" / "diagnostics" / "severity_target_validation.json"
-DEFAULT_MAX_SIDE = 512          # recommendation of results/real/resolution_check.json (scripts/run_real_eval.py)
+DEFAULT_MAX_SIDE = 512
 DEFAULT_BLUR_SIGMA = 4.0
 SENSITIVITY_SIGMAS = (2.0, 8.0)
-TAU1, TAU2 = 0.25, 0.60         # regime thresholds of the default config
+TAU1, TAU2 = 0.25, 0.60
 TERMS = ("structure", "veil", "maxrf")
-# reflection-free perturbations of part (iii): (label, shift in px (x; y is half of it), noise sigma, gain)
 PERTURBATIONS: Tuple[Tuple[str, float, float, float], ...] = (
     ("shift_0.5px", 0.5, 0.0, 1.0), ("shift_1px", 1.0, 0.0, 1.0), ("shift_2px", 2.0, 0.0, 1.0),
     ("noise_0.01", 0.0, 0.01, 1.0), ("noise_0.02", 0.0, 0.02, 1.0),
@@ -75,9 +74,6 @@ PERTURBATIONS: Tuple[Tuple[str, float, float, float], ...] = (
 )
 
 
-# --------------------------------------------------------------------------
-# small statistics helpers
-# --------------------------------------------------------------------------
 def clamp_limits(max_images: int, workers: int) -> Tuple[int, int]:
     """The limits of this script: at most 40 images per set and 4 worker processes."""
     return max(1, min(int(max_images), MAX_IMAGES_CAP)), max(1, min(int(workers), MAX_WORKERS_CAP))
@@ -147,9 +143,6 @@ def reflection_magnitude(reflection: np.ndarray, sigma: float) -> np.ndarray:
     return gaussian(mag.astype(np.float32), float(sigma))
 
 
-# --------------------------------------------------------------------------
-# workers
-# --------------------------------------------------------------------------
 def _init_worker() -> None:
     os.environ["OMP_NUM_THREADS"] = "1"
     import cv2
@@ -213,12 +206,10 @@ def synthetic_image(task: Tuple[str, int, float, int]) -> Dict[str, Any]:
         row[f"{k}_plcc"], row[f"{k}_spearman"] = correlations(comps[k], legacy, stride)
         row[f"{k}_mean"] = float(comps[k].mean())
     row["structure_decides_share"] = float((comps["structure_located"] > comps["veil"]).mean())
-    # 3 x 3 regime confusion, rows = legacy regime, columns = pair regime (pixel counts)
-    reg = lambda m: (m >= TAU1).astype(np.int64) + (m >= TAU2).astype(np.int64)     # noqa: E731
+    reg = lambda m: (m >= TAU1).astype(np.int64) + (m >= TAU2).astype(np.int64)
     conf = np.zeros((3, 3), np.int64)
     np.add.at(conf, (reg(legacy).ravel(), reg(s).ravel()), 1)
     row["regime_confusion"] = conf.tolist()
-    # parity with part (i): both maps against the blurred synthetic reflection layer (sRGB-encoded, as stored)
     rp = Path(root) / sample["id"] / "reflection.png"
     if rp.exists():
         ref = reflection_magnitude(read_rgb(rp), sigma)
@@ -227,7 +218,6 @@ def synthetic_image(task: Tuple[str, int, float, int]) -> Dict[str, Any]:
     else:
         for k in ("pair_vs_reflection", "legacy_vs_reflection"):
             row[f"{k}_plcc"] = row[f"{k}_spearman"] = float("nan")
-    # part (iii): reflection-free perturbations of the transmission (seeded by the sample index)
     rng = np.random.default_rng(1000 + int(index))
     pert: Dict[str, Dict[str, float]] = {}
     h, w = t.shape[:2]
@@ -248,9 +238,6 @@ def synthetic_image(task: Tuple[str, int, float, int]) -> Dict[str, Any]:
     return row
 
 
-# --------------------------------------------------------------------------
-# the three parts
-# --------------------------------------------------------------------------
 def _pool_map(fn, tasks: List, workers: int) -> List:
     if workers <= 1 or len(tasks) <= 1:
         _init_worker()
@@ -265,7 +252,7 @@ def select_sir2(real_root: os.PathLike, max_images: int) -> Tuple[List, Dict[str
     info: Dict[str, Any] = {"root": str(real_root)}
     try:
         entries = list_pairs(real_root, subsets=["sir2"])
-    except ValueError as err:                       # no sir2 folder under the root
+    except ValueError as err:
         info["reason"] = f"SIR2 not found under {real_root}: {err}"
         return [], info
     with_r = [e for e in entries if e.reflection_path is not None]
@@ -279,7 +266,7 @@ def select_sir2(real_root: os.PathLike, max_images: int) -> Tuple[List, Dict[str
     for e in with_r:
         groups.setdefault(e.subset, []).append(e)
     quota = split_quota(max_images, list(groups))
-    spare = 0                                       # a small collection passes its unused quota on
+    spare = 0
     chosen: List = []
     for g, es in groups.items():
         k = min(len(es), quota[g] + spare)
@@ -355,7 +342,7 @@ def run_synthetic(calib_root: os.PathLike, max_images: int, workers: int, sigma:
     out["pair_vs_legacy"] = corr_block(rows, "pair")
     out["pair_vs_legacy"]["rmse"] = summarise([r["rmse"] for r in rows])
     out["terms_vs_legacy"] = {k: corr_block(rows, k) for k in TERMS}
-    means = lambda key: float(np.mean([r[key] for r in rows]))                       # noqa: E731
+    means = lambda key: float(np.mean([r[key] for r in rows]))
     out["pair"] = {"mean": means("pair_mean"), "share_above_0.25": means("pair_share_above_0.25"),
                    "share_above_0.60": means("pair_share_above_0.60")}
     out["legacy"] = {"mean": means("legacy_mean"), "share_above_0.25": means("legacy_share_above_0.25"),
@@ -367,7 +354,6 @@ def run_synthetic(calib_root: os.PathLike, max_images: int, workers: int, sigma:
                                "counts": conf.tolist(), "agreement": float(np.trace(conf) / conf.sum())}
     out["vs_synthetic_reflection_layer"] = {"pair": corr_block(rows, "pair_vs_reflection"),
                                             "legacy": corr_block(rows, "legacy_vs_reflection")}
-    # part (iii)
     pert: Dict[str, Any] = {}
     for label, shift, noise, gain in PERTURBATIONS:
         cell = {"shift_px": [shift, 0.5 * shift], "noise_sigma": noise, "gain": gain}

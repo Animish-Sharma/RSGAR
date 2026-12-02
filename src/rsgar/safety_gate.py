@@ -78,14 +78,11 @@ __all__ = [
     "oracle_gate_curve",
 ]
 
-_TOL = 1e-9          # absolute tolerance on the CRC budget (sum scale); undoes float error in (n+1)*alpha
+_TOL = 1e-9
 _INF = float("inf")
 _NAN = float("nan")
 
 
-# ==========================================================================================================
-# Result containers
-# ==========================================================================================================
 @dataclass(frozen=True)
 class CRCResult:
     r"""Outcome of a conformal-risk-control calibration.
@@ -225,9 +222,6 @@ class LTTResult:
                                               "fixed_grid", "n_min")}
 
 
-# ==========================================================================================================
-# Input helpers
-# ==========================================================================================================
 def _as_scores(x, name: str = "scores") -> np.ndarray:
     a = np.asarray(x, dtype=np.float64).ravel()
     if np.isnan(a).any():
@@ -342,9 +336,6 @@ def _broadcast_mask(mask, shape, dtype) -> np.ndarray:
     return m
 
 
-# ==========================================================================================================
-# 1. Clopper–Pearson
-# ==========================================================================================================
 def _check_counts(e, n) -> Tuple[np.ndarray, np.ndarray]:
     e_a = np.asarray(e, dtype=np.float64)
     n_a = np.asarray(n, dtype=np.float64)
@@ -416,9 +407,6 @@ def clopper_pearson_interval(e, n, conf: float = 0.95):
     return lo, hi
 
 
-# ==========================================================================================================
-# 2. General conformal risk control
-# ==========================================================================================================
 def crc_k(n: int, alpha: float, B: float = 1.0) -> int:
     r""":math:`k = \lfloor (n+1)\alpha - B \rfloor`, the number of harmful-and-restored calibration units a
     0/1-loss CRC gate tolerates (``k < 0``: never restore).  ``n = 1309`` gives 64, 25, 12 at
@@ -496,9 +484,6 @@ def crc_calibrate(losses, lambdas, alpha: float, B: float = 1.0, monotonize: boo
                      level="general", extra={"index": int(j), "was_monotone": was_monotone, "safe_end_ok": safe_ok})
 
 
-# ==========================================================================================================
-# 3./4. Threshold gates: image level, source level, expected dB loss
-# ==========================================================================================================
 def crc_gate(score_cal, harm_cal, alpha: float, return_details: bool = False):
     r"""Per-image CRC gate for the joint harm rate (closed form of the report).
 
@@ -648,9 +633,6 @@ def crc_gate_db(score_cal, dpsnr_cal, alpha_db: float, b_max: float = 10.0, grou
     return res if return_details else res.lam
 
 
-# ==========================================================================================================
-# 5. Global blend strength β
-# ==========================================================================================================
 def beta_sufficient_stats(x, r, t, mask=None, eval_mask=None) -> Tuple[float, float, float]:
     r"""Sufficient statistics of the blend :math:`\mathrm{out}(\beta) = x + \beta\, M\odot(r - x)`.
 
@@ -823,9 +805,6 @@ def crc_beta_clustered(beta_star, groups, alpha: float, beta_max: float = 1.0, g
                      admissible=res.admissible, level="source", extra={"beta_max": float(beta_max)})
 
 
-# ==========================================================================================================
-# 6. Per-pixel gate
-# ==========================================================================================================
 def pixel_damage(x, out, t, eps: float = 1.0 / 255.0, reduce: str = "mean") -> np.ndarray:
     r"""Per-pixel damage indicator :math:`|out_p - t_p| > |x_p - t_p| + \varepsilon`.
 
@@ -951,9 +930,6 @@ def crc_pixel_gate(score_maps: Sequence[np.ndarray], damaged_maps: Sequence[np.n
     return res if return_details else res.lam
 
 
-# ==========================================================================================================
-# 7. Learn-then-Test for the conditional harm rate
-# ==========================================================================================================
 def ltt_min_accepted(alpha: float, delta: float) -> int:
     r"""Smallest number m of accepted images for which the binomial p-value can reach δ:
     :math:`(1-\alpha)^m \le \delta`, i.e. :math:`m = \lceil \log\delta / \log(1-\alpha)\rceil` (45 for
@@ -1066,9 +1042,6 @@ def ltt_conditional_gate(score_cal, harm_cal, alpha: float, delta: float = 0.1, 
                      n_acc=n_acc, n_harm=e, fixed_grid=fixed, n_min=n_min)
 
 
-# ==========================================================================================================
-# 8. Non-inferiority and harm-rate reporting
-# ==========================================================================================================
 def _finite_with_groups(values, groups):
     v = np.asarray(values, dtype=np.float64).ravel()
     ok = np.isfinite(v)
@@ -1247,9 +1220,6 @@ def harm_rate_certificate(diffs, delta_db: float = 1.0, groups=None, conf: float
     return out
 
 
-# ==========================================================================================================
-# 9. Repeated-split validity check
-# ==========================================================================================================
 _RESPLIT_METHODS = ("crc", "crc_clustered", "crc_db", "ltt", "beta", "beta_clustered")
 
 
@@ -1357,7 +1327,7 @@ def resplit_validity(scores, harm=None, groups=None, alpha: float = 0.05, n_spli
             risk[b] = pooled[b]
         cov[b] = t if method in ("beta", "beta_clustered") else rv.mean()
         thr[b] = t
-    q = lambda a, p: float(np.quantile(a, p))  # noqa: E731
+    q = lambda a, p: float(np.quantile(a, p))
     return {"method": method if isinstance(method, str) else getattr(method, "__name__", "callable"),
             "level": "conditional" if method == "ltt" else ("source" if source_level else "image"),
             "alpha": float(alpha), "n_splits": int(n_splits), "n_units": int(n_units), "n_cal_units": n_cal,
@@ -1369,9 +1339,6 @@ def resplit_validity(scores, harm=None, groups=None, alpha: float = 0.05, n_spli
             "risk": risk, "risk_pooled": pooled, "coverage": cov, "threshold": thr}
 
 
-# ==========================================================================================================
-# 10. Harm-predictor features and scorer
-# ==========================================================================================================
 def _masked_mean(v: np.ndarray, m: np.ndarray) -> float:
     k = int(np.count_nonzero(m))
     return float(np.sum(v, where=m, dtype=np.float64) / k) if k else 0.0
@@ -1542,7 +1509,6 @@ class HarmScorer:
         self.model_ = None
         self.constant_: Optional[float] = None
 
-    # -- feature handling -------------------------------------------------------------------------------
     def _matrix(self, features: FeatureInput, fit: bool) -> np.ndarray:
         if isinstance(features, Mapping):
             names = list(features.keys()) if fit or self.feature_names_ is None else self.feature_names_
@@ -1581,7 +1547,6 @@ class HarmScorer:
         from threadpoolctl import threadpool_limits
         return threadpool_limits(limits=self.n_threads) if self.n_threads is not None else _NullContext()
 
-    # -- API ----------------------------------------------------------------------------------------------
     def fit(self, features: FeatureInput, dpsnr) -> "HarmScorer":
         """Fit on the features and ΔPSNR (dB) of the *fitting* split (never the calibration split)."""
         X = self._matrix(features, fit=True)
@@ -1619,9 +1584,6 @@ class HarmScorer:
         return f"HarmScorer(method={self.method!r}, delta_db={self.delta_db}, random_state={self.random_state})"
 
 
-# ==========================================================================================================
-# 11. Risk–coverage curves and AUGRC
-# ==========================================================================================================
 def risk_coverage_curve(scores, harm, gain=None) -> Dict[str, np.ndarray]:
     r"""Empirical (generalized) risk–coverage curve of the gate "restore iff score < τ".
 

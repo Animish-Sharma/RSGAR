@@ -101,15 +101,15 @@ def estimate_noise_sigma(gray: np.ndarray) -> float:
 class PreprocessedImage:
     """Container for every colour representation used downstream."""
 
-    srgb: np.ndarray            # H x W x 3 sRGB-encoded [0,1]
-    linear: np.ndarray          # H x W x 3 linear irradiance
+    srgb: np.ndarray
+    linear: np.ndarray
     linear_denoised: np.ndarray
     srgb_denoised: np.ndarray
-    lab: np.ndarray             # CIE L*a*b* (L in [0,100])
-    hsv: np.ndarray             # HSV in [0,1]
-    opponent: np.ndarray        # O1,O2,O3 (from linear RGB)
-    lum_linear: np.ndarray      # Rec.709 luminance (linear)
-    lum_srgb: np.ndarray        # luma computed on the sRGB-encoded image
+    lab: np.ndarray
+    hsv: np.ndarray
+    opponent: np.ndarray
+    lum_linear: np.ndarray
+    lum_srgb: np.ndarray
     noise_sigma: float
     extras: Dict[str, np.ndarray] = field(default_factory=dict)
 
@@ -125,7 +125,6 @@ def preprocess(img: np.ndarray, denoise: bool = True, sigma_space: float = 1.5,
     lin = srgb_to_linear(srgb)
     noise_sigma = estimate_noise_sigma(luminance(srgb))
     if denoise:
-        # range sigma adapted to the measured noise so clean images are barely touched
         sc = max(sigma_color, 3.0 * noise_sigma)
         srgb_dn = np.clip(bilateral_prefilter(srgb, sigma_space, sc), 0, 1)
     else:

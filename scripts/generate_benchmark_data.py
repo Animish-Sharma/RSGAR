@@ -85,29 +85,23 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rsgar.calibration import all_family_subsets, calibrate  # noqa: E402
-from rsgar.config import load_config  # noqa: E402
-from rsgar.features import FAMILY_NAMES  # noqa: E402
-from rsgar.physics_synthesis import (DEFAULT_NEGATIVE_SHARE, DEFAULT_SHARP_SHARE,  # noqa: E402
+from rsgar.calibration import all_family_subsets, calibrate
+from rsgar.config import load_config
+from rsgar.features import FAMILY_NAMES
+from rsgar.physics_synthesis import (DEFAULT_NEGATIVE_SHARE, DEFAULT_SHARP_SHARE,
                                      DEFAULT_TRANSMISSION_BLUR_PROB, HARD_NEGATIVE_KINDS, ImageBank,
                                      RealReflectionDataset, SyntheticReflectionDataset, download_kodak,
                                      params_to_meta, parse_family, read_image, resolve_negative_share,
                                      sample_params, sample_params_extended, save_sample, synthesize)
-from rsgar.severity.fusion import DEFAULT_CALIBRATION, install_calibration  # noqa: E402
-from rsgar.severity_target import severity_target_from_config, severity_target_mode  # noqa: E402
+from rsgar.severity.fusion import DEFAULT_CALIBRATION, install_calibration
+from rsgar.severity_target import severity_target_from_config, severity_target_mode
 
-# Per-image seed id recorded in meta.json: ``split seed * SEED_BLOCK + k`` (calib 11xxx, test 22xxx, clean 33xxx,
-# RQ4 41xxx–48xxx). A split can therefore hold at most SEED_BLOCK images before its ids reach the next block.
 SEED_BLOCK = 1000
 RQ4_FIRST_SEED = 41
 RQ4_FACTORS = (("glass", ("single", "double")), ("lighting", ("daylight", "lowlight")),
                ("reflection", ("specular", "diffuse")), ("texture", ("textured", "smooth")))
-# meta.json entries that are computed from the pixels (compared with a tolerance when a stream is re-played);
-# every other entry is a direct random draw or a label and must match exactly
 DERIVED_META = ("ghosts", "fresnel_r", "input_psnr", "sigma_r_mean", "W_mean", "severity_abs_mean")
 RQ4_STAGING = ".rq4_append_tmp"
-# Extended (opt-in) splits: their own split seeds and a wider id block, ``split seed * EXT_SEED_BLOCK + k``
-# (11 100 000+, 5 500 000+, 6 600 000+), which can never meet a legacy id (at most 48 999).
 EXT_SEED_BLOCK = 100000
 CALIB_EXT_SEED, TEST_NEGATIVES_SEED, HELDOUT_SEED = 111, 55, 66
 EXTENDED_CALIB_DEFAULT_N = 1500
@@ -228,10 +222,9 @@ def generate_split(out: Path, bank: ImageBank, n: int, size: int, seed: int, cle
     return n
 
 
-# ---------------------------------------------------------------------------------------------- RQ4 append mode
 def _meta_mismatch(stored: Dict, replayed: Dict) -> Optional[str]:
     """First difference between a stored ``meta.json`` and the re-played metadata (``None`` if they agree)."""
-    new = json.loads(json.dumps(replayed, default=float))            # exactly what save_sample would have written
+    new = json.loads(json.dumps(replayed, default=float))
     for key in sorted(set(stored) | set(new)):
         if key not in stored or key not in new:
             return f"'{key}' is {'missing from the stored meta.json' if key not in stored else 'not generated any more'}"
@@ -334,9 +327,8 @@ def append_rq4(data: Path, n_target: int, size: int, source_root: Optional[Path]
         _sync_rq4_manifest(data, size)
         return added
 
-    bank = ImageBank(source_root / "external" / "kodak", "test", seed=2)  # the bank of every test-side split
+    bank = ImageBank(source_root / "external" / "kodak", "test", seed=2)
     print(f"[rq4] source scenes: test={len(bank.photos)} photos")
-    # 1) re-play each stream past the samples on disk; refuse to write anything if it does not reproduce them
     streams = []
     for cond, cond_dir, seed, kw, have in todo:
         stream = iter_samples(bank, size, seed, **kw)
@@ -351,8 +343,6 @@ def append_rq4(data: Path, n_target: int, size: int, source_root: Optional[Path]
         if have == 0:
             print(f"[rq4] {cond}: no existing sample to check the source bank against")
         streams.append(stream)
-    # 2) write the missing samples: each is completed in a staging folder and moved into place in one rename,
-    #    so an interrupted run never leaves a half-written NNNN folder behind
     staging = syn / RQ4_STAGING
     try:
         for (cond, cond_dir, seed, kw, have), stream in zip(todo, streams):
@@ -361,7 +351,7 @@ def append_rq4(data: Path, n_target: int, size: int, source_root: Optional[Path]
                 if (cond_dir / sid).exists():
                     raise AppendError(f"{cond_dir / sid} appeared while appending; refusing to overwrite it")
                 if (staging / cond / sid).exists():
-                    shutil.rmtree(staging / cond / sid)                 # scratch of an interrupted earlier run
+                    shutil.rmtree(staging / cond / sid)
                 tmp = save_sample(staging / cond, sid, s, meta)
                 cond_dir.mkdir(parents=True, exist_ok=True)
                 os.rename(tmp, cond_dir / sid)
@@ -371,10 +361,10 @@ def append_rq4(data: Path, n_target: int, size: int, source_root: Optional[Path]
     finally:
         for d in [staging / cond for cond, *_ in todo] + [staging]:
             try:
-                d.rmdir()                                               # empty staging folders only
+                d.rmdir()
             except OSError:
                 pass
-        _sync_rq4_manifest(data, size)                                  # counts follow whatever reached the disk
+        _sync_rq4_manifest(data, size)
     return added
 
 
@@ -460,8 +450,8 @@ def main(argv=None):
                     help="also fit the 31 family-subset models used by RQ3")
     args = ap.parse_args(argv)
 
-    data = Path(args.data)                                    # source photos (and the default output root)
-    out_root = Path(args.out_root) if args.out_root else data  # synthetic/, manifest.json, calibration/
+    data = Path(args.data)
+    out_root = Path(args.out_root) if args.out_root else data
     if args.only_rq4:
         if args.skip_generation:
             ap.error("--only-rq4 generates RQ4 images and cannot be combined with --skip-generation")
@@ -512,14 +502,14 @@ def main(argv=None):
     if (selected is not None or args.skip_generation) and (out_root / "manifest.json").exists():
         with open(out_root / "manifest.json") as f:
             previous = json.load(f)
-    synthesis = dict(previous.get("synthesis", {}))          # recipes of the extended splits already on disk
+    synthesis = dict(previous.get("synthesis", {}))
     if not args.skip_generation:
         if selected is None:
             if syn.exists():
                 shutil.rmtree(syn)
             synthesis = {}
 
-        def fresh(path: Path) -> Path:                        # subset mode: replace just this split folder
+        def fresh(path: Path) -> Path:
             if selected is not None and path.exists():
                 shutil.rmtree(path)
             return path
@@ -555,7 +545,6 @@ def main(argv=None):
             for cond, seed, kw in rq4_conditions():
                 manifest["splits"][f"rq4/{cond}"] = generate_split(syn / "rq4" / cond, test_bank, args.n_rq4,
                                                                    args.size, seed, **kw)
-        # opt-in test-side splits: fixed recipes (module defaults), independent of the calibration options
         if want("test_negatives") and args.n_test_negatives > 0:
             recipe = extended_recipe(TEST_NEGATIVES_SEED, 1.0, negative_cycle=HARD_NEGATIVE_KINDS)
             manifest["splits"]["test_negatives"] = generate_split(fresh(syn / "test_negatives"), test_bank,
@@ -570,10 +559,9 @@ def main(argv=None):
                                                                    ext=recipe)
             synthesis[f"heldout/{name}"] = {**recipe, "bank": "test"}
         if selected is not None:
-            manifest["splits"] = index_splits(syn)             # the untouched splits stay listed
+            manifest["splits"] = index_splits(syn)
         print(f"[data] synthetic splits written in {time.time() - t0:.1f}s: {manifest['splits']}")
     else:
-        # re-index the existing splits so the manifest stays complete when only recalibrating
         manifest["splits"] = index_splits(syn)
         print(f"[data] existing synthetic splits: {manifest['splits']}")
     synthesis = {k: v for k, v in synthesis.items() if k in manifest["splits"]}
@@ -587,15 +575,12 @@ def main(argv=None):
 
     if not args.skip_calibration:
         ds = SyntheticReflectionDataset(syn / "calib")
-        # severity.target: legacy = the stored absolute oracle map, unchanged; pair = pair_severity_target(I, T).
-        # One sample is read at a time so that only the mixtures and the targets stay in memory
         target_kind = severity_target_mode(cfg)
         imgs, tg, sources = [], [], []
         for s in ds:
             imgs.append(s["mixture"])
             tg.append(s["severity_abs"] if target_kind == "legacy" else
                       severity_target_from_config(cfg, s["mixture"], s["transmission"]))
-            # source photograph of every calibration image: cross-validation folds never split a source
             sources.append(s["meta"].get("transmission_source", s["id"]))
         print(f"[calib] severity target: {target_kind} ({len(imgs)} images, {len(set(sources))} sources)")
         subsets = all_family_subsets() if args.ablation_models else [tuple(FAMILY_NAMES)]
@@ -605,13 +590,13 @@ def main(argv=None):
                            target_kind=target_kind)
         cal_path = out_root / "calibration" / "severity_calibration.json"
         for stale in cal_path.parent.glob(f"{cal_path.stem}.hgb-*.joblib"):
-            stale.unlink()                      # models of a previous calibration (re-written below if refitted)
-        cal.to_json(cal_path)                   # also writes the gradient-boosted models as joblib files
+            stale.unlink()
+        cal.to_json(cal_path)
         print(f"[calib] {len(cal.models)} supervised fusion models fitted in {time.time() - t1:.1f}s → {cal_path}")
         if args.out_root is None or args.install_calibration:
             for stale in DEFAULT_CALIBRATION.parent.glob(f"{cal_path.stem}.hgb-*.joblib"):
                 stale.unlink()
-            installed = install_calibration(cal_path, DEFAULT_CALIBRATION)   # JSON + the joblib files it references
+            installed = install_calibration(cal_path, DEFAULT_CALIBRATION)
             print(f"[calib] installed as package default: {', '.join(p.name for p in installed)} "
                   f"in {DEFAULT_CALIBRATION.parent}")
         else:
@@ -638,7 +623,7 @@ def main(argv=None):
             print("[calib] no gradient-boosted model fitted (severity.hgb.enabled is false or < 2 sources); "
                   "fusion_model 'auto' uses the logistic model")
     elif "calibration" in previous and selected is not None and "calib" not in selected:
-        manifest["calibration"] = previous["calibration"]     # calib split untouched: its record is still valid
+        manifest["calibration"] = previous["calibration"]
     with open(out_root / "manifest.json", "w") as f:
         json.dump(manifest, f, indent=2)
     print(f"[done] total {time.time() - t0:.1f}s")

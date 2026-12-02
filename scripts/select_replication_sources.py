@@ -33,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rsgar import balanced_synthesis as B  # noqa: E402
+from rsgar import balanced_synthesis as B
 
 
 def main(argv=None) -> int:

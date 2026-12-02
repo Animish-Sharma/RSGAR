@@ -21,8 +21,8 @@ SMALL_GRID = {"max_leaf_nodes": [7], "max_iter": [20, 40], "clean_weight": [1, 4
 def test_clean_fp_rate_definition():
     oracle = np.array([0.0, 0.05, 0.09, 0.09, 0.5, 0.9])
     est = np.array([0.0, 0.18, 0.17, 0.60, 0.9, 0.0])
-    assert clean_fp_rate(est, oracle) == pytest.approx(2 / 4)       # clean = oracle < 0.1; FP = estimate > 0.17
-    assert np.isnan(clean_fp_rate(est, np.full(6, 0.5)))            # no clean pixel
+    assert clean_fp_rate(est, oracle) == pytest.approx(2 / 4)
+    assert np.isnan(clean_fp_rate(est, np.full(6, 0.5)))
     assert clean_fp_rate(np.zeros(6), oracle) == 0.0
     m = severity_metrics(est.reshape(2, 3), oracle.reshape(2, 3), oracle.reshape(2, 3), subsample=1)
     assert m["FP_clean"] == pytest.approx(0.5)
@@ -60,9 +60,9 @@ def test_fit_hgb_selects_by_source_grouped_cv(nonlinear_problem):
     assert cv["grouping"] == "transmission source" and cv["n_folds"] == 3
     fold_groups = [set(f["groups"]) for f in cv["folds"]]
     assert set().union(*fold_groups) == set(groups)
-    assert all(not (a & b) for i, a in enumerate(fold_groups) for b in fold_groups[i + 1:])   # no source in two folds
+    assert all(not (a & b) for i, a in enumerate(fold_groups) for b in fold_groups[i + 1:])
     assert sum(f["n_images"] for f in cv["folds"]) == 12
-    for learner in ("hgb", "logistic"):                             # the metric includes the clean-pixel FP rate
+    for learner in ("hgb", "logistic"):
         m = cv[learner]
         assert m["score"] == pytest.approx(m["logloss"] + cv["fp_weight"] * m["fp_rate"], abs=1e-9)
         assert len(m["per_fold"]) == 3
@@ -70,7 +70,7 @@ def test_fit_hgb_selects_by_source_grouped_cv(nonlinear_problem):
     assert meta["selected"] is True and cv["hgb_fold_wins"] == 3
     assert meta["params"]["max_iter"] in (20, 40) and meta["clean_weight"] in (1.0, 4.0)
     assert len(meta["grid"]) == 4 and meta["names"] == ["a", "b", "noise"]
-    json.dumps(meta)                                                # metadata must be JSON-serialisable
+    json.dumps(meta)
     x = np.array([[0.9, 0.9, 0.5], [0.1, 0.9, 0.5], [0.9, 0.1, 0.5]], np.float32)
     p = est.predict(x)
     assert p[0] > 0.6 and p[1] < 0.2 and p[2] < 0.2
@@ -79,7 +79,7 @@ def test_fit_hgb_selects_by_source_grouped_cv(nonlinear_problem):
 def test_fit_hgb_does_not_select_a_model_that_only_predicts_low(nonlinear_problem):
     """A learner may not win on the FP term while fitting worse than the logistic model."""
     design, targets, groups = nonlinear_problem
-    lin_targets = [np.clip(0.2 + 0.6 * d["a"], 0, 1) for d in design]          # exactly linear: logistic is right
+    lin_targets = [np.clip(0.2 + 0.6 * d["a"], 0, 1) for d in design]
     logistic = fit_supervised(design, lin_targets, Cs=(1.0,), n_folds=3, n_jobs=1)
     crippled = {"max_leaf_nodes": [2], "max_iter": [1], "clean_weight": [1], "min_samples_leaf": [20],
                 "learning_rate": [0.05]}
@@ -87,7 +87,7 @@ def test_fit_hgb_does_not_select_a_model_that_only_predicts_low(nonlinear_proble
     assert meta["cv"]["hgb"]["logloss"] > meta["cv"]["logistic"]["logloss"]
     assert meta["selected"] is False
     with pytest.raises(ValueError):
-        fit_hgb(design, targets, ["one"] * 12, options=SMALL_GRID)              # a single source cannot be cross-validated
+        fit_hgb(design, targets, ["one"] * 12, options=SMALL_GRID)
     with pytest.raises(ValueError):
         fit_hgb(design, targets, groups[:5], options=SMALL_GRID)
 
@@ -106,10 +106,10 @@ def small_calibration(contaminated_samples, scenes):
 
 def test_calibrate_fits_hgb_for_the_full_model_only(small_calibration):
     cal = small_calibration
-    assert set(cal.models) == {FULL, "edge|gate"}                   # logistic models for every requested subset
-    assert set(cal.hgb) == {FULL}                                   # gradient boosting only for all five families
+    assert set(cal.models) == {FULL, "edge|gate"}
+    assert set(cal.hgb) == {FULL}
     assert cal.has_hgb(FULL) and not cal.has_hgb("edge|gate")
-    assert cal.hgb[FULL]["names"] == cal.models[FULL]["names"]       # same design columns as the logistic model
+    assert cal.hgb[FULL]["names"] == cal.models[FULL]["names"]
     assert cal.hgb[FULL]["cv"]["grouping"] == "transmission source"
 
 
@@ -122,7 +122,7 @@ def test_hgb_is_persisted_next_to_the_json_and_installed(small_calibration, cont
     stored = json.loads(src.read_text())
     assert stored["hgb_models"][FULL]["file"] == blob.name and FULL in stored["models"]
     dst = tmp_path / "package" / "default_calibration.json"
-    written = install_calibration(src, dst)                          # what generate_benchmark_data.py does
+    written = install_calibration(src, dst)
     assert dst.exists() and (dst.parent / blob.name).exists()
     assert {p.name for p in written} == {"default_calibration.json", blob.name}
 
@@ -132,7 +132,7 @@ def test_hgb_is_persisted_next_to_the_json_and_installed(small_calibration, cont
     assert np.allclose(ref.S_raw, back.S_raw, atol=1e-6)
     assert back.S.min() >= 0.0 and back.S.max() <= 1.0 and back.weights == {"hgb": 1.0}
 
-    (dst.parent / blob.name).unlink()                                # joblib file lost: fall back to logistic
+    (dst.parent / blob.name).unlink()
     lost = SeverityCalibration.from_json(dst)
     assert not lost.has_hgb(FULL)
     est = SeverityEstimator({"fusion_model": "hgb"}, lost)
@@ -141,12 +141,12 @@ def test_hgb_is_persisted_next_to_the_json_and_installed(small_calibration, cont
         s_lost = est.analyze(img).S_raw
     assert np.allclose(s_lost, SeverityEstimator({"fusion_model": "logistic"}, cal).analyze(img).S_raw, atol=1e-6)
 
-    (dst.parent / blob.name).write_bytes(b"not a joblib file")       # unreadable file: also falls back
+    (dst.parent / blob.name).write_bytes(b"not a joblib file")
     broken = SeverityCalibration.from_json(dst)
     with pytest.warns(UserWarning):
         assert broken.hgb_estimator(FULL) is None
     assert SeverityEstimator({"fusion_model": "auto"}, broken).resolve_fusion_model() == "logistic"
-    blob.unlink()                                                    # source model file missing: refuse to install
+    blob.unlink()
     with pytest.raises(FileNotFoundError):
         install_calibration(src, tmp_path / "elsewhere" / "default_calibration.json")
 
@@ -156,25 +156,23 @@ def test_fusion_model_switch(small_calibration, contaminated_samples):
     img = contaminated_samples[1]["mixture"]
     logi = SeverityEstimator({"fusion_model": "logistic"}, cal)
     hgb = SeverityEstimator({"fusion_model": "hgb"}, cal)
-    auto = SeverityEstimator({}, cal)                               # default is "auto"
+    auto = SeverityEstimator({}, cal)
     assert logi.resolve_fusion_model() == "logistic" and hgb.resolve_fusion_model() == "hgb"
     pp = logi.analyze(img).pp
     feats, gate = logi.compute_features(pp)
     s_log = logi.fuse(feats, gate, pp)[1]
     s_hgb = hgb.fuse(feats, gate, pp)[1]
     assert s_hgb.min() >= 0.0 and s_hgb.max() <= 1.0 and not np.allclose(s_log, s_hgb, atol=1e-3)
-    # per-call override (used by the RQ3 configurations) beats the configured value
     assert np.allclose(logi.fuse(feats, gate, pp, fusion_model="hgb")[1], s_hgb)
     assert np.allclose(hgb.fuse(feats, gate, pp, fusion_model="logistic")[1], s_log)
     selected = cal.hgb[FULL]["selected"]
     try:
-        cal.hgb[FULL]["selected"] = True                            # auto follows what calibration selected
+        cal.hgb[FULL]["selected"] = True
         assert auto.resolve_fusion_model() == "hgb" and np.allclose(auto.fuse(feats, gate, pp)[1], s_hgb)
         cal.hgb[FULL]["selected"] = False
         assert auto.resolve_fusion_model() == "logistic" and np.allclose(auto.fuse(feats, gate, pp)[1], s_log)
     finally:
         cal.hgb[FULL]["selected"] = selected
-    # subset models have no gradient-boosted alternative: "hgb" falls back to their logistic model
     assert hgb.resolve_fusion_model(families=("edge",)) == "logistic"
     with pytest.raises(ValueError):
         SeverityEstimator({"fusion_model": "forest"}, cal).resolve_fusion_model()
@@ -186,9 +184,9 @@ def test_default_is_auto_and_packaged_calibration_stays_consistent():
     from pathlib import Path
     with open(Path(__file__).resolve().parents[1] / "configs" / "default_config.yaml") as f:
         assert yaml.safe_load(f)["severity"]["fusion_model"] == "auto"
-    est = SeverityEstimator({})                                     # packaged calibration, default config
+    est = SeverityEstimator({})
     cal = SeverityCalibration.from_json(DEFAULT_CALIBRATION)
-    expected = "hgb" if cal.hgb_selected(FULL) else "logistic"      # logistic until recalibration adds a model
+    expected = "hgb" if cal.hgb_selected(FULL) else "logistic"
     assert est.resolve_fusion_model() == expected
-    for f in cal.hgb_files():                                       # every referenced joblib file is installed
+    for f in cal.hgb_files():
         assert f.exists(), f

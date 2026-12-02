@@ -134,23 +134,17 @@ import numpy as np
 
 from ..utils import dct2, dx, dxT, dy, dyT, idct2
 
-#: Sec. 3.1 of the paper (synthetic blends, the PSNR / SSIM tables): "we fix h = 0.03 and eps = 1e-6".
 PAPER_SYNTHETIC_PARAMS = {"h": 0.03, "eps": 1e-6}
-#: Sec. 3.2 of the paper (real photographs, h tuned per image): "eps is empirically fixed to 1e-8".
 PAPER_REAL_EPS = 1e-8
-#: "Typically, h values within the interval [0.01, 0.1] yield desirable results."
 PAPER_H_RANGE = (0.01, 0.1)
 
 
 @dataclass
 class YangConfig:
-    h: float = PAPER_SYNTHETIC_PARAMS["h"]         # gradient-magnitude threshold, image units per pixel
-    eps: float = PAPER_SYNTHETIC_PARAMS["eps"]     # weight of the fidelity to the input (paper Eq. 3)
+    h: float = PAPER_SYNTHETIC_PARAMS["h"]
+    eps: float = PAPER_SYNTHETIC_PARAMS["eps"]
 
 
-# ==========================================================================
-# Building blocks
-# ==========================================================================
 def laplacian_dct_eigs(shape: Tuple[int, int]) -> np.ndarray:
     r"""The paper's :math:`K_{m,n} = 2(\cos(m\pi/M) + \cos(n\pi/N) - 2)` (Theorem 2.1), ``M x N``, all ``<= 0``."""
     m, n = int(shape[0]), int(shape[1])
@@ -193,9 +187,9 @@ def yang_solve(gx: np.ndarray, gy: np.ndarray, anchor: np.ndarray, eps: float) -
     k = laplacian_dct_eigs(anchor.shape[:2])
     if anchor.ndim == 3:
         k = k[..., None]
-    div = -(dxT(gx) + dyT(gy))                       # div = -grad^T
+    div = -(dxT(gx) + dyT(gy))
     a_hat = dct2(anchor)
-    num = k * dct2(div) + eps * a_hat                # F_c(P), with F_c(L(f)) = K o F_c(f)
+    num = k * dct2(div) + eps * a_hat
     den = k * k + eps
     den[0, 0] = 1.0
     t_hat = num / den
@@ -219,9 +213,6 @@ def _suppress(y: np.ndarray, h: Union[float, np.ndarray], eps: float) -> np.ndar
     return np.clip(yang_solve(gx, gy, y, eps), 0.0, 1.0).astype(np.float32)
 
 
-# ==========================================================================
-# Public functions
-# ==========================================================================
 def yang_reflection_suppression(img: np.ndarray, h: float = PAPER_SYNTHETIC_PARAMS["h"],
                                 eps: float = PAPER_SYNTHETIC_PARAMS["eps"]) -> np.ndarray:
     """Yang et al. (CVPR 2019) reflection suppression with a constant gradient threshold.

@@ -34,20 +34,15 @@ def _triplet(h=24, w=20, seed=0, levels=256):
     return I, T, D, S
 
 
-# ======================================================================================================================
-# Closed form
-# ======================================================================================================================
 def test_constant_closed_form_equals_brute_force_least_squares():
     I, T, D, S = _triplet(seed=1)
     st = F.FusionStats.from_images(I, D, T, S)
     d, e = (D - I).ravel(), (T - I).ravel()
-    g_ls = float(np.linalg.lstsq(d[:, None], e, rcond=None)[0][0])          # min_g ||g d - e||^2
+    g_ls = float(np.linalg.lstsq(d[:, None], e, rcond=None)[0][0])
     assert st.constant() == pytest.approx(g_ls, rel=1e-10)
     assert F.fit_constant(st).w == pytest.approx(np.clip(g_ls, 0, 1), rel=1e-10)
-    # the binned error of any constant equals the pixel-level error
     for g in (0.0, 0.3, g_ls, 1.0):
         assert st.sse(g) == pytest.approx(float(np.sum((g * d - e) ** 2)), rel=1e-9)
-    # a dense scan confirms the clipped constant is the constrained minimiser
     scan = np.linspace(0, 1, 2001)
     best = scan[np.argmin([st.sse(g) for g in scan])]
     assert abs(best - F.fit_constant(st).w) < 1e-3
@@ -67,7 +62,7 @@ def test_stats_add_up_over_images_and_stack():
 def test_isotonic_from_bins_equals_pixel_level_weighted_isotonic():
     from sklearn.isotonic import IsotonicRegression
     n_bins = 16
-    I, T, D, S = _triplet(h=40, w=40, seed=2, levels=n_bins)          # S only takes bin-centre values
+    I, T, D, S = _triplet(h=40, w=40, seed=2, levels=n_bins)
     st = F.FusionStats.from_images(I, D, T, S, n_bins=n_bins)
     g = F.fit_isotonic(st)
     dd, ed, _ = F.pixel_terms(D - I, T - I)
@@ -77,7 +72,6 @@ def test_isotonic_from_bins_equals_pixel_level_weighted_isotonic():
     c = F.bin_centres(n_bins)
     np.testing.assert_allclose(g(c), ir.predict(c), atol=1e-10)
     np.testing.assert_allclose(g(S), ir.predict(S.ravel()).reshape(S.shape), atol=1e-10)
-    # and it minimises the exact binned loss among monotone curves: no worse than the constant or random monotone g
     gb = g(c)
     for seed in range(5):
         alt = np.sort(np.random.default_rng(seed).random(n_bins))
@@ -86,7 +80,6 @@ def test_isotonic_from_bins_equals_pixel_level_weighted_isotonic():
 
 
 def test_bounded_isotonic_clips_after_fitting():
-    # targets 3 and -1 with equal weights: optimum within [0,1] is (1, 1), not (0.5, 0.5)
     st = F.FusionStats.zeros(2)
     st.A[:] = 1.0
     st.B[:] = [3.0, -1.0]
@@ -117,7 +110,7 @@ def test_fitted_curves_are_monotone_in_unit_interval(fitter):
     assert np.all(y >= 0) and np.all(y <= 1)
     assert np.all(np.diff(y) >= -1e-12)
     if fitter.startswith("isotonic"):
-        assert y[-1] > y[0] + 0.2                  # it does follow the signal
+        assert y[-1] > y[0] + 0.2
 
 
 def test_asymmetric_fit_pulls_low_severity_towards_zero():
@@ -158,16 +151,12 @@ def test_isotonic_2d_is_monotone_and_beats_constant():
     assert v.min() >= 0 and v.max() <= 1
     assert st.sse(v) <= st.sse(F.fit_constant(F.FusionStats(st.A.ravel(), st.B.ravel(), st.C.ravel(),
                                                              st.N.ravel())).w) + 1e-9
-    # bilinear application stays monotone
     x = np.linspace(0, 1, 41)
     a, b = np.meshgrid(x, x, indexing="ij")
     gv = g(a, b)
     assert np.all(np.diff(gv, axis=0) >= -1e-9) and np.all(np.diff(gv, axis=1) >= -1e-9)
 
 
-# ======================================================================================================================
-# Application, filters, variants
-# ======================================================================================================================
 def test_apply_fusion_identity_and_full_network():
     I, T, D, S = _triplet(seed=7)
     np.testing.assert_array_equal(F.apply_fusion(I, D, S, 0.0), I)
@@ -186,7 +175,7 @@ def test_guided_filter_preserves_constants_and_smooths():
     for c in (0.0, 0.37, 1.0):
         np.testing.assert_allclose(F.guided_filter(I, np.full((40, 50), c), radius=5, eps=1e-3), c, atol=1e-9)
     noisy = rng.random((40, 50))
-    sm = F.guided_filter(np.full((40, 50, 3), 0.5), noisy, radius=3, eps=1e-2)  # flat guide = box filter
+    sm = F.guided_filter(np.full((40, 50, 3), 0.5), noisy, radius=3, eps=1e-2)
     assert sm.std() < noisy.std()
     np.testing.assert_allclose(sm.mean(), noisy.mean(), atol=0.02)
 
@@ -195,15 +184,15 @@ def test_colour_map_recovers_affine_shift_without_ground_truth():
     rng = np.random.default_rng(9)
     I = rng.random((48, 48, 3)) * 0.8 + 0.1
     a, b = np.array([0.9, 1.1, 1.0]), np.array([0.05, -0.04, 0.02])
-    D = np.clip((I - b) / a, 0, 1)                        # network applied a spurious colour change
+    D = np.clip((I - b) / a, 0, 1)
     S = np.zeros((48, 48))
-    S[:, 30:] = 0.9                                     # a "reflection" region where the fit must not look
+    S[:, 30:] = 0.9
     D[:, 30:] = rng.random((48, 18, 3))
     cm = F.fit_colour_map(I, D, S, tau=0.1)
     assert cm.fitted
     np.testing.assert_allclose(cm.a, a, atol=0.02)
     np.testing.assert_allclose(cm.b, b, atol=0.02)
-    assert not F.fit_colour_map(I, D, np.ones((48, 48)), tau=0.1).fitted   # no low-severity pixels -> identity
+    assert not F.fit_colour_map(I, D, np.ones((48, 48)), tau=0.1).fitted
 
 
 def test_frequency_split_and_variant_stats_match_application():
@@ -218,7 +207,7 @@ def test_frequency_split_and_variant_stats_match_application():
         unclipped = I + base + g(S)[..., None] * gated
         assert st.sse(g(F.bin_centres(256))) == pytest.approx(float(np.sum((unclipped - T) ** 2)), rel=1e-9)
         out = v.apply(I, D, S)
-        assert np.sum((out - T) ** 2) <= np.sum((unclipped - T) ** 2) + 1e-12     # clipping can only help
+        assert np.sum((out - T) ** 2) <= np.sum((unclipped - T) ** 2) + 1e-12
     v0 = F.FusionVariant("low_only", F.ConstantG(0.0), freq_sigma=3.0)
     np.testing.assert_allclose(v0.apply(I, D, S), np.clip(I + low, 0, 1))
 
@@ -230,7 +219,7 @@ def test_oracles():
     assert w == pytest.approx(F.fit_constant(st).w)
     pw = F.oracle_pixel_weights(I, D, T)
     assert pw.min() >= 0 and pw.max() <= 1
-    err = lambda O: float(np.sum((O - T) ** 2))  # noqa: E731
+    err = lambda O: float(np.sum((O - T) ** 2))
     o_pix = (1 - pw)[..., None] * I + pw[..., None] * D
     e_const = err(F.apply_fusion(I, D, S, w))
     assert err(o_pix) <= e_const + 1e-9
@@ -278,9 +267,6 @@ def test_bootstrap_curves_shape_and_range():
     assert b.shape == (7, 11) and b.min() >= 0 and b.max() <= 1
 
 
-# ======================================================================================================================
-# Script end to end on a fabricated data set
-# ======================================================================================================================
 def _write_rgb(path, img):
     path.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(path), cv2.cvtColor(np.round(np.clip(img, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2BGR))
@@ -300,11 +286,11 @@ def _fabricate(tmp_path, n=12, size=32):
         sid = f"{i:04d}"
         T = rng.random((size, size, 3)) * 0.7
         R = np.zeros((size, size))
-        if i % 4 != 3:                                       # every 4th image is reflection-free (identity)
+        if i % 4 != 3:
             yy, xx = np.mgrid[:size, :size]
             R = np.exp(-((yy - rng.integers(8, 24)) ** 2 + (xx - rng.integers(8, 24)) ** 2) / 60.0) * 0.3
         I = np.clip(T + R[..., None], 0, 1)
-        D = np.clip(T + 0.03 * rng.standard_normal(T.shape) + 0.02, 0, 1)    # removes R, adds noise + tone shift
+        D = np.clip(T + 0.03 * rng.standard_normal(T.shape) + 0.02, 0, 1)
         d = split / sid
         _write_rgb(d / "mixture.png", I)
         _write_rgb(d / "transmission.png", T)
@@ -334,12 +320,10 @@ def test_script_fit_and_apply_end_to_end(tmp_path):
         assert v in variants, v
     assert len({r["image_id"] for r in rows}) == 12
     assert {int(r["fold"]) for r in rows} == {0, 1, 2}
-    # out of fold: no image is scored by a fit of its own fold (each source photograph in one fold only)
     folds = json.load(open(out / "folds.json"))["folds"]
     src = {f"{i:04d}": f"src{i // 2}" for i in range(12)}
     for g in set(src.values()):
         assert len({folds[k] for k, s in src.items() if s == g}) == 1
-    # input rows have zero delta; the per-pixel oracle is never worse than the input
     by = {(r["variant"], r["image_id"]): r for r in rows}
     for r in rows:
         if r["variant"] == "input":
@@ -358,7 +342,6 @@ def test_script_fit_and_apply_end_to_end(tmp_path):
     y = gi(np.linspace(0, 1, 50))
     assert np.all(np.diff(y) >= -1e-12)
 
-    # apply mode: frozen fit, nothing refitted, images written on request
     out2 = tmp_path / "apply_out"
     rc = mod.main(["apply", "--fit", str(out / "final_fit.json"), "--root", str(root), "--subset", "synthetic_calib",
                    "--synthetic-split", str(split), "--out-dir", str(out2), "--workers", "1",
@@ -368,7 +351,6 @@ def test_script_fit_and_apply_end_to_end(tmp_path):
     assert {r["variant"] for r in rows2} >= {"input", "raw", "iso", "iso2d", "oracle_pixel"}
     assert all(int(r["fold"]) == -1 for r in rows2)
     assert len(list((out2 / "images" / "iso" / "synthetic_calib").glob("*.png"))) == 12
-    # the frozen curve reproduces the fit-mode application exactly on an image (same rule, same data)
     I = cv2.cvtColor(cv2.imread(str(split / "0000" / "mixture.png")), cv2.COLOR_BGR2RGB) / 255.0
     D = cv2.cvtColor(cv2.imread(str(root / "outputs" / "zhu2024" / "synthetic_calib" / "0000.png")),
                      cv2.COLOR_BGR2RGB) / 255.0
@@ -392,7 +374,7 @@ def test_script_fit_kinds_restricts_the_fit_population(tmp_path):
     assert fit["fitted_on"]["fit_kinds"] == ["reflection"]
     assert fit["fitted_on"]["n_images"] == 9 and fit["fitted_on"]["n_images_listed"] == 12
     rows = list(csv.DictReader(open(out / "per_image.csv")))
-    assert len({r["image_id"] for r in rows}) == 12                 # every image is still scored
+    assert len({r["image_id"] for r in rows}) == 12
     assert {r["variant"] for r in rows} == {"input", "raw", "const", "iso", "oracle_image_const",
                                              "oracle_image_gate", "oracle_mask", "oracle_pixel"}
     with pytest.raises(SystemExit):
@@ -403,7 +385,7 @@ def test_quantile_thresholds_come_from_the_severity_distribution():
     mod = _load_script("fit_deep_fusion")
     hist = np.zeros(256)
     hist[10] = 30
-    hist[100] = 70                                        # 30 % of the pixels at 10/255, 70 % at 100/255
+    hist[100] = 70
     assert mod.resolve_tau("0.07", hist) == pytest.approx(0.07)
     assert mod.resolve_tau("q0.2", hist) == pytest.approx(10.5 / 255)
     assert mod.resolve_tau("q0.5", hist) == pytest.approx(100.5 / 255)

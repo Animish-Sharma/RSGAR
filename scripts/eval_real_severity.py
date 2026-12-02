@@ -64,15 +64,15 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import numpy as np  # noqa: E402
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import eval_learned_severity as ELS  # noqa: E402
-import train_severity_net_real as TR  # noqa: E402
-from rsgar.config import load_config  # noqa: E402
+import eval_learned_severity as ELS
+import train_severity_net_real as TR
+from rsgar.config import load_config
 
 DEFAULT_OUT = ROOT / "results" / "real_severity"
 OP_PATH = ROOT / "results" / "learned_severity" / "operating_point.json"
@@ -160,9 +160,6 @@ def entries_for(set_name: str, split: Mapping, limit: int):
     return es[:limit] if limit else es
 
 
-# --------------------------------------------------------------------------
-# summary
-# --------------------------------------------------------------------------
 def _mean(v):
     v = np.asarray([float(x) for x in v if x is not None and x != "" and math.isfinite(float(x))], np.float64)
     return (float(v.mean()) if v.size else float("nan")), int(v.size)

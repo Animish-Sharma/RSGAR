@@ -95,13 +95,13 @@ def variational_restore(lin: np.ndarray, S: np.ndarray, veil: np.ndarray, edge_k
     e = (1.0 - cfg.zeta * edge_keep)[..., None] if edge_keep is not None else 1.0
     rho = cfg.rho
 
-    def apply_q(t):  # H t
+    def apply_q(t):
         return (dxT(a * dx(t)) + dyT(a * dy(t)) + laplacian(lam_r * laplacian(t)) + gam * t)
 
     def apply_h(t):
         return apply_q(t) + rho * (dxT(dx(t)) + dyT(dy(t)))
 
-    b0 = apply_q(I) - gam * I + gam * (I - veil)  # D^T A D I + L Λ L I + Γ (I - R̂)
+    b0 = apply_q(I) - gam * I + gam * (I - veil)
     mu = dct_laplacian_eigs(I.shape[:2])[..., None]
     pdiag = float(a.mean()) * mu + float(lam_r.mean()) * mu ** 2 + float(gam.mean()) + rho * mu
     precond = lambda r: idct2(dct2(r) / pdiag)

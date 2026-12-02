@@ -62,24 +62,23 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rsgar.config import load_config  # noqa: E402
-from rsgar.evaluation import metrics as M  # noqa: E402
-from rsgar.physics_synthesis import SyntheticReflectionDataset  # noqa: E402
+from rsgar.config import load_config
+from rsgar.evaluation import metrics as M
+from rsgar.physics_synthesis import SyntheticReflectionDataset
 
-MAX_IMAGES_CAP = 40          # hard limits of this diagnostic (memory: about 8 GB free on the project machine)
+MAX_IMAGES_CAP = 40
 MAX_WORKERS_CAP = 4
 BLUR_SIGMAS = (2, 4, 8, 16)
 COLUMNS = ("PSNR", "PSNR_low", "PSNR_med", "PSNR_high", "PSNR_masked")
 COLUMN_LABELS = {"PSNR": "global", "PSNR_low": "low", "PSNR_med": "medium", "PSNR_high": "high",
                  "PSNR_masked": "masked"}
-MIN_GAP_DB = 0.05            # below this a gap is too small for its shares to mean anything
-LOW_TAIL_DB = 1.0            # an image "loses" in the low stratum when its PSNR_low falls more than this below the
-#                              input's (the tail_loss of the operating-point rule, rsgar.tuning)
+MIN_GAP_DB = 0.05
+LOW_TAIL_DB = 1.0
 N_BOOT = 2000
 
 V_INPUT, V_EST, V_ORACLE, V_REGIMES, V_STRENGTH, V_ISO, V_ISO_GLOBAL = (
     "input", "a_estimated", "b_oracle", "c_oracle_regimes", "c2_oracle_strength", "d_isotonic", "d2_isotonic_global")
-PAIR_STRIDE = 4              # pixel stride of the (estimate, oracle) pairs pooled for the global isotonic map
+PAIR_STRIDE = 4
 
 
 def blur_key(sigma: float) -> str:
@@ -108,9 +107,6 @@ def variant_table(sigmas: Sequence[float] = BLUR_SIGMAS) -> List[Dict[str, str]]
     return rows
 
 
-# ==========================================================================
-# Severity inputs
-# ==========================================================================
 @contextlib.contextmanager
 def regimes_override(model, regimes) -> Iterator[None]:
     """Make ``model.restore`` use ``regimes`` as its memberships, whatever severity map drives the operators.
@@ -203,7 +199,7 @@ def diagnose_image(model, sample: Mapping, sigmas: Sequence[float] = BLUR_SIGMAS
     Variant (d') is present only when ``global_map`` (:func:`fit_global_isotonic`) is given."""
     img, t, s_gt = sample["mixture"], sample["transmission"], sample["severity_abs"]
     masks = M.regime_masks(s_gt)
-    sev = model.estimate_severity(img)                     # features and estimate, shared by every variant
+    sev = model.estimate_severity(img)
 
     def score(out: np.ndarray) -> Dict[str, float]:
         row = {"PSNR": M.psnr(out, t)}
@@ -211,34 +207,31 @@ def diagnose_image(model, sample: Mapping, sigmas: Sequence[float] = BLUR_SIGMAS
         row["PSNR_masked"] = M.masked_psnr(out, t, img)
         return row
 
-    res_a = model.restore(img, severity=sev)                                   # (a) estimate, floor applied
-    res_b = model.restore(img, severity=sev, severity_override=s_gt)           # (b) oracle, as in RQ2
-    res_c = restore_with_memberships(model, img, sev, res_b.regimes, keep_branches=verify)       # (c)
-    res_c2 = restore_with_memberships(model, img, sev, res_a.regimes, severity_override=s_gt)    # (c')
+    res_a = model.restore(img, severity=sev)
+    res_b = model.restore(img, severity=sev, severity_override=s_gt)
+    res_c = restore_with_memberships(model, img, sev, res_b.regimes, keep_branches=verify)
+    res_c2 = restore_with_memberships(model, img, sev, res_a.regimes, severity_override=s_gt)
     s_iso = isotonic_recalibration(sev.S, s_gt)
-    res_d = model.restore(img, severity=sev, severity_override=s_iso)          # (d)
+    res_d = model.restore(img, severity=sev, severity_override=s_iso)
     outs = {V_INPUT: img, V_EST: res_a.restored, V_ORACLE: res_b.restored, V_REGIMES: res_c.restored,
             V_STRENGTH: res_c2.restored, V_ISO: res_d.restored}
     s_iso_g = None
-    if global_map is not None:                                                 # (d')
+    if global_map is not None:
         s_iso_g = apply_monotone_map(sev.S, global_map)
         outs[V_ISO_GLOBAL] = model.restore(img, severity=sev, severity_override=s_iso_g).restored
-    for s in sigmas:                                                           # (e)
+    for s in sigmas:
         outs[blur_key(s)] = model.restore(img, severity=sev, severity_override=blur_severity(s_gt, s)).restored
 
     ver: Dict[str, float] = {}
     if verify:
-        # 1. the mechanism with the memberships each run would have used anyway must change nothing
         va = restore_with_memberships(model, img, sev, res_a.regimes)
         vb = restore_with_memberships(model, img, sev, res_b.regimes, severity_override=s_gt)
         ver["reproduce_a_max_abs"] = float(np.abs(va.restored - res_a.restored).max())
         ver["reproduce_b_max_abs"] = float(np.abs(vb.restored - res_b.restored).max())
-        # 2. (c) is the pyramid blend of its own branches with the oracle memberships ...
         levels = int(model.cfg["restoration"].get("pyramid_levels", 5))
         if float(res_b.regimes.w_med.max()) > 1e-4 or float(res_b.regimes.w_high.max()) > 1e-4:
             ver["reblend_c_max_abs"] = float(np.abs(reblend_branches(res_c.branches, res_b.regimes, levels)
                                                     - res_c.restored).max())
-        # 3. ... and the severity map that drove its operators is the (floored) estimate of (a)
         ver["c_operator_S_max_abs"] = float(np.abs(res_c.S - res_a.S).max())
         ver["c2_operator_S_max_abs"] = float(np.abs(res_c2.S - res_b.S).max())
 
@@ -255,7 +248,6 @@ def diagnose_image(model, sample: Mapping, sigmas: Sequence[float] = BLUR_SIGMAS
                                  else float("nan")),
         "bias_est": float(np.mean(sev.S - s_gt)),
         "bias_est_floored": float(np.mean(s_floor - s_gt)),
-        # hard-label agreement of the memberships that (a) uses with the oracle's
         "regime_agreement": float(np.mean(res_a.regimes.labels == res_b.regimes.labels)),
         "high_recall": (float(np.mean(res_a.regimes.labels[masks["high"]] == 2)) if masks["high"].any()
                         else float("nan")),
@@ -265,9 +257,6 @@ def diagnose_image(model, sample: Mapping, sigmas: Sequence[float] = BLUR_SIGMAS
             "variants": {k: score(outs[k]) for k in order}, "stats": stats, "verification": ver}
 
 
-# ==========================================================================
-# Workers
-# ==========================================================================
 _STATE: Dict[str, object] = {}
 
 
@@ -286,10 +275,10 @@ def _init_worker(cfg: Mapping, cal_path: Optional[str]):
     import cv2
     cv2.setNumThreads(1)
     warnings.filterwarnings("ignore")
-    try:                                   # BLAS / OpenMP pools were sized before the fork: one thread per worker
+    try:
         from threadpoolctl import threadpool_limits
         _STATE["thread_limit"] = threadpool_limits(limits=1)
-    except Exception:                      # threadpoolctl comes with scikit-learn; without it the env vars apply
+    except Exception:
         pass
     _STATE["model"] = build_model(cfg, cal_path)
 
@@ -324,9 +313,6 @@ def select_images(split_dir: os.PathLike, max_images: int) -> List[int]:
     return [idx[p] for p in pick]
 
 
-# ==========================================================================
-# Aggregation
-# ==========================================================================
 def _nanmean(v: Sequence[float]) -> float:
     a = np.asarray(v, np.float64)
     a = a[np.isfinite(a)]
@@ -374,7 +360,7 @@ def summarise(rows: Sequence[Mapping], sigmas: Sequence[float] = BLUR_SIGMAS) ->
     variants = {}
     low_in = _column(rows, V_INPUT, "PSNR_low")
     for v in table:
-        low_delta = _column(rows, v["key"], "PSNR_low") - low_in        # negative = damage to clean regions
+        low_delta = _column(rows, v["key"], "PSNR_low") - low_in
         ok = np.isfinite(low_delta)
         variants[v["key"]] = {**{k: v[k] for k in ("tag", "label", "operators", "memberships")},
                               **{c: _nanmean(_column(rows, v["key"], c)) for c in COLUMNS},
@@ -405,9 +391,6 @@ def summarise(rows: Sequence[Mapping], sigmas: Sequence[float] = BLUR_SIGMAS) ->
                              for k in ver_keys}}
 
 
-# ==========================================================================
-# Report
-# ==========================================================================
 def _f(x, nd: int = 2, signed: bool = False) -> str:
     if x is None or not np.isfinite(x):
         return "n/a"
@@ -600,9 +583,6 @@ def render_markdown(report: Mapping) -> str:
     return "\n".join(lines)
 
 
-# ==========================================================================
-# Main
-# ==========================================================================
 def _rel(path: os.PathLike) -> str:
     """``path`` relative to the repository root when it lies inside it (keeps machine paths out of the report)."""
     try:
@@ -640,10 +620,8 @@ def run(config: os.PathLike, data: os.PathLike, max_images: int = MAX_IMAGES_CAP
     pair_tasks = [(str(split), i) for i in idx]
 
     def both_passes(map_fn):
-        # pass 1: pooled (estimate, oracle) pairs -> one isotonic map for all images, variant (d')
         pairs = map_fn(_task_pairs, pair_tasks)
         knots = fit_global_isotonic(np.concatenate([p[0] for p in pairs]), np.concatenate([p[1] for p in pairs]))
-        # pass 2: every variant of every image
         return knots, map_fn(_task, [(str(split), i, tuple(sigmas), bool(verify), knots) for i in idx])
 
     if workers == 1:

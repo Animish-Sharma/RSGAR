@@ -26,12 +26,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import warnings  # noqa: E402
+import warnings
 
 warnings.filterwarnings("ignore")
 
-from rsgar import RSGAR, load_config, uniform_restore  # noqa: E402
-from rsgar.physics_synthesis import RealReflectionDataset, read_image, write_image  # noqa: E402
+from rsgar import RSGAR, load_config, uniform_restore
+from rsgar.physics_synthesis import RealReflectionDataset, read_image, write_image
 
 IMG_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
 
@@ -43,7 +43,7 @@ def save_heatmap(path: Path, s: np.ndarray, cmap: str = "inferno"):
 
 
 def regime_rgb(regimes) -> np.ndarray:
-    col = np.array([[0.80, 0.88, 0.98], [0.16, 0.47, 0.84], [0.92, 0.41, 0.20]], np.float32)  # low, med, high
+    col = np.array([[0.80, 0.88, 0.98], [0.16, 0.47, 0.84], [0.92, 0.41, 0.20]], np.float32)
     w = regimes.stack()
     return np.tensordot(np.moveaxis(w, 0, -1), col, axes=([2], [0]))
 

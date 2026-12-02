@@ -102,14 +102,11 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Seque
 import cv2
 import numpy as np
 
-DEFAULT_BINS = 256          # 8-bit maps fall exactly on the bin centres k / 255
-DEFAULT_GRID_2D = 16        # coarse grid of the two-map fit
-_EPS_W = 1e-12              # relative weight of an empty cell in the 2-D fit
+DEFAULT_BINS = 256
+DEFAULT_GRID_2D = 16
+_EPS_W = 1e-12
 
 
-# ======================================================================================================================
-# Binning
-# ======================================================================================================================
 def bin_centres(n_bins: int = DEFAULT_BINS) -> np.ndarray:
     """Centres :math:`c_k = k/(n-1)`, :math:`k = 0..n-1`, of the severity bins (both ends included, so a map stored
     as 8-bit PNG, values :math:`k/255`, falls exactly on the centres of the default 256-bin grid)."""
@@ -140,9 +137,6 @@ def pixel_terms(d: np.ndarray, e: np.ndarray) -> Tuple[np.ndarray, np.ndarray, n
     return np.einsum("hwc,hwc->hw", d, d), np.einsum("hwc,hwc->hw", e, d), np.einsum("hwc,hwc->hw", e, e)
 
 
-# ======================================================================================================================
-# Sufficient statistics
-# ======================================================================================================================
 @dataclass
 class FusionStats:
     r"""Per-bin sufficient statistics of the blend :math:`I + g(S)(D - I)` against :math:`T`.
@@ -162,11 +156,10 @@ class FusionStats:
     N: np.ndarray
     n_channels: int = 3
 
-    # ---- construction -------------------------------------------------------------------------------------------
     @classmethod
     def zeros(cls, n_bins: int = DEFAULT_BINS, ndim: int = 1, n_channels: int = 3) -> "FusionStats":
         shape = (int(n_bins),) * int(ndim)
-        z = lambda: np.zeros(shape, np.float64)  # noqa: E731
+        z = lambda: np.zeros(shape, np.float64)
         return cls(z(), z(), z(), z(), int(n_channels))
 
     @classmethod
@@ -208,7 +201,6 @@ class FusionStats:
         I64 = _as_rgb64(I)
         return cls.from_residuals(_as_rgb64(D) - I64, _as_rgb64(T) - I64, S, n_bins, valid)
 
-    # ---- algebra ------------------------------------------------------------------------------------------------
     @property
     def n_bins(self) -> int:
         return int(self.A.shape[0])
@@ -242,7 +234,6 @@ class FusionStats:
             out += s
         return out
 
-    # ---- derived quantities -------------------------------------------------------------------------------------
     def centres(self) -> np.ndarray:
         return bin_centres(self.n_bins)
 
@@ -319,9 +310,6 @@ class FusionStatsStack:
             return np.clip(np.where(a > 0, b / np.where(a > 0, a, 1.0), 0.0), 0.0, 1.0)
 
 
-# ======================================================================================================================
-# Blend curves
-# ======================================================================================================================
 class GCurve:
     """A fitted blend curve: ``g(S)`` (``__call__``) in ``[0,1]``, monotone non-decreasing, serialisable with
     :meth:`to_json` / :func:`g_from_json`.  Two-map curves take ``g(S1, S2)``."""
@@ -329,7 +317,7 @@ class GCurve:
     kind = "base"
     n_inputs = 1
 
-    def __call__(self, S, S2=None) -> np.ndarray:  # pragma: no cover - overridden
+    def __call__(self, S, S2=None) -> np.ndarray:
         raise NotImplementedError
 
     def binned(self, n_bins: int = DEFAULT_BINS) -> np.ndarray:
@@ -340,7 +328,7 @@ class GCurve:
             return np.asarray(self(s1, s2), np.float64)
         return np.asarray(self(c), np.float64)
 
-    def to_json(self) -> Dict[str, Any]:  # pragma: no cover - overridden
+    def to_json(self) -> Dict[str, Any]:
         raise NotImplementedError
 
     @classmethod
@@ -402,7 +390,7 @@ class LogisticG(GCurve):
     def __call__(self, S, S2=None) -> np.ndarray:
         s = np.clip(np.nan_to_num(np.asarray(S, np.float64), nan=0.0), 0.0, 1.0)
         z = float(self.a) + float(self.b) * s
-        return 0.5 * (1.0 + np.tanh(0.5 * z))          # = sigmoid(z), overflow-free
+        return 0.5 * (1.0 + np.tanh(0.5 * z))
 
     def to_json(self) -> Dict[str, Any]:
         return {"kind": self.kind, "a": float(self.a), "b": float(self.b), "info": self.info}
@@ -458,9 +446,6 @@ def g_from_json(d: Union[str, Mapping[str, Any]]) -> GCurve:
     return _KINDS[kind](**kw)
 
 
-# ======================================================================================================================
-# Fits from the statistics
-# ======================================================================================================================
 def asymmetry_ramp(centres: np.ndarray, tau: float) -> np.ndarray:
     r""":math:`\rho(c) = \max(0, 1 - c/\tau)`: 1 at :math:`S=0`, 0 from :math:`S=\tau` on."""
     if tau <= 0:
@@ -569,9 +554,9 @@ def fit_isotonic_2d(stats: FusionStats, n_iter: int = 500, tol: float = 1e-7, in
     q = np.zeros_like(Y)
     it = 0
     for it in range(1, int(n_iter) + 1):
-        y = _iso_rows(x + p, W)                       # rows: non-decreasing in S2
+        y = _iso_rows(x + p, W)
         p = x + p - y
-        x_new = _iso_rows((y + q).T, W.T).T           # columns: non-decreasing in S1
+        x_new = _iso_rows((y + q).T, W.T).T
         q = y + q - x_new
         delta = float(np.max(np.abs(x_new - y)))
         x = x_new
@@ -615,9 +600,6 @@ def bootstrap_curves(stack: FusionStatsStack, groups: Sequence, fitter: str, gri
     return out
 
 
-# ======================================================================================================================
-# Oracles (need T; reporting only)
-# ======================================================================================================================
 def oracle_image_constant(I: np.ndarray, D: np.ndarray, T: np.ndarray) -> float:
     r"""Per-image oracle constant :math:`\mathrm{clip}(\sum_i\langle e,d\rangle/\sum_i\lVert d\rVert^2, 0, 1)`."""
     dd, ed, _ = pixel_terms(_as_rgb64(D) - _as_rgb64(I), _as_rgb64(T) - _as_rgb64(I))
@@ -641,9 +623,6 @@ def oracle_image_gate(I: np.ndarray, D: np.ndarray, T: np.ndarray) -> float:
     return 1.0 if float(np.sum((_as_rgb64(D) - T64) ** 2)) < float(np.sum((_as_rgb64(I) - T64) ** 2)) else 0.0
 
 
-# ======================================================================================================================
-# Filtering and variants
-# ======================================================================================================================
 def _box64(x: np.ndarray, r: int) -> np.ndarray:
     k = 2 * int(r) + 1
     return cv2.boxFilter(np.ascontiguousarray(x, np.float64), -1, (k, k), normalize=True,
@@ -714,7 +693,7 @@ class ColourMap:
 def _huber_line(x: np.ndarray, y: np.ndarray, n_iter: int, k: float, slope_bounds: Tuple[float, float]
                 ) -> Tuple[float, float]:
     """Robust fit ``y ~ a x + b`` by iteratively reweighted least squares with Huber weights (scale = MAD)."""
-    if float(np.var(x)) < 1e-6:                       # flat region: the slope is not identifiable
+    if float(np.var(x)) < 1e-6:
         return 1.0, float(np.median(y - x))
     w = np.ones_like(x)
     a, b = 1.0, 0.0
@@ -813,9 +792,6 @@ def apply_fusion(I: np.ndarray, D: np.ndarray, S, g: Union[GCurve, Callable, flo
     return (out, W) if return_weights else out
 
 
-# ======================================================================================================================
-# A variant = curve + severity source + options (fit recipe and frozen application)
-# ======================================================================================================================
 SEVERITY_MODES = ("s1", "s2", "max", "mean", "2d")
 
 
@@ -841,7 +817,6 @@ class FusionVariant:
         if self.severity not in SEVERITY_MODES:
             raise ValueError(f"severity must be one of {SEVERITY_MODES}")
 
-    # ---- severity and residuals -----------------------------------------------------------------------------
     def severity_maps(self, S1: np.ndarray, S2: Optional[np.ndarray] = None):
         """The map(s) the curve reads: one array, or ``(S1, S2)`` for ``"2d"``."""
         if self.severity == "s1":
@@ -883,7 +858,6 @@ class FusionVariant:
         e = _as_rgb64(T) - _as_rgb64(I) - base
         return FusionStats.from_residuals(gated, e, self.severity_maps(S1, S2), n_bins)
 
-    # ---- application ----------------------------------------------------------------------------------------
     def weights(self, I: np.ndarray, S1: np.ndarray, S2: Optional[np.ndarray] = None) -> np.ndarray:
         s = self.severity_maps(S1, S2)
         if isinstance(s, tuple):
@@ -904,7 +878,6 @@ class FusionVariant:
         out = np.clip(out, 0.0, 1.0)
         return (out, W) if return_weights else out
 
-    # ---- serialisation --------------------------------------------------------------------------------------
     def to_json(self) -> Dict[str, Any]:
         return {"name": self.name, "g": self.g.to_json(), "severity": self.severity, "smooth": self.smooth,
                 "colour": self.colour, "freq_sigma": self.freq_sigma, "fitter": self.fitter}
@@ -922,9 +895,6 @@ def stats_key(severity: str, colour: Optional[Mapping], freq_sigma: Optional[flo
     return f"sev={severity}|colour={c}|freq={freq_sigma or 0:g}|bins={int(n_bins)}"
 
 
-# ======================================================================================================================
-# I/O helpers
-# ======================================================================================================================
 def read_severity_map(path: Union[str, os.PathLike]) -> np.ndarray:
     """A severity map as float64 ``H x W`` in ``[0,1]``: ``.npy`` (values clipped; a trailing / leading singleton
     axis dropped) or an image file (8-bit / 16-bit scaled by 255 / 65535; colour images reduced with the channel

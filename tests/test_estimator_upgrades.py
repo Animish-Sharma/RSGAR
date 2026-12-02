@@ -44,7 +44,7 @@ from rsgar.severity_target import pair_severity_target
 ROOT = Path(__file__).resolve().parents[1]
 FULL = model_tag(FAMILY_NAMES, True)
 REFERENCE = Path(__file__).with_name("reference") / "severity_reference_b96286f.npz"
-REFERENCE_COMMIT = "b96286f3368b80b585e07b230b1f2560566204b4"      # HEAD before the upgrades were written
+REFERENCE_COMMIT = "b96286f3368b80b585e07b230b1f2560566204b4"
 SOURCES = ["coffee", "rocket", "astronaut", "chelsea", "motorcycle", "dead_leaves"]
 SMALL_HGB = {"max_leaf_nodes": [7], "max_iter": [20, 40], "clean_weight": [1, 4], "min_samples_leaf": [20]}
 SMALL_STAGE = {"max_iter": 30, "min_samples_leaf": 20}
@@ -87,22 +87,19 @@ def upgraded(data):
     return {"cal": cal, "cache": cache, "cfg": cfg, "calls": calls}
 
 
-# ==========================================================================
-# 1. multi-scale Laplacian / LoG filter bank
-# ==========================================================================
 def test_filter_bank_shapes_names_and_dtype(contaminated_samples):
     pp = preprocess(contaminated_samples[0]["mixture"])
     cols = fbank.extract(pp)
     names = fbank.column_names()
-    assert list(cols) == names and len(names) == 4 * 6 + 3 * 2          # 6 maps per sigma + 2 ratios per scale pair
+    assert list(cols) == names and len(names) == 4 * 6 + 3 * 2
     assert len(set(names)) == len(names) and all(fbank.is_filter_bank_column(n) for n in names)
     for v in cols.values():
         assert v.shape == pp.shape and v.dtype == np.float32 and np.isfinite(v).all()
-    for s in (1, 2, 4, 8):                                               # magnitudes and eigenvalues are non-negative
+    for s in (1, 2, 4, 8):
         for k in ("log", "log_energy", "grad", "st_major", "st_minor"):
             assert cols[f"fbank.{k}@{s}"].min() >= 0.0
         assert (cols[f"fbank.st_major@{s}"] >= cols[f"fbank.st_minor@{s}"] - 1e-6).all()
-    assert fbank.extract(pp) is cols                                     # cached on the preprocessed image
+    assert fbank.extract(pp) is cols
     two = fbank.filter_bank(pp.lum_srgb, {"sigmas": [1.5, 3.0], "ratios": False})
     assert list(two) == fbank.column_names({"sigmas": [1.5, 3.0], "ratios": False}) and len(two) == 12
     assert not any("ratio" in n for n in two)
@@ -111,7 +108,7 @@ def test_filter_bank_shapes_names_and_dtype(contaminated_samples):
 def test_filter_bank_is_scale_selective_and_flat_on_constants():
     yy, xx = np.mgrid[:96, :96].astype(np.float32)
     blob = lambda t: np.exp(-((yy - 48) ** 2 + (xx - 48) ** 2) / (2 * t * t)).astype(np.float32)
-    for t in (2.0, 4.0):                 # the scale-normalised LoG of a Gaussian blob of width t peaks at sigma = t
+    for t in (2.0, 4.0):
         cols = fbank.filter_bank(blob(t))
         resp = {s: cols[f"fbank.log@{s}"][48, 48] for s in (1, 2, 4, 8)}
         assert max(resp, key=resp.get) == t, resp
@@ -119,7 +116,7 @@ def test_filter_bank_is_scale_selective_and_flat_on_constants():
     assert np.allclose(flat["fbank.gauss@4"], 0.4, atol=1e-5)
     for k in ("log", "log_energy", "grad", "st_major", "st_minor"):
         assert np.abs(flat[f"fbank.{k}@2"]).max() < 1e-5
-    assert np.abs(flat["fbank.log_ratio@2/1"]).max() < 1e-3              # eps keeps the ratio defined: log(1) = 0
+    assert np.abs(flat["fbank.log_ratio@2/1"]).max() < 1e-3
 
 
 def test_filter_bank_ratios_rise_when_the_image_is_defocused(scenes):
@@ -149,14 +146,11 @@ def test_filter_bank_is_not_a_feature_family():
     assert len(calibration.all_family_subsets()) == 31
 
 
-# ==========================================================================
-# 2. design columns stay consistent between fit and predict
-# ==========================================================================
 def test_design_columns_extra_is_appended_and_default_is_unchanged(upgraded):
     cache = upgraded["cache"]
     pp, feats, gate = cache.record(0)
     plain = design_columns(feats, gate, FAMILY_NAMES, True)
-    assert len(plain) == 16 * 4 + 1 and "gate" in plain                 # 16 sub-features x (point, 2 contexts, rel) + gate
+    assert len(plain) == 16 * 4 + 1 and "gate" in plain
     extra = fbank.extract(pp)
     both = design_columns(feats, gate, FAMILY_NAMES, True, extra=extra)
     assert list(both) == list(plain) + list(extra)
@@ -169,23 +163,23 @@ def test_calibration_stores_the_column_list_it_was_fitted_on(upgraded):
     cal, cache = upgraded["cal"], upgraded["cache"]
     meta = cal.hgb[FULL]
     assert meta["names"] == cal.models[FULL]["names"] + fbank.column_names(meta["filter_bank"])
-    assert cal.models[FULL]["names"] == list(design_columns(*cache.record(0)[1:], FAMILY_NAMES, True))   # logistic: families only
+    assert cal.models[FULL]["names"] == list(design_columns(*cache.record(0)[1:], FAMILY_NAMES, True))
     assert meta["filter_bank"]["sigmas"] == [1.0, 2.0, 4.0, 8.0] and meta["filter_bank"]["version"] == fbank.VERSION
     models = cal.hgb_models(FULL)
     assert models["stage1"].n_features_in_ == len(meta["names"]) == 65 + 30
     assert models["stage2"].n_features_in_ == len(meta["stack"]["names"])
-    assert models["tail"].n_features_in_ == len(meta["stack"]["names"])  # the classifier reads the last-stage design
+    assert models["tail"].n_features_in_ == len(meta["stack"]["names"])
     pp, feats, gate = cache.record(1)
     x1 = hgb_design_matrix(meta, feats, gate, pp, FAMILY_NAMES, True)
     assert x1.shape == (gate.size, len(meta["names"])) and x1.dtype == np.float32
     bank = fbank.extract(pp, meta["filter_bank"])
     j = meta["names"].index("fbank.log_energy@4")
-    assert np.array_equal(x1[:, j], bank["fbank.log_energy@4"].ravel())  # by name, not by position
+    assert np.array_equal(x1[:, j], bank["fbank.log_energy@4"].ravel())
     with pytest.raises(KeyError, match="cannot be built"):
         hgb_design_matrix({**meta, "names": meta["names"] + ["fbank.unknown@3"]}, feats, gate, pp, FAMILY_NAMES, True)
     with pytest.raises(ValueError, match="preprocessed image"):
         hgb_design_matrix(meta, feats, gate, None, FAMILY_NAMES, True)
-    other = {**meta, "filter_bank": {**meta["filter_bank"], "sigmas": [1.0, 3.0]}}     # settings and names disagree
+    other = {**meta, "filter_bank": {**meta["filter_bank"], "sigmas": [1.0, 3.0]}}
     with pytest.raises(KeyError):
         hgb_design_matrix(other, feats, gate, pp, FAMILY_NAMES, True)
 
@@ -202,16 +196,12 @@ def test_calibration_design_rows_equal_prediction_design_rows(upgraded):
     row = {**cols[True], **bank}
     x1 = hgb_design_matrix(meta, feats, gate, pp, FAMILY_NAMES, True)
     assert np.array_equal(np.stack([row[n] for n in meta["names"]], 1), x1[pix[2]])
-    # a subset model's design is a selection of these columns, identical to building it on its own
     for fams in (("edge",), ("spatial", "color"), ("contrast", "frequency", "color")):
         own = design_columns(feats, gate, fams, True, tuple(meta["ctx_sigmas"]))
         picked = calibration._select_design(cols[True], fams)
         assert list(picked) == list(own) and all(np.array_equal(picked[k], own[k].ravel()[pix[2]]) for k in own)
 
 
-# ==========================================================================
-# 3. stacked second stage
-# ==========================================================================
 def test_stack_context_columns_shapes_and_meaning():
     s1 = np.zeros((64, 64), np.float32)
     s1[20:40, 20:40] = 0.8
@@ -220,14 +210,14 @@ def test_stack_context_columns_shapes_and_meaning():
         "s1", "s1@mean2", "s1@max2", "s1@grad2", "s1@mean8", "s1@max8", "s1@grad8", "s1@image_mean", "s1@image_p90"]
     for v in cols.values():
         assert v.shape == s1.shape and v.dtype == np.float32
-    assert cols["s1@max2"][18, 30] == pytest.approx(0.8) and cols["s1@max2"][15, 30] == 0.0   # 5 x 5 window
-    assert cols["s1@max8"][12, 30] == pytest.approx(0.8)                                       # 17 x 17 window
+    assert cols["s1@max2"][18, 30] == pytest.approx(0.8) and cols["s1@max2"][15, 30] == 0.0
+    assert cols["s1@max8"][12, 30] == pytest.approx(0.8)
     assert cols["s1@mean2"][30, 30] == pytest.approx(0.8, abs=1e-3) and 0.3 < cols["s1@mean2"][20, 30] < 0.5
-    assert cols["s1@grad2"][20, 30] > 10 * cols["s1@grad2"][30, 30]                            # edge of the block
+    assert cols["s1@grad2"][20, 30] > 10 * cols["s1@grad2"][30, 30]
     assert np.allclose(cols["s1@image_mean"], s1.mean()) and np.allclose(cols["s1@image_p90"], np.percentile(s1, 90))
     assert "s1@image_mean" not in stack_context_columns(s1, (2.0,), image_stats=False)
     clipped = stack_context_columns(np.full((16, 16), 1.7, np.float32), (2.0,))["s1"]
-    assert clipped.max() == 1.0                                                                # first-stage map is clipped
+    assert clipped.max() == 1.0
     with pytest.raises(ValueError):
         stack_context_columns(np.zeros((4, 4, 3)))
 
@@ -263,25 +253,23 @@ def test_second_stage_is_trained_on_out_of_fold_first_stage_maps(upgraded, data)
     assert len(stack_calls) == 1
     _, items, shared = stack_calls[0]
     models = shared["models"]
-    assert len(models) == 3 + 3 * 3 and len({id(m) for m in models.values()}) == 12     # 3 outer + 3 x 3 inner fits
-    assert id(cal.hgb_estimators[FULL]) not in {id(m) for m in models.values()}         # never the all-data model
+    assert len(models) == 3 + 3 * 3 and len({id(m) for m in models.values()}) == 12
+    assert id(cal.hgb_estimators[FULL]) not in {id(m) for m in models.values()}
     n_inner = 0
     for i, (pix, wants) in enumerate(items):
         keys = dict(wants)
         (kind, f_own) = keys.pop("final")
-        assert kind == "outer" and sources[i] in outer[f_own]["val_groups"]             # deployed stage 2: outer OOF
+        assert kind == "outer" and sources[i] in outer[f_own]["val_groups"]
         assert sources[i] not in outer[f_own]["train_groups"]
-        assert set(keys) == {0, 1, 2} - {f_own}                                          # one row set per other fold
+        assert set(keys) == {0, 1, 2} - {f_own}
         for f, (kind, f2, g) in keys.items():
             inner = [e for e in log if f"inner folds of outer fold {f} " in e["purpose"]]
             assert kind == "inner" and f2 == f and sources[i] in inner[g]["val_groups"]
             assert sources[i] not in inner[g]["train_groups"]
-            # the inner model was fitted inside the training part of outer fold f: nothing of fold f at all
             assert not set(inner[g]["train_groups"]) & set(outer[f]["val_groups"])
             assert set(inner[g]["train_groups"]) | set(inner[g]["val_groups"]) == set(outer[f]["train_groups"])
             n_inner += 1
     assert n_inner == 6 * 2
-    # the out-of-fold map really differs from the in-sample map of the all-data model
     cache, meta = upgraded["cache"], cal.hgb[FULL]
     pp, feats, gate = cache.record(0)
     x1 = hgb_design_matrix(meta, feats, gate, pp, FAMILY_NAMES, True)
@@ -293,7 +281,7 @@ def test_second_stage_is_trained_on_out_of_fold_first_stage_maps(upgraded, data)
 
 def test_stacking_needs_enough_sources(data):
     cfg = _cfg({"stack": {"enabled": True, **SMALL_STAGE}})
-    two = ["a", "a", "a", "b", "b", "b"]                                 # outer training parts hold one source each
+    two = ["a", "a", "a", "b", "b", "b"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with pytest.raises(ValueError, match="stacking needs"):
@@ -312,12 +300,11 @@ def test_pipeline_parts_and_run_time_switches(upgraded):
     assert np.allclose(parts["stage1"].ravel(), models["stage1"].predict(x1), atol=1e-6)
     x2 = stage2_matrix(meta["stack"], parts["stage1"], x1, meta["names"])
     assert np.allclose(parts["stacked"].ravel(), models["stage2"].predict(x2), atol=1e-6)
-    assert (parts["tail"] >= np.clip(parts["stacked"], 0, 1) - 1e-6).all()            # the tail step only lifts
+    assert (parts["tail"] >= np.clip(parts["stacked"], 0, 1) - 1e-6).all()
     no_tail = hgb_predict(meta, models, feats, gate, pp, FAMILY_NAMES, True, use_tail=False)
     assert np.array_equal(no_tail, parts["stacked"])
     first_only = hgb_predict(meta, models, feats, gate, pp, FAMILY_NAMES, True, use_stack=False, use_tail=False)
     assert np.array_equal(first_only, parts["stage1"])
-    # through the estimator
     img = upgraded["cache"].images[3]
     full = SeverityEstimator({"fusion_model": "hgb"}, cal).analyze(img)
     assert np.allclose(full.S_raw, np.clip(parts["final"], 0, 1), atol=1e-6) and full.weights == {"hgb": 1.0}
@@ -325,44 +312,40 @@ def test_pipeline_parts_and_run_time_switches(upgraded):
                                "use_quantile_map": False}, cal).analyze(img)
     assert np.allclose(plain.S_raw, np.clip(parts["stage1"], 0, 1), atol=1e-6)
     assert not np.allclose(plain.S_raw, full.S_raw, atol=1e-3)
-    logistic = SeverityEstimator({"fusion_model": "logistic"}, cal).analyze(img)     # logistic path knows no upgrades
+    logistic = SeverityEstimator({"fusion_model": "logistic"}, cal).analyze(img)
     assert set(logistic.weights) <= set(cal.models[FULL]["names"])
 
 
-# ==========================================================================
-# 4. tail-aware objective
-# ==========================================================================
 def test_combine_tail_only_lifts_and_respects_the_operating_points():
     tail = {"p_lo": 0.3, "p_hi": 0.7, "level": 0.85}
     s = np.array([0.1, 0.5, 0.9, 0.2, 0.2, 0.2], np.float32)
     p = np.array([0.0, 0.3, 0.5, 0.5, 0.7, 1.0], np.float32)
     out = combine_tail(s, p, tail)
     assert out.dtype == np.float32 and (out >= s).all()
-    assert out[0] == s[0] and out[1] == s[1]                             # p <= p_lo: untouched
-    assert out[2] == s[2]                                                # already above the level: untouched
-    assert out[3] == pytest.approx(0.2 + 0.5 * (0.85 - 0.2))             # smoothstep(0.5) = 0.5
+    assert out[0] == s[0] and out[1] == s[1]
+    assert out[2] == s[2]
+    assert out[3] == pytest.approx(0.2 + 0.5 * (0.85 - 0.2))
     assert out[4] == pytest.approx(0.85) and out[5] == pytest.approx(0.85)
     grid = combine_tail(np.full(101, 0.3, np.float32), np.linspace(0, 1, 101), tail)
-    assert (np.diff(grid) >= -1e-7).all()                                # monotone in the probability
+    assert (np.diff(grid) >= -1e-7).all()
     lifted = combine_tail(np.linspace(0, 1, 101).astype(np.float32), np.full(101, 0.6), tail)
-    assert (np.diff(lifted) > 0).all()                                   # and it keeps the regressor's ranking
+    assert (np.diff(lifted) > 0).all()
 
 
 def test_sample_weights_keep_the_clean_weight_and_add_the_high_weight():
     """A feature-less problem: the fit is the weighted mean, so the weights can be read off the prediction."""
     params = {"max_leaf_nodes": 3, "learning_rate": 0.3, "max_iter": 60, "min_samples_leaf": 5, "l2_regularization": 0.0}
     x = np.zeros((1000, 1), np.float32)
-    y = np.r_[np.full(500, 0.0), np.full(500, 0.9)]                      # half clean (< 0.1), half High (>= 0.6)
+    y = np.r_[np.full(500, 0.0), np.full(500, 0.9)]
     pred = lambda **kw: float(fit_weighted(make_hgb(params), x, y, **kw).predict(x[:1])[0])
     assert pred() == pytest.approx(0.45, abs=5e-3)
-    assert pred(clean_weight=4) == pytest.approx(0.9 / 5, abs=5e-3)                       # existing FP weighting
+    assert pred(clean_weight=4) == pytest.approx(0.9 / 5, abs=5e-3)
     assert pred(clean_weight=4, high_weight=3, high_thr=0.6) == pytest.approx(3 * 0.9 / 7, abs=5e-3)
-    assert pred(clean_weight=4, high_weight=3, high_thr=0.95) == pytest.approx(0.9 / 5, abs=5e-3)   # nothing is High
-    assert pred(clean_weight=2.5, high_weight=1.5) == pytest.approx(1.5 * 0.9 / 4, abs=5e-3)        # sample_weight path
+    assert pred(clean_weight=4, high_weight=3, high_thr=0.95) == pytest.approx(0.9 / 5, abs=5e-3)
+    assert pred(clean_weight=2.5, high_weight=1.5) == pytest.approx(1.5 * 0.9 / 4, abs=5e-3)
     for bad in ({"clean_weight": 0}, {"high_weight": -1}):
         with pytest.raises(ValueError):
             pred(**bad)
-    # mid-range pixels keep weight 1
     y2 = np.r_[np.full(500, 0.3), np.full(500, 0.9)]
     assert float(fit_weighted(make_hgb(params), x, y2, 4, 3, 0.6).predict(x[:1])[0]) == pytest.approx(
         (0.3 + 3 * 0.9) / 4, abs=5e-3)
@@ -370,7 +353,7 @@ def test_sample_weights_keep_the_clean_weight_and_add_the_high_weight():
 
 def test_tail_weighting_is_off_unless_requested():
     assert tail_weighting(hgb_options(None)) == (1.0, 0.60)
-    assert tail_weighting(hgb_options({"tail": {"enabled": True}})) == (1.0, 0.60)        # classifier mode: no weights
+    assert tail_weighting(hgb_options({"tail": {"enabled": True}})) == (1.0, 0.60)
     assert tail_weighting(hgb_options({"tail": {"enabled": True, "mode": "weights", "threshold": 0.5}})) == (3.0, 0.5)
     assert tail_weighting(hgb_options({"tail": {"enabled": True, "mode": "both", "high_weight": 2}})) == (2.0, 0.60)
     assert tail_weighting(hgb_options({"tail": {"enabled": False, "mode": "weights"}}))[0] == 1.0
@@ -404,7 +387,7 @@ def test_tail_classifier_fit_and_record(tail_problem):
     assert rec["high_share"] == pytest.approx(float((y >= 0.6).mean()))
     p = clf.predict_proba(x)[:, 1]
     assert p[y >= 0.6].mean() > 0.8 and p[y < 0.1].mean() < 0.1
-    assert fit_tail_classifier(x, np.minimum(y, 0.5), opt) == (None, None)          # no High pixel: nothing to fit
+    assert fit_tail_classifier(x, np.minimum(y, 0.5), opt) == (None, None)
     assert fit_tail_classifier(x, np.maximum(y, 0.7), opt) == (None, None)
     assert fit_tail_classifier(x, y, {**opt, "level": 0.7})[1]["level"] == 0.7
     with pytest.raises(ValueError):
@@ -422,7 +405,6 @@ def test_fit_hgb_records_tail_weights_and_default_is_unweighted(tail_problem):
     ref, _ = fit_hgb(design, targets, groups, options={**SMALL_HGB, "clean_weight": [1]})
     _, est_ref = fit_hgb(design, targets, groups, options={**SMALL_HGB, "clean_weight": [1],
                                                            "tail": {"enabled": True, "mode": "classifier"}})
-    # classifier mode leaves the regressor fit untouched; weights raise the estimate of the noisy non-High pixels
     _, est_unw = fit_hgb(design, targets, groups, options={**SMALL_HGB, "clean_weight": [1]})
     assert np.array_equal(est_ref.predict(x), est_unw.predict(x))
     mid = (y > 0.1) & (y < 0.6)
@@ -432,7 +414,7 @@ def test_fit_hgb_records_tail_weights_and_default_is_unweighted(tail_problem):
 def test_calibrated_tail_record_and_threshold_default(upgraded):
     meta = upgraded["cal"].hgb[FULL]
     tail = meta["tail"]
-    assert tail["mode"] == "classifier" and tail["threshold"] == 0.60     # = regimes.tau2 of the config
+    assert tail["mode"] == "classifier" and tail["threshold"] == 0.60
     assert tail["clean_weight"] == meta["clean_weight"] and tail["input"] == "second-stage design"
     assert 0.6 <= tail["level"] <= 1.0 and "high_weight" not in tail and "high_weight" not in meta
     assert meta["upgrades"] == ["filter_bank", "stack", "tail", "quantile_map"]
@@ -447,19 +429,16 @@ def test_tail_threshold_follows_the_regime_threshold(data):
     assert meta["tail"]["threshold"] == 0.5 and meta["tail"]["input"] == "first-stage design"
     assert "stack" not in meta and "quantile_map" not in meta and meta["upgrades"] == ["tail"]
     assert set(cal.hgb_extra[FULL]) == {"tail"}
-    assert cal.hgb_models(FULL)["tail"].n_features_in_ == len(meta["names"]) == 65     # no filter bank here
+    assert cal.hgb_models(FULL)["tail"].n_features_in_ == len(meta["names"]) == 65
 
 
-# ==========================================================================
-# 5. quantile map
-# ==========================================================================
 def test_quantile_map_is_monotone_bounded_and_matches_the_target_distribution():
     rng = np.random.default_rng(0)
-    target = np.r_[np.zeros(4000), rng.beta(2, 2, 6000)]                 # 40 % clean, the rest spread to 1
-    pred = np.clip(0.15 + 0.45 * target + rng.normal(0, 0.05, target.size), 0, 1)   # compressed, offset estimate
+    target = np.r_[np.zeros(4000), rng.beta(2, 2, 6000)]
+    pred = np.clip(0.15 + 0.45 * target + rng.normal(0, 0.05, target.size), 0, 1)
     qm = fit_quantile_map(pred, target, 101)
     x, y = np.asarray(qm["x"]), np.asarray(qm["y"])
-    assert (np.diff(x) > 0).all() and (np.diff(y) >= 0).all()            # strictly increasing knots, monotone values
+    assert (np.diff(x) > 0).all() and (np.diff(y) >= 0).all()
     assert x[0] == 0.0 and x[-1] == 1.0 and y[0] == 0.0 and y[-1] == 1.0 and qm["n_pixels"] == target.size
     grid = np.linspace(0, 1, 2001).astype(np.float32)
     mapped_grid = apply_quantile_map(grid, qm)
@@ -467,27 +446,26 @@ def test_quantile_map_is_monotone_bounded_and_matches_the_target_distribution():
     assert mapped_grid.min() >= 0.0 and mapped_grid.max() <= 1.0
     mapped = apply_quantile_map(pred, qm)
     probs = np.linspace(0.02, 0.98, 49)
-    assert np.abs(np.quantile(mapped, probs) - np.quantile(target, probs)).max() < 0.02    # distributions match
-    assert np.quantile(pred, 0.95) < np.quantile(target, 0.95) - 0.2                        # ... which they did not
-    assert (mapped >= 0.6).mean() == pytest.approx((target >= 0.6).mean(), abs=0.01)        # the High tail is back
+    assert np.abs(np.quantile(mapped, probs) - np.quantile(target, probs)).max() < 0.02
+    assert np.quantile(pred, 0.95) < np.quantile(target, 0.95) - 0.2
+    assert (mapped >= 0.6).mean() == pytest.approx((target >= 0.6).mean(), abs=0.01)
     order = np.argsort(pred, kind="stable")
-    assert (np.diff(mapped[order]) >= 0).all()                           # ranking is never inverted
-    # strength blends with the identity and stays monotone
+    assert (np.diff(mapped[order]) >= 0).all()
     assert np.array_equal(apply_quantile_map(pred, qm, 0.0), np.clip(pred, 0, 1).astype(np.float32))
     half = apply_quantile_map(grid, qm, 0.5)
     assert np.allclose(half, 0.5 * grid + 0.5 * mapped_grid, atol=1e-6) and (np.diff(half) >= 0).all()
-    assert np.array_equal(apply_quantile_map(grid, {**qm, "strength": 0.5}), half)          # stored strength
+    assert np.array_equal(apply_quantile_map(grid, {**qm, "strength": 0.5}), half)
     with pytest.raises(ValueError):
         apply_quantile_map(grid, qm, 1.5)
 
 
 def test_quantile_map_edge_cases():
-    const = fit_quantile_map(np.full(50, 0.3), np.linspace(0, 1, 50), 21)       # tied predictions: one knot, mean target
+    const = fit_quantile_map(np.full(50, 0.3), np.linspace(0, 1, 50), 21)
     assert const["x"] == [0.0, 0.3, 1.0] and const["y"][1] == pytest.approx(0.5)
     zeros = fit_quantile_map(np.r_[np.zeros(60), np.linspace(0.1, 0.5, 40)], np.r_[np.zeros(80), np.full(20, 0.9)], 51)
     assert (np.diff(zeros["x"]) > 0).all() and (np.diff(zeros["y"]) >= 0).all()
     assert apply_quantile_map(np.array([0.0, 0.5, 1.0]), zeros).tolist() == pytest.approx([0.0, 0.9, 1.0], abs=1e-6)
-    assert json.loads(json.dumps(zeros)) == zeros                                # plain floats: JSON-serialisable
+    assert json.loads(json.dumps(zeros)) == zeros
     ident = fit_quantile_map(np.linspace(0, 1, 500), np.linspace(0, 1, 500))
     assert np.allclose(apply_quantile_map(np.linspace(0, 1, 77), ident), np.linspace(0, 1, 77), atol=1e-3)
     with pytest.raises(ValueError):
@@ -499,14 +477,14 @@ def test_quantile_map_is_applied_after_the_guided_filter(upgraded):
     qm = cal.hgb[FULL]["quantile_map"]
     assert (np.diff(qm["x"]) > 0).all() and (np.diff(qm["y"]) >= 0).all() and qm["strength"] == 1.0
     assert "out-of-fold" in qm["fitted_on"] and qm["guided_filter"] == {"radii": [4, 8, 16], "eps": 1e-3}
-    assert qm["n_pixels"] == 6 * 800                                     # the calibration pixel sample of every image
+    assert qm["n_pixels"] == 6 * 800
     img = upgraded["cache"].images[4]
     on = SeverityEstimator({"fusion_model": "hgb"}, cal).analyze(img)
     off = SeverityEstimator({"fusion_model": "hgb", "use_quantile_map": False}, cal).analyze(img)
-    assert np.array_equal(on.S_raw, off.S_raw)                           # the raw map is the same ...
+    assert np.array_equal(on.S_raw, off.S_raw)
     guided = multiscale_guided_refine(on.S_raw, structure_guide(on.pp), (4, 8, 16), 1e-3)
     assert np.array_equal(off.S, guided)
-    assert np.array_equal(on.S, apply_quantile_map(guided, qm))          # ... the map acts on the guided output
+    assert np.array_equal(on.S, apply_quantile_map(guided, qm))
     assert not np.allclose(on.S, off.S, atol=1e-3)
     zero = SeverityEstimator({"fusion_model": "hgb", "quantile_map_strength": 0.0}, cal).analyze(img)
     assert np.array_equal(zero.S, off.S)
@@ -523,7 +501,7 @@ def test_out_of_fold_report(upgraded):
         q = oof[key]
         assert q["n_images"] == 6 and q["n_pixels"] == 6 * 800
         assert -1.0 <= q["plcc_image_mean"] <= 1.0 and 0.0 <= q["fp_clean"] <= 1.0 and 0.0 <= q["high_recall"] <= 1.0
-    assert oof["tail"]["high_recall"] >= oof["stacked"]["high_recall"]    # the tail step only lifts
+    assert oof["tail"]["high_recall"] >= oof["stacked"]["high_recall"]
     assert json.loads(json.dumps(oof)) == oof
 
 
@@ -542,7 +520,7 @@ def test_calibration_reports_the_out_of_fold_quality_and_an_unselected_upgraded_
     assert "fusion_model: hgb" in capsys.readouterr().out
     with pytest.warns(UserWarning, match="fusion_model: hgb"):
         calibration._report_hgb_upgrades(FULL, {**meta, "selected": False}, False)
-    with warnings.catch_warnings():                                       # nothing to say without upgrades
+    with warnings.catch_warnings():
         warnings.simplefilter("error")
         calibration._report_hgb_upgrades(FULL, {"upgrades": [], "selected": False}, False)
         calibration._report_hgb_upgrades(FULL, {"upgrades": [], "selected": False}, True)
@@ -553,23 +531,20 @@ def test_severity_quality_definitions():
     t = [np.array([0.0, 0.05, 0.7, 0.9]), np.array([0.3, 0.3, 0.3, 0.3]), np.array([0.0, 0.2, 0.65, 1.0])]
     p = [np.array([0.2, 0.1, 0.65, 0.5]), np.array([0.1, 0.2, 0.3, 0.4]), np.array([0.0, 0.2, 0.65, 1.0])]
     q = severity_quality(p, t, 0.6)
-    assert q["n_images"] == 3 and q["n_plcc_images"] == 2 and q["n_pixels"] == 12       # constant target: no PLCC
+    assert q["n_images"] == 3 and q["n_plcc_images"] == 2 and q["n_pixels"] == 12
     assert q["plcc_image_mean"] == pytest.approx((np.corrcoef(p[0], t[0])[0, 1] + 1.0) / 2)
-    assert q["fp_clean"] == pytest.approx(1 / 3)                         # clean: 0, 0.05, 0 -> estimate 0.2 > 0.17 once
-    assert q["high_recall"] == pytest.approx(3 / 4)                      # High targets 0.7, 0.9, 0.65, 1.0
+    assert q["fp_clean"] == pytest.approx(1 / 3)
+    assert q["high_recall"] == pytest.approx(3 / 4)
     assert q["high_precision"] == pytest.approx(1.0)
     assert np.isnan(severity_quality([np.zeros(3)], [np.zeros(3)])["high_recall"])
 
 
-# ==========================================================================
-# 6. persistence of the new calibration fields
-# ==========================================================================
 def test_round_trip_of_the_upgraded_calibration(upgraded, tmp_path):
     cal = upgraded["cal"]
     src = tmp_path / "data" / "severity_calibration.json"
     cal.to_json(src)
     blob = src.parent / "severity_calibration.hgb-gate.joblib"
-    assert sorted(p.name for p in src.parent.iterdir()) == [blob.name, src.name]         # still one file per model
+    assert sorted(p.name for p in src.parent.iterdir()) == [blob.name, src.name]
     payload = joblib.load(blob)
     assert payload["format"] == 2 and set(payload) == {"format", "stage1", "stage2", "tail"}
     doc = json.loads(src.read_text())
@@ -589,7 +564,7 @@ def test_round_trip_of_the_upgraded_calibration(upgraded, tmp_path):
         a = SeverityEstimator({"fusion_model": "hgb"}, cal).analyze(img)
         b = SeverityEstimator({"fusion_model": "hgb"}, back).analyze(img)
         assert np.array_equal(a.S, b.S) and np.array_equal(a.S_raw, b.S_raw)
-    again = tmp_path / "again" / "severity_calibration.json"                              # save what was loaded
+    again = tmp_path / "again" / "severity_calibration.json"
     back.to_json(again)
     assert json.loads(again.read_text())["hgb_models"][FULL]["stack"] == stored["stack"]
     assert set(joblib.load(again.parent / blob.name)) == {"format", "stage1", "stage2", "tail"}
@@ -601,13 +576,13 @@ def test_missing_second_stage_falls_back_to_logistic(upgraded, tmp_path):
     cal.to_json(src)
     blob = src.parent / "severity_calibration.hgb-gate.joblib"
     payload = joblib.load(blob)
-    joblib.dump({"format": 2, "stage1": payload["stage1"], "tail": payload["tail"]}, blob)   # stage 2 lost
+    joblib.dump({"format": 2, "stage1": payload["stage1"], "tail": payload["tail"]}, blob)
     broken = SeverityCalibration.from_json(src)
     with pytest.warns(UserWarning, match="lacks the fitted"):
         assert broken.hgb_estimator(FULL) is None
     assert broken.hgb_models(FULL) is None
     assert SeverityEstimator({"fusion_model": "hgb"}, broken).resolve_fusion_model() == "logistic"
-    joblib.dump(payload["stage1"], blob)                                                     # a bare first stage
+    joblib.dump(payload["stage1"], blob)
     with pytest.warns(UserWarning, match="lacks the fitted"):
         assert SeverityCalibration.from_json(src).hgb_estimator(FULL) is None
 
@@ -643,10 +618,10 @@ def test_oof_report_alone_fits_no_extra_model(data):
 def test_hgb_options_merge_nested_sections():
     opt = hgb_options({"stack": {"enabled": True, "max_iter": 50}, "tail": True, "max_leaf_nodes": [4]})
     assert opt["stack"]["enabled"] and opt["stack"]["max_iter"] == 50
-    assert opt["stack"]["sigmas"] == HGB_DEFAULTS["stack"]["sigmas"]      # untouched keys keep their defaults
+    assert opt["stack"]["sigmas"] == HGB_DEFAULTS["stack"]["sigmas"]
     assert opt["tail"]["enabled"] and opt["tail"]["mode"] == "classifier" and opt["max_leaf_nodes"] == [4]
     assert enabled_upgrades(opt) == ["stack", "tail"] and enabled_upgrades(hgb_options(None)) == []
-    assert not HGB_DEFAULTS["stack"]["enabled"] and HGB_DEFAULTS["stack"]["max_iter"] == 200     # defaults not mutated
+    assert not HGB_DEFAULTS["stack"]["enabled"] and HGB_DEFAULTS["stack"]["max_iter"] == 200
     assert hgb_options({"quantile_map": None}) == hgb_options(None)
     with pytest.raises(ValueError):
         hgb_options({"stack": "yes"})
@@ -656,29 +631,26 @@ def test_default_config_keeps_every_upgrade_off():
     with open(ROOT / "configs" / "default_config.yaml") as f:
         sev = yaml.safe_load(f)["severity"]
     assert sev["target"] == "legacy" and sev["cv_grouping"] == "source"
-    assert hgb_options(sev["hgb"]) == hgb_options(None)                   # the yaml spells out the code defaults
+    assert hgb_options(sev["hgb"]) == hgb_options(None)
     assert enabled_upgrades(hgb_options(sev["hgb"])) == [] and sev["hgb"]["oof_report"] is False
     assert sev["use_stack"] and sev["use_tail"] and sev["use_quantile_map"] and sev["quantile_map_strength"] is None
     assert enabled_upgrades(hgb_options(load_config()["severity"]["hgb"])) == []
 
 
-# ==========================================================================
-# 7. pair target
-# ==========================================================================
 def test_resolve_targets_switch(data):
     imgs, trans, legacy = data["images"], data["transmissions"], data["legacy"]
     out, kind = resolve_targets(imgs, legacy, {"severity": {"target": "legacy"}})
-    assert kind == "legacy" and all(a is b for a, b in zip(out, legacy))                 # passed through untouched
-    assert resolve_targets(imgs, legacy, {})[1] == "legacy"                              # key absent
+    assert kind == "legacy" and all(a is b for a, b in zip(out, legacy))
+    assert resolve_targets(imgs, legacy, {})[1] == "legacy"
     assert resolve_targets(imgs, legacy, {"target": "legacy"}, transmissions=trans)[0][0] is legacy[0]
     pair_cfg = {"severity": {"target": "pair"}}
-    out, kind = resolve_targets(imgs, legacy, pair_cfg, transmissions=trans)             # computed from (I, T)
+    out, kind = resolve_targets(imgs, legacy, pair_cfg, transmissions=trans)
     assert kind == "pair" and all(np.array_equal(o, pair_severity_target(m, t)) for o, m, t in zip(out, imgs, trans))
     assert not np.allclose(out[0], legacy[0], atol=1e-3)
-    assert resolve_targets(imgs, None, {"target": "pair"}, transmissions=trans)[1] == "pair"   # severity section alone
-    given, kind = resolve_targets(imgs, out, pair_cfg, target_kind="pair")               # computed by the caller
+    assert resolve_targets(imgs, None, {"target": "pair"}, transmissions=trans)[1] == "pair"
+    given, kind = resolve_targets(imgs, out, pair_cfg, target_kind="pair")
     assert kind == "pair" and all(a is b for a, b in zip(given, out))
-    with pytest.raises(ValueError, match="pair"):                                        # legacy maps are not pair targets
+    with pytest.raises(ValueError, match="pair"):
         resolve_targets(imgs, legacy, pair_cfg)
     with pytest.raises(ValueError, match="pair"):
         resolve_targets(imgs, legacy, pair_cfg, target_kind="legacy")
@@ -704,9 +676,9 @@ def test_calibrate_uses_the_pair_target_when_configured(data, tmp_path):
         pair_targets = [pair_severity_target(m, t) for m, t in zip(data["images"], data["transmissions"])]
         given, _ = calibrate(data["images"], pair_targets, _cfg(off, target="pair"), target_kind="pair", **kw)
     assert legacy.target == "legacy" and pair.target == "pair" and given.target == "pair"
-    assert legacy.norm_table == legacy_t.norm_table                       # legacy ignores the transmissions
+    assert legacy.norm_table == legacy_t.norm_table
     assert pair.norm_table == given.norm_table and pair.sub_weights == given.sub_weights
-    assert pair.norm_table != legacy.norm_table                           # a different target was fitted
+    assert pair.norm_table != legacy.norm_table
     with pytest.raises(ValueError, match="pair"):
         calibrate(data["images"], data["legacy"], _cfg(off, target="pair"), **kw)
     path = tmp_path / "pair.json"
@@ -773,9 +745,6 @@ def test_generate_script_passes_the_configured_target(target, data, tmp_path, mo
     assert json.loads((root / "manifest.json").read_text())["calibration"]["target"] == target
 
 
-# ==========================================================================
-# 8. every cross-validation fold is grouped by source photograph
-# ==========================================================================
 def test_grouped_cv_splits_never_split_a_group():
     rng = np.random.default_rng(0)
     for trial in range(30):
@@ -787,19 +756,19 @@ def test_grouped_cv_splits_never_split_a_group():
         seen_val = np.zeros(len(groups), int)
         for (train, val), rec in zip(splits, log):
             tg, vg = {groups[i] for i in train}, {groups[i] for i in val}
-            assert not tg & vg and len(val) > 0                          # no source on both sides of a fold
+            assert not tg & vg and len(val) > 0
             assert sorted(np.r_[train, val]) == list(range(len(groups)))
             assert rec["train_groups"] == sorted(tg) and rec["val_groups"] == sorted(vg)
             assert rec["purpose"] == f"trial {trial}" and (rec["n_train"], rec["n_val"]) == (len(train), len(val))
             seen_val[val] += 1
-        assert (seen_val == 1).all()                                     # every item is validated exactly once
+        assert (seen_val == 1).all()
     single = grouped_cv_splits(["a", "a", "a"], 3)
-    assert len(single) == 1 and len(single[0][0]) == 0                   # one source: no usable split
+    assert len(single) == 1 and len(single[0][0]) == 0
     assert grouped_cv_splits([], 3) == []
 
 
 def test_grouped_cv_splits_recheck_the_fold_assignment(monkeypatch):
-    monkeypatch.setattr(fusion, "group_folds", lambda labels, n: np.arange(len(labels)) % 2)   # a broken assignment
+    monkeypatch.setattr(fusion, "group_folds", lambda labels, n: np.arange(len(labels)) % 2)
     with pytest.raises(RuntimeError, match="splits the groups"):
         grouped_cv_splits(["a", "a", "b", "b"], 2, "sabotaged")
 
@@ -814,9 +783,9 @@ def test_no_source_is_on_both_sides_of_any_calibration_fold(upgraded, data):
     assert len(log) == 7 * 3
     for e in log:
         assert e["train_groups"] and e["val_groups"], e
-        assert not set(e["train_groups"]) & set(e["val_groups"]), e      # the assertion the plan asks for
+        assert not set(e["train_groups"]) & set(e["val_groups"]), e
         assert set(e["train_groups"]) | set(e["val_groups"]) <= set(data["sources"])
-    for name in purposes:                                                # each fold set validates every source once
+    for name in purposes:
         folds = [e for e in log if e["purpose"].endswith(name)]
         vals = [g for e in folds for g in e["val_groups"]]
         assert len(vals) == len(set(vals))
@@ -836,17 +805,17 @@ def test_shared_sources_stay_together_in_every_fold(data):
         warnings.simplefilter("ignore")
         cal, _ = calibrate(data["images"], data["legacy"], cfg, verbose=False, groups=twice,
                            extra_models=[(("edge",), True)])
-    assert {e["purpose"].split(":")[0] for e in cal.cv_log} == {FULL, "edge|gate"}        # subset models too
+    assert {e["purpose"].split(":")[0] for e in cal.cv_log} == {FULL, "edge|gate"}
     for e in cal.cv_log:
         assert not set(e["train_groups"]) & set(e["val_groups"]) and e["n_val"] % 2 == 0 and e["n_train"] % 2 == 0
     inner = [e for e in cal.cv_log if "inner folds" in e["purpose"]]
-    assert len(inner) == 3 * 2 and all(e["n_folds"] == 2 for e in inner)                  # two sources per training part
+    assert len(inner) == 3 * 2 and all(e["n_folds"] == 2 for e in inner)
 
 
 def test_logistic_folds_follow_the_sources_at_row_level(monkeypatch):
     """The rows the logistic CV trains on are complete sources (checked through the training-set sizes)."""
     rng = np.random.default_rng(0)
-    sizes = [10, 20, 40, 80, 160, 320]                                   # every subset of images has a unique size
+    sizes = [10, 20, 40, 80, 160, 320]
     groups = ["a", "b", "c", "a", "b", "c"]
     design = [{"u": rng.uniform(size=n).astype(np.float32), "v": rng.uniform(size=n).astype(np.float32)} for n in sizes]
     targets = [np.clip(d["u"] + rng.normal(0, 0.05, n), 0, 1).astype(np.float32) for d, n in zip(design, sizes)]
@@ -855,14 +824,14 @@ def test_logistic_folds_follow_the_sources_at_row_level(monkeypatch):
     monkeypatch.setattr(fusion, "_fit_soft_logistic", lambda xa, ya, c: fitted.append(len(ya)) or real(xa, ya, c))
     log = []
     model = fit_supervised(design, targets, Cs=(0.1,), n_folds=3, n_jobs=1, groups=groups, cv_log=log)
-    by_source = {g: sum(s for s, gg in zip(sizes, groups) if gg == g) for g in "abc"}     # a: 90, b: 180, c: 360
+    by_source = {g: sum(s for s, gg in zip(sizes, groups) if gg == g) for g in "abc"}
     assert sorted(fitted[:3]) == sorted(sum(by_source.values()) - v for v in by_source.values())
     assert fitted[3] == sum(sizes) and model["cv_grouping"] == "transmission source" and len(log) == 3
-    fitted.clear()                                                        # without labels: the image-grouped folds
+    fitted.clear()
     legacy = fit_supervised(design, targets, Cs=(0.1,), n_folds=3, n_jobs=1)
     assert legacy["cv_grouping"] == "image" and len(fitted) == 4
     assert sorted(fitted[:3]) != sorted(sum(by_source.values()) - v for v in by_source.values())
-    one = fit_supervised(design, targets, Cs=(0.1,), n_folds=3, n_jobs=1, groups=["a"] * 6)   # one source: fall back
+    one = fit_supervised(design, targets, Cs=(0.1,), n_folds=3, n_jobs=1, groups=["a"] * 6)
     assert one["cv_grouping"] == "image"
     with pytest.raises(ValueError):
         fit_supervised(design, targets, Cs=(0.1,), n_folds=3, n_jobs=1, groups=["a", "b"])
@@ -878,9 +847,6 @@ def test_cv_grouping_image_restores_the_earlier_logistic_folds(data):
         calibrate(data["images"], data["legacy"], _cfg(cv_grouping="pixel"), verbose=False, groups=data["sources"])
 
 
-# ==========================================================================
-# 9. streaming feature cache
-# ==========================================================================
 def test_stream_cache_gives_the_same_calibration_as_the_memory_cache(upgraded, data):
     cfg = copy.deepcopy(upgraded["cfg"])
     cfg["severity"]["calibration_cache"] = "stream"
@@ -909,23 +875,22 @@ def test_stream_cache_runs_in_worker_processes(data):
         a, ca = calibrate(data["images"], data["legacy"], cfg, verbose=False, groups=data["sources"])
         b, cb = calibrate(data["images"], data["legacy"], mem, verbose=False, groups=data["sources"])
     assert ca.mode == "stream" and ca.n_jobs == 2 and cb.mode == "memory"
-    # worker processes run BLAS / OpenCV with another thread count, which moves some features in the last bits
     assert set(a.norm_table) == set(b.norm_table) and a.models[FULL]["names"] == b.models[FULL]["names"]
     for k in a.norm_table:
         assert a.norm_table[k] == pytest.approx(b.norm_table[k], rel=1e-5, abs=1e-6), k
-    assert np.allclose(a.models[FULL]["mean"], b.models[FULL]["mean"], atol=1e-5)          # same sampled design rows
+    assert np.allclose(a.models[FULL]["mean"], b.models[FULL]["mean"], atol=1e-5)
     assert np.allclose(a.models[FULL]["std"], b.models[FULL]["std"], atol=1e-5)
 
 
 def test_cache_mode_resolution(data):
     imgs = data["images"]
-    assert resolve_cache_mode(imgs, {}) == "memory"                                       # 6 small images
+    assert resolve_cache_mode(imgs, {}) == "memory"
     assert resolve_cache_mode(imgs, {"calibration_cache": "stream"}) == "stream"
-    assert resolve_cache_mode(imgs, {"calibration_cache_gb": 1e-4}) == "stream"            # auto: over the budget
+    assert resolve_cache_mode(imgs, {"calibration_cache_gb": 1e-4}) == "stream"
     assert resolve_cache_mode(imgs, {"calibration_cache": "memory", "calibration_cache_gb": 1e-4}) == "memory"
-    big = [np.zeros((256, 256, 3), np.float32)] * 1500                                    # the extended calib split
+    big = [np.zeros((256, 256, 3), np.float32)] * 1500
     assert resolve_cache_mode(big, {}) == "stream" and resolve_cache_mode(big[:120], {}) == "memory"
-    bank = {"hgb": {"filter_bank": {"enabled": True}}}                                    # its maps are cached too
+    bank = {"hgb": {"filter_bank": {"enabled": True}}}
     assert resolve_cache_mode(big[:120], bank) == "memory" and resolve_cache_mode(big[:140], bank) == "stream"
     assert resolve_cache_mode(big[:140], {}) == "memory"
     assert resolve_cache_mode(big[:140], {"hgb": {"enabled": False, "filter_bank": {"enabled": True}}}) == "memory"
@@ -937,11 +902,11 @@ def test_cache_mode_resolution(data):
 
 def test_pixel_cap_keeps_the_design_size_independent_of_the_number_of_images():
     cap = calibration.DEFAULT_MAX_CALIBRATION_PIXELS
-    assert effective_pixels_per_image(120, 1500, cap) == 1500             # the shipped split: unchanged
-    assert effective_pixels_per_image(240, 1500, cap) == 1500             # exactly at the cap
-    assert effective_pixels_per_image(1500, 1500, cap) == 240             # the extended split
-    assert effective_pixels_per_image(1500, 1500, None) == 1500           # null: no cap
-    assert effective_pixels_per_image(1500, 100, cap) == 100              # never more than configured
+    assert effective_pixels_per_image(120, 1500, cap) == 1500
+    assert effective_pixels_per_image(240, 1500, cap) == 1500
+    assert effective_pixels_per_image(1500, 1500, cap) == 240
+    assert effective_pixels_per_image(1500, 1500, None) == 1500
+    assert effective_pixels_per_image(1500, 100, cap) == 100
     for n in (241, 500, 1500, 5000, 7200):
         assert n * effective_pixels_per_image(n, 1500, cap) <= cap
     assert effective_pixels_per_image(10 ** 6, 1500, cap) == calibration.MIN_PIXELS_PER_IMAGE
@@ -954,11 +919,11 @@ def test_pixel_cap_keeps_the_design_size_independent_of_the_number_of_images():
 
 def test_normalization_step_grows_only_when_the_grid_exceeds_its_cap():
     shape = (256, 256)
-    assert normalization_step([shape] * 120) == 3                         # the shipped split: unchanged
-    assert normalization_step([shape] * 1500) == 8                        # 1500 x 32 x 32 = 1 536 000 <= 2 000 000
+    assert normalization_step([shape] * 120) == 3
+    assert normalization_step([shape] * 1500) == 8
     assert normalization_step([shape] * 1500, max_pixels=None) == 3
     assert normalization_step([(256, 256, 3)] * 4, max_pixels=4 * 16 * 16) == 16
-    assert normalization_step([(8, 8)] * 100, max_pixels=1) == 8          # cannot go below one pixel per image
+    assert normalization_step([(8, 8)] * 100, max_pixels=1) == 8
     assert normalization_step([]) == 3
     for n in (300, 1500, 4000):
         q = normalization_step([shape] * n)
@@ -980,24 +945,24 @@ def test_calibrate_applies_and_records_the_caps(data, tmp_path):
     assert info["pixels_per_image"] == info["pixels_per_image_configured"] == 800 and info["normalization_step"] == 3
     assert info["n_images"] == 6 and info["n_sources"] == 6 and info["n_calibration_pixels"] == 6 * 800
     assert info["cache"] == "memory"
-    assert plain.norm_table == null.norm_table and null.fit_info == info                    # caps not reached:
-    for key in ("names", "mean", "std", "n_train_pixels"):                                  # same sampled rows (the
-        assert plain.models[FULL][key] == null.models[FULL][key], key                       # saga fit is unseeded)
+    assert plain.norm_table == null.norm_table and null.fit_info == info
+    for key in ("names", "mean", "std", "n_train_pixels"):
+        assert plain.models[FULL][key] == null.models[FULL][key], key
     with pytest.warns(UserWarning, match="max_calibration_pixels"):
         capped, cache = calibrate(data["images"], data["legacy"],
                                   _cfg(off, max_calibration_pixels=6 * 300, max_normalization_pixels=6 * 16 * 16,
                                        calibration_cache="stream"), **kw)
     info = capped.fit_info
     assert info["pixels_per_image"] == 300 and info["pixels_per_image_configured"] == 800
-    assert info["normalization_step"] == 8 and info["cache"] == "stream"      # 128 / 8 = 16 pixels per side
+    assert info["normalization_step"] == 8 and info["cache"] == "stream"
     assert capped.models[FULL]["n_train_pixels"] == 6 * 300 and cache.feats == [] and cache.pps == []
     assert set(capped.norm_table) == set(plain.norm_table) and capped.norm_table != plain.norm_table
     path = tmp_path / "capped.json"
     capped.to_json(path)
     assert json.loads(path.read_text())["fit_info"] == info and SeverityCalibration.from_json(path).fit_info == info
 
-    if (ref := _reference_calibration_path(tmp_path / "reference")) is not None:   # calibrations from before
-        assert SeverityCalibration.from_json(ref).fit_info == {}                      # the caps have none
+    if (ref := _reference_calibration_path(tmp_path / "reference")) is not None:
+        assert SeverityCalibration.from_json(ref).fit_info == {}
 
 
 def test_normalization_cap_is_the_same_in_both_cache_modes(data):
@@ -1010,9 +975,6 @@ def test_normalization_cap_is_the_same_in_both_cache_modes(data):
     assert a == b and a != mem.fit_normalization(data["legacy"])
 
 
-# ==========================================================================
-# 10. backward compatibility: the shipped default calibration is unchanged
-# ==========================================================================
 def _fixed_image():
     """A fixed 160 x 160 mixture built from scikit-image photographs only (no project code involved)."""
     from skimage import data as skdata
@@ -1065,7 +1027,7 @@ def test_reference_calibration_has_no_upgrade_records(reference_calibration):
         assert not {"filter_bank", "stack", "tail", "quantile_map", "upgrades"} & set(meta)
         assert not any(fbank.is_filter_bank_column(n) for n in meta["names"])
         assert cal.hgb_required_models(tag) == [] and set(cal.hgb_models(tag)) == {"stage1"}
-        assert not isinstance(joblib.load(cal.hgb_path(tag)), dict)       # the bare estimator, as written back then
+        assert not isinstance(joblib.load(cal.hgb_path(tag)), dict)
 
 
 def test_installed_default_calibration_loads_and_predicts():
@@ -1086,18 +1048,17 @@ def test_reference_calibration_gives_the_severity_maps_captured_before_the_upgra
     assert hashlib.sha256(np.ascontiguousarray(img).tobytes()).digest() == ref["image_sha256"].tobytes()
     cal = SeverityCalibration.from_json(reference_calibration)
     est = SeverityEstimator(load_config()["severity"], cal)
-    assert est.resolve_fusion_model() == "hgb"                           # the shipped calibration selects boosting
+    assert est.resolve_fusion_model() == "hgb"
     for fm in ("auto", "hgb", "logistic"):
         res = est.analyze(img, fusion_model=fm)
         assert np.allclose(res.S, ref[f"S_{fm}"], rtol=0, atol=1e-6), fm
         if fm != "auto":
             assert np.allclose(res.S_raw, ref[f"S_raw_{fm}"], rtol=0, atol=1e-6), fm
     assert np.allclose(est.analyze(img, fusion_model="hgb", use_gate=False).S, ref["S_hgb_nogate"], rtol=0, atol=1e-6)
-    # the run-time switches of the upgrades do nothing on a calibration without upgrade records
     cfg = {**load_config()["severity"], "use_stack": False, "use_tail": False, "use_quantile_map": False,
            "quantile_map_strength": 0.3}
     assert np.array_equal(SeverityEstimator(cfg, cal).analyze(img).S, est.analyze(img).S)
-    with open(ROOT / "configs" / "default_config.yaml") as f:            # ... and neither does the shipped yaml
+    with open(ROOT / "configs" / "default_config.yaml") as f:
         assert np.array_equal(SeverityEstimator(yaml.safe_load(f)["severity"], cal).analyze(img).S,
                               est.analyze(img).S)
 
@@ -1137,7 +1098,6 @@ def test_reference_calibration_output_equals_that_of_the_pre_upgrade_package(tmp
     np.save(tmp_path / "img.npy", img)
     script = tmp_path / "old_code.py"
     script.write_text(_OLD_CODE_SCRIPT)
-    # the old code reads the calibration files of the working tree: they must still be loadable by it
     subprocess.run([sys.executable, str(script), str(old / "src"), str(tmp_path / "img.npy"), str(reference_calibration),
                     str(tmp_path / "old.npz")], check=True, capture_output=True, cwd=str(tmp_path))
     before = np.load(tmp_path / "old.npz")
@@ -1146,8 +1106,8 @@ def test_reference_calibration_output_equals_that_of_the_pre_upgrade_package(tmp
         res = est.analyze(img, fusion_model=fm)
         assert np.array_equal(res.S, before[f"S_{fm}"]) and np.array_equal(res.S_raw, before[f"S_raw_{fm}"]), fm
     assert np.array_equal(est.analyze(img, fusion_model="hgb", use_gate=False).S, before["S_hgb_nogate"])
-    stored = np.load(REFERENCE)       # and the stored reference is that output (to float rounding: the filters
-    for key in ("S_hgb", "S_logistic", "S_hgb_nogate"):     # of OpenCV differ in the last bit with the thread count)
+    stored = np.load(REFERENCE)
+    for key in ("S_hgb", "S_logistic", "S_hgb_nogate"):
         assert np.allclose(before[key], stored[key], rtol=0, atol=1e-6), key
 
 

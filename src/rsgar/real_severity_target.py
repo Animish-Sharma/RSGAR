@@ -91,15 +91,6 @@ MOTIONS = {"translation": cv2.MOTION_TRANSLATION, "euclidean": cv2.MOTION_EUCLID
 PHOTOMETRIC_MODES = ("none", "gain", "gain_offset")
 RESIDUAL_CHANNELS = ("max", "luma")
 
-# Chosen on synthetic calibration pairs by scripts/tune_real_severity_target.py (greedy, step by step, lowest mean
-# per-image RMSE against the unperturbed pair target; record: results/real_severity/target_tuning.json):
-#   step 1 registration  -> ECC, affine, on band-passed grey images (high-pass sigma 8 px)
-#   step 2 photometric   -> per-channel gain only, linear RGB, trimmed to the [0.05, 0.30] residual quantiles
-#   step 3 tolerance     -> veil lift "signed" (the pair target's), SSIM maximised over shifts within +-2 px (radii
-#                           1, 2, 3 tied to 1e-4; 2 kept); every positive-residual variant ("positive", "min") had a
-#                           larger RMSE and a negative bias
-#   step 4 gradient test -> max-filter tolerance 0 (1-3 px gave the same RMSE to 1e-4)
-# min_ncc_gain, max_shift_frac, max_linear_dev and highpass_sigma were fixed beforehand (plausibility limits).
 DEFAULT_REAL_PARAMS: Dict[str, Any] = {
     "register": True, "registration_method": "ecc", "motion": "affine", "highpass_sigma": 8.0,
     "min_ncc_gain": 1e-3, "max_shift_frac": 0.05, "max_linear_dev": 0.02,
@@ -109,9 +100,6 @@ DEFAULT_REAL_PARAMS: Dict[str, Any] = {
 }
 
 
-# --------------------------------------------------------------------------
-# colour helpers (float64)
-# --------------------------------------------------------------------------
 def srgb_to_linear(c: np.ndarray) -> np.ndarray:
     c = np.clip(np.asarray(c, np.float64), 0.0, 1.0)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -126,9 +114,6 @@ def _grey(stack: np.ndarray) -> np.ndarray:
     return _luma(stack).astype(np.float32)
 
 
-# --------------------------------------------------------------------------
-# (a) registration
-# --------------------------------------------------------------------------
 def _ncc(a: np.ndarray, b: np.ndarray, mask: Optional[np.ndarray] = None) -> float:
     if mask is not None:
         a, b = a[mask], b[mask]
@@ -172,8 +157,8 @@ def _sift_warp(gi: np.ndarray, gt: np.ndarray, ratio: float = 0.75, ransac_px: f
     good = [m[0] for m in knn if len(m) == 2 and m[0].distance < ratio * m[1].distance]
     if len(good) < min_inliers:
         return None
-    src = np.float32([ki[m.queryIdx].pt for m in good])           # mixture coordinates
-    dst = np.float32([kt[m.trainIdx].pt for m in good])           # transmission coordinates
+    src = np.float32([ki[m.queryIdx].pt for m in good])
+    dst = np.float32([kt[m.trainIdx].pt for m in good])
     warp, inl = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC, ransacReprojThreshold=float(ransac_px),
                                             maxIters=2000, confidence=0.995)
     if warp is None or inl is None or int(inl.sum()) < min_inliers:
@@ -197,7 +182,7 @@ def register_pair(mixture: np.ndarray, transmission: np.ndarray, motion: str = "
 
     Returns ``{"transmission": registered T (float64 H x W x C), "valid": bool H x W, "warp": 2 x 3 (identity when
     not accepted), "accepted": bool, "reason": str, "ncc_before", "ncc_after"}``."""
-    if method == "auto":                       # SIFT + RANSAC first, ECC when SIFT finds no acceptable warp
+    if method == "auto":
         first = register_pair(mixture, transmission, motion, min_ncc_gain, max_shift_frac, max_linear_dev, "sift",
                               highpass_sigma, smooth_sigma, iters, eps)
         if first["accepted"]:
@@ -230,7 +215,7 @@ def register_pair(mixture: np.ndarray, transmission: np.ndarray, motion: str = "
         else:
             mt = MOTIONS[motion]
             warp = ident.copy()
-            if min(h, w) >= 64:                                  # coarse level at half size
+            if min(h, w) >= 64:
                 small = (max(8, w // 2), max(8, h // 2))
                 wc = _ecc(cv2.resize(gi, small, interpolation=cv2.INTER_AREA),
                           cv2.resize(gt, small, interpolation=cv2.INTER_AREA), warp, mt, iters, eps)
@@ -265,9 +250,6 @@ def register_pair(mixture: np.ndarray, transmission: np.ndarray, motion: str = "
     return out
 
 
-# --------------------------------------------------------------------------
-# (b) photometric fit
-# --------------------------------------------------------------------------
 def fit_photometric(mixture: np.ndarray, transmission: np.ndarray, valid: Optional[np.ndarray] = None,
                     mode: str = "gain", space: str = "linear", trim_lo: float = 0.05, trim_hi: float = 0.5,
                     iters: int = 4, grad_quantile: float = 0.6, saturation: float = 0.97, subsample: int = 2,
@@ -303,7 +285,7 @@ def fit_photometric(mixture: np.ndarray, transmission: np.ndarray, valid: Option
     xl, yl = to(x), to(y)
     gains, offsets = [], []
     for ch in range(c):
-        t, m = yl[..., ch][sel], xl[..., ch][sel]          # predict the mixture m from the transmission t
+        t, m = yl[..., ch][sel], xl[..., ch][sel]
         keep = np.ones(t.shape, bool)
         a, b = 1.0, 0.0
         for _ in range(int(iters)):
@@ -334,9 +316,6 @@ def fit_photometric(mixture: np.ndarray, transmission: np.ndarray, valid: Option
             "mode": mode, "space": space}
 
 
-# --------------------------------------------------------------------------
-# (c), (d) tolerant terms
-# --------------------------------------------------------------------------
 def _shifted(padded: np.ndarray, k: int, dy: int, dx: int, h: int, w: int) -> np.ndarray:
     return padded[k + dy:k + dy + h, k + dx:k + dx + w]
 
@@ -434,15 +413,12 @@ def tolerant_terms(mixture: np.ndarray, transmission: np.ndarray, *, shift_radiu
     xs, ys = cache["xs"], cache["ys"]
     yi, yt = _luma(xs), _luma(ys)
 
-    # structure: shift-tolerant pooled SSIM
     key = ("ssim", k, ssim_sigma, ssim_pool_sigma)
     if key not in cache:
         cache[key] = _tolerant_ssim(xs, ys, k, ssim_sigma, ssim_pool_sigma)
     s_tol = cache[key]
     a_struct = ssim_to_severity(s_tol, ssim_lo, ssim_hi)
 
-    # veil: the lift (signed / tolerant positive residual) and the contrast-loss channel of the pair target
-    # (local contrast over contrast_sigma is insensitive to a shift of a few pixels)
     signed = _blur(yi - yt, veil_sigma)
     r_tol = None
     if veil_mode == "signed":
@@ -462,7 +438,6 @@ def tolerant_terms(mixture: np.ndarray, transmission: np.ndarray, *, shift_radiu
     q = _ramp(loss, loss_lo, loss_hi) * np.clip(lift / lift_lo, 0.0, 1.0)
     veil = np.maximum(a_lift, q)
 
-    # (d) gradient test with a max-filtered transmission gradient
     kt = int(maxrf_tolerance)
     key = ("maxrf", kt, maxrf_pool_sigma, grad_floor, maxrf_width, int(maxrf_max_radius), maxrf_smooth_sigma)
     if key not in cache:
@@ -489,9 +464,6 @@ def tolerant_terms(mixture: np.ndarray, transmission: np.ndarray, *, shift_radiu
     return sev, {kk: np.asarray(v, np.float32) for kk, v in comps.items()}
 
 
-# --------------------------------------------------------------------------
-# public API
-# --------------------------------------------------------------------------
 def real_severity_target(mixture: np.ndarray, transmission: np.ndarray, *, return_components: bool = False,
                          **params: Any) -> Union[np.ndarray, Tuple[np.ndarray, Dict[str, Any]]]:
     """Severity target of a real pair: ``H x W`` float32 in ``[0, 1]`` on the scale of ``pair_severity_target``.

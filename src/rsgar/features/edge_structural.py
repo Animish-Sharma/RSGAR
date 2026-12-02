@@ -51,12 +51,10 @@ def blur_scale_divergence(gray: np.ndarray, s1: float = 1.0, s2: float = 2.5,
     gx2, gy2 = gaussian_gradient(gray, s2)
     m1 = np.sqrt(gx1 ** 2 + gy1 ** 2)
     m2 = np.sqrt(gx2 ** 2 + gy2 ** 2)
-    # effective scales include the Sobel derivative's own smoothing (~0.5 px)
     e1, e2 = np.hypot(s1, 0.5), np.hypot(s2, 0.5)
     r = np.clip(m1 / (m2 + EPS), 1.0 + 1e-3, e2 / e1 - 1e-3)
     sig_e = np.sqrt(np.maximum((e2 ** 2 - r ** 2 * e1 ** 2) / (r ** 2 - 1.0), 0.0))
     sig_e = np.minimum(sig_e, 10.0)
-    # non-maximum suppression along the gradient direction (quantised to 4 directions)
     ang = (np.round(np.arctan2(gy2, gx2) / (np.pi / 4)) % 4).astype(int)
     offs = {0: (0, 1), 1: (1, 1), 2: (1, 0), 3: (1, -1)}
     nms = np.zeros_like(m2, dtype=bool)

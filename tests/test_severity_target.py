@@ -31,16 +31,12 @@ def _window(shape, y0, y1, x0, x1, soft=6.0):
     return cv2.GaussianBlur(m, (0, 0), soft)
 
 
-# --------------------------------------------------------------------------
-# range, shape, exact zero
-# --------------------------------------------------------------------------
 def test_range_shape_dtype(scenes, contaminated_samples):
     for s in contaminated_samples:
         out = pair_severity_target(s["mixture"], s["transmission"])
         assert out.shape == s["mixture"].shape[:2] and out.dtype == np.float32
         assert np.isfinite(out).all() and out.min() >= 0.0 and out.max() <= 1.0
-        assert out.max() > 0.25                                    # strength 0.55: the reflection is not missed
-    # extreme pairs stay inside [0, 1] as well
+        assert out.max() > 0.25
     rng = np.random.default_rng(0)
     noise = rng.uniform(0, 1, (96, 128, 3)).astype(np.float32)
     for a, b in ((noise, 1.0 - noise), (np.zeros_like(noise), np.ones_like(noise)),
@@ -57,7 +53,7 @@ def test_identical_inputs_give_exactly_zero(scenes, name):
         for combine in ("max", "noisy_or"):
             out, comps = pair_severity_target(img, img.copy(), combine=combine, return_components=True)
             assert out.shape == img.shape[:2]
-            assert np.array_equal(out, np.zeros_like(out))          # exactly zero, not merely small
+            assert np.array_equal(out, np.zeros_like(out))
             for key in ("structure", "veil", "maxrf", "structure_located", "veil_lift", "veil_contrast"):
                 assert np.array_equal(comps[key], np.zeros_like(out)), key
 
@@ -75,7 +71,7 @@ def test_components_are_exposed_and_consistent(contaminated_samples):
     lam = DEFAULT_PARAMS["location_floor"]
     assert np.allclose(c["location_weight"], lam + (1 - lam) * c["maxrf"], atol=1e-6)
     assert np.allclose(c["structure_located"], c["structure"] * c["location_weight"], atol=1e-6)
-    assert np.allclose(out, np.maximum(c["structure_located"], c["veil"]), atol=1e-6)        # the documented rule
+    assert np.allclose(out, np.maximum(c["structure_located"], c["veil"]), atol=1e-6)
     assert np.allclose(c["structure"], ssim_to_severity(c["ssim"]), atol=1e-5)
     assert np.allclose(c["veil"], np.maximum(c["veil_lift"], c["veil_contrast"]), atol=1e-6)
     nor = pair_severity_target(s["mixture"], s["transmission"], combine="noisy_or")
@@ -93,9 +89,6 @@ def test_defaults_record_matches_signature():
                if k not in ("mixture", "transmission"))
 
 
-# --------------------------------------------------------------------------
-# monotone in the reflection strength, localised
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize("t_name,r_name", [("coffee", "astronaut"), ("rocket", "chelsea"),
                                            ("dead_leaves", "motorcycle")])
 def test_monotone_in_reflection_strength(scenes, t_name, r_name):
@@ -104,13 +97,11 @@ def test_monotone_in_reflection_strength(scenes, t_name, r_name):
     maps = [pair_severity_target(_mix(t, r, a), t) for a in alphas]
     means = [float(m.mean()) for m in maps]
     assert means[0] == 0.0
-    assert all(b > a for a, b in zip(means[1:], means[2:])), means         # strictly increasing once visible
+    assert all(b > a for a, b in zip(means[1:], means[2:])), means
     assert means[1] >= means[0] and means[-1] > 0.3
-    # the share of pixels in the Medium and High regimes grows as well
     for thr in (0.25, 0.60):
         share = [float((m > thr).mean()) for m in maps]
         assert all(b >= a for a, b in zip(share, share[1:])), (thr, share)
-    # grey-scale input behaves the same way
     g = [float(pair_severity_target(_mix(t, r, a)[..., 1], t[..., 1]).mean()) for a in alphas]
     assert g[0] == 0.0 and all(b > a for a, b in zip(g[1:], g[2:])), g
 
@@ -128,24 +119,20 @@ def test_localised_where_the_reflection_was_added(scenes, sharp):
     assert out[inside].mean() > 10 * out[outside].mean()
     for k in ("structure", "veil") + (("maxrf",) if sharp else ()):
         assert c[k][inside].mean() > 5 * c[k][outside].mean() + 1e-3, k
-    # the far corner, well away from the window, is exactly clean
     assert out[200:, :60].max() == 0.0
 
 
 def test_veil_on_a_flat_background_is_seen_by_the_veil_term_only():
     t = np.full((128, 128, 3), 0.4, np.float32)
     w = _window(t.shape[:2], 30, 100, 30, 100, soft=8.0)
-    i = np.clip(t + 0.2 * w[..., None], 0, 1)                      # smooth lift of up to 0.2 (> LIFT_HI)
+    i = np.clip(t + 0.2 * w[..., None], 0, 1)
     out, c = pair_severity_target(i, t, return_components=True)
     assert c["veil"][60, 60] == pytest.approx(1.0) and out[60, 60] == pytest.approx(1.0)
-    assert c["structure"][60, 60] < 0.05 and c["maxrf"][60, 60] < 0.05      # no structure, no added gradient
+    assert c["structure"][60, 60] < 0.05 and c["maxrf"][60, 60] < 0.05
     assert out[0, 0] == 0.0
-    # anchors of the lift ramp: at or below 5/255 nothing, at LIFT_HI saturated
     for lift, want in ((LIFT_LO, 0.0), (0.5 * (LIFT_LO + LIFT_HI), 0.5), (LIFT_HI, 1.0), (0.3, 1.0)):
         got = pair_severity_target(np.clip(t + lift, 0, 1), t)
         assert got[64, 64] == pytest.approx(want, abs=1e-4), lift
-    # a darker mixture (negative lift) is no veil; only the luminance part of SSIM responds, without location
-    # support, so the pixel stays in the Low regime
     dark, c = pair_severity_target(t - 0.2, t, return_components=True)
     assert c["veil"].max() == 0.0 and c["maxrf"].max() == 0.0 and dark.max() < 0.25
 
@@ -154,18 +141,18 @@ def test_sharp_low_amplitude_ghost_is_rated_by_structure_not_by_amplitude(scenes
     """The motivating case of the report: a sharp ghost over a dark flat region against a uniform veil of the
     same colour distance over a bright wall.  The legacy oracle cannot order them; the pair target can."""
     rng = np.random.default_rng(5)
-    blocks = (rng.uniform(0, 1, (22, 22)) < 0.25).astype(np.float32)              # sparse sharp-edged pattern
+    blocks = (rng.uniform(0, 1, (22, 22)) < 0.25).astype(np.float32)
     tex = cv2.resize(blocks, (132, 132), interpolation=cv2.INTER_NEAREST)[:128, :128]
     dark = np.full((128, 128, 3), 0.08, np.float32)
     bright = np.full((128, 128, 3), 0.85, np.float32)
-    ghost = dark + 0.16 * tex[..., None]                           # sharp structure, mean added value about 0.04
-    veil = bright + 0.16 * float(tex.mean())                       # the same mean added value, no structure
+    ghost = dark + 0.16 * tex[..., None]
+    veil = bright + 0.16 * float(tex.mean())
     s_ghost, s_veil = pair_severity_target(ghost, dark), pair_severity_target(veil, bright)
     l_ghost = oracle_severity(ghost, dark, mode="absolute")
     l_veil = oracle_severity(veil, bright, mode="absolute")
-    assert abs(float(l_ghost.mean()) - float(l_veil.mean())) < 0.02          # legacy: the same severity
-    assert l_ghost.mean() < 0.3                                              # ... and a "low" one
-    assert s_veil.mean() < 0.25 and s_ghost.mean() > 0.6                     # pair: low veil, dominant ghost
+    assert abs(float(l_ghost.mean()) - float(l_veil.mean())) < 0.02
+    assert l_ghost.mean() < 0.3
+    assert s_veil.mean() < 0.25 and s_ghost.mean() > 0.6
     assert s_ghost.mean() > 3.0 * s_veil.mean()
 
 
@@ -183,13 +170,10 @@ def test_more_robust_than_the_legacy_oracle_to_a_one_pixel_shift_and_noise(scene
         assert (pair > 0.25).mean() <= (legacy > 0.25).mean(), name
 
 
-# --------------------------------------------------------------------------
-# anchors of the SSIM mapping
-# --------------------------------------------------------------------------
 def test_ssim_mapping_anchors():
     assert (SSIM_HI, SSIM_LO) == (0.94, 0.40)
     assert ssim_to_severity(0.94) == 0.0 and ssim_to_severity(0.40) == 1.0
-    assert ssim_to_severity(1.0) == 0.0 and ssim_to_severity(0.97) == 0.0            # imperceptible
+    assert ssim_to_severity(1.0) == 0.0 and ssim_to_severity(0.97) == 0.0
     assert ssim_to_severity(0.39) == 1.0 and ssim_to_severity(0.0) == 1.0 and ssim_to_severity(-0.5) == 1.0
     assert ssim_to_severity(0.67) == pytest.approx(0.5)
     assert ssim_to_severity(0.94 - 0.054) == pytest.approx(0.1)
@@ -216,7 +200,6 @@ def test_structure_term_follows_the_local_ssim_through_the_anchors(scenes):
     assert seen[0][0] >= 0.94 and seen[0][1] == 0.0
     assert 0.4 < seen[1][0] < 0.94 and 0.0 < seen[1][1] < 1.0
     assert seen[2][0] <= 0.4 and seen[2][1] == 1.0
-    # custom anchors are honoured
     _, c = pair_severity_target(np.clip(t + 0.03 * tex, 0, 1), t, ssim_lo=0.0, ssim_hi=1.0, return_components=True)
     assert np.allclose(c["structure"], np.clip(1.0 - c["ssim"], 0, 1), atol=1e-5)
 
@@ -227,16 +210,12 @@ def test_local_ssim_properties(scenes):
     assert one.shape == t.shape[:2] and np.array_equal(one, np.ones_like(one))
     s = local_ssim(_mix(t, r, 0.4), t)
     assert s.max() <= 1.0 + 1e-12 and s.min() >= -1.0 - 1e-12 and s.mean() < 0.98
-    assert np.allclose(local_ssim(t, r), local_ssim(r, t))                       # symmetric
-    # agrees with the project's SSIM metric (same window) up to the boundary treatment
+    assert np.allclose(local_ssim(t, r), local_ssim(r, t))
     from rsgar.evaluation.metrics import ssim_map
     ref = ssim_map(_mix(t, r, 0.4), t)
     assert abs(float(s[8:-8, 8:-8].mean()) - float(ref[8:-8, 8:-8].mean())) < 0.01
 
 
-# --------------------------------------------------------------------------
-# input handling
-# --------------------------------------------------------------------------
 def test_grey_rgb_and_integer_inputs(scenes):
     t, r = scenes["rocket"], scenes["chelsea"]
     i = _mix(t, r, 0.4)
@@ -245,11 +224,9 @@ def test_grey_rgb_and_integer_inputs(scenes):
     assert grey.shape == rgb.shape == t.shape[:2] and grey.dtype == np.float32
     assert 0.0 <= grey.min() and grey.max() <= 1.0 and grey.mean() > 0.05
     assert np.corrcoef(grey.ravel(), rgb.ravel())[0, 1] > 0.8
-    # H x W x 1 is the grey case; a grey image repeated over three channels gives the same map
     assert np.allclose(pair_severity_target(i[..., 1:2], t[..., 1:2]), grey, atol=1e-6)
     g3i, g3t = np.repeat(i[..., 1:2], 3, axis=2), np.repeat(t[..., 1:2], 3, axis=2)
     assert np.allclose(pair_severity_target(g3i, g3t), grey, atol=1e-5)
-    # uint8 / uint16 are scaled; float64 is accepted; an alpha channel is dropped
     u8 = pair_severity_target((i * 255).round().astype(np.uint8), (t * 255).round().astype(np.uint8))
     assert np.abs(u8 - rgb).mean() < 0.01
     u16 = pair_severity_target((i * 65535).round().astype(np.uint16), (t * 65535).round().astype(np.uint16))
@@ -257,7 +234,6 @@ def test_grey_rgb_and_integer_inputs(scenes):
     assert np.allclose(pair_severity_target(i.astype(np.float64), t.astype(np.float64)), rgb, atol=1e-6)
     rgba_i, rgba_t = np.dstack([i, np.ones(i.shape[:2], np.float32)]), np.dstack([t, np.zeros(i.shape[:2], np.float32)])
     assert np.allclose(pair_severity_target(rgba_i, rgba_t), rgb, atol=1e-6)
-    # non-square images
     assert pair_severity_target(i[:100, :200], t[:100, :200]).shape == (100, 200)
 
 
@@ -278,12 +254,9 @@ def test_invalid_inputs_raise(scenes):
         with pytest.raises(ValueError):
             pair_severity_target(t, t, **kw)
     with pytest.raises(TypeError):
-        pair_severity_target(t, t, 0.4)                               # parameters are keyword-only
+        pair_severity_target(t, t, 0.4)
 
 
-# --------------------------------------------------------------------------
-# config key and helper
-# --------------------------------------------------------------------------
 def test_config_key_exists_and_defaults_to_legacy():
     assert st.SEVERITY_TARGETS == ("legacy", "pair") and st.DEFAULT_SEVERITY_TARGET == "legacy"
     assert DEFAULT_CONFIG["severity"]["target"] == "legacy"
@@ -316,7 +289,7 @@ def test_target_from_config_selects_the_map(contaminated_samples):
     i, t, legacy = s["mixture"], s["transmission"], s["severity_abs"]
     out = severity_target_from_config({"severity": {"target": "legacy"}}, i, t, legacy=legacy)
     assert out.dtype == np.float32 and np.array_equal(out, legacy)
-    assert np.array_equal(severity_target_from_config(None, i, t, legacy=legacy), legacy)       # default: legacy
+    assert np.array_equal(severity_target_from_config(None, i, t, legacy=legacy), legacy)
     recomputed = severity_target_from_config({}, i, t)
     assert np.allclose(recomputed, oracle_severity(i, t, mode="absolute"))
     pair = severity_target_from_config({"severity": {"target": "pair"}}, i, t, legacy=legacy)
@@ -341,9 +314,6 @@ def test_default_pipeline_is_untouched_by_the_new_key(clean_image):
     assert np.array_equal(a.S, b.S) and np.array_equal(a.S, c.S)
 
 
-# --------------------------------------------------------------------------
-# scripts/validate_severity_target.py, on tiny stand-in folders (no real photograph is read)
-# --------------------------------------------------------------------------
 SCRIPTS = ROOT / "scripts"
 
 
@@ -401,8 +371,8 @@ def test_validation_helpers(val):
     p, s = val.correlations(a, 2 * a + 1)
     assert p == pytest.approx(1.0) and s == pytest.approx(1.0)
     p, s = val.correlations(a, np.exp(5 * a))
-    assert p < 0.99 and s == pytest.approx(1.0)                              # monotone, not linear
-    assert all(np.isnan(v) for v in val.correlations(a, np.zeros_like(a)))   # constant map
+    assert p < 0.99 and s == pytest.approx(1.0)
+    assert all(np.isnan(v) for v in val.correlations(a, np.zeros_like(a)))
     summ = val.summarise([0.2, 0.4, float("nan")])
     assert summ["mean"] == pytest.approx(0.3) and summ["n"] == 2 and summ["n_nan"] == 1
     assert val.summarise([float("nan")])["mean"] is None
@@ -415,7 +385,7 @@ def test_validation_helpers(val):
 def test_validation_report_structure(val, stand_in):
     rep = val.run(stand_in / "real", stand_in / "synthetic" / "calib", max_images=6, workers=1, max_side=64)
     import json
-    json.dumps(rep, allow_nan=False)                                          # strict JSON, NaN -> null
+    json.dumps(rep, allow_nan=False)
     assert rep["target_params"] == DEFAULT_PARAMS and rep["limits"]["max_images"] == 6
     s = rep["sir2"]
     assert s["available"] and s["n_images"] == 6 and s["max_side"] == 64 and s["blur_sigma"] == 4.0
@@ -427,12 +397,11 @@ def test_validation_report_structure(val, stand_in):
             for stat in ("plcc", "spearman"):
                 assert {"mean", "median", "n", "n_nan"} <= set(block[key][stat])
         assert set(block["terms_vs_reflection"]) == {"structure", "veil", "maxrf"}
-    # the stand-in reflections are localised and strong: the target must find them
     assert s["overall"]["pair_vs_reflection"]["plcc"]["mean"] > 0.6
     assert s["overall"]["pair_vs_reflection"]["spearman"]["median"] > 0.4
     c = rep["synthetic_calibration"]
     assert c["available"] and c["n_images"] == 6 and c["split"] == "calibration" and c["n_clean_images"] == 1
-    assert c["pair_vs_legacy"]["plcc"]["n"] == 5 and c["pair_vs_legacy"]["plcc"]["n_nan"] == 1   # clean: constant
+    assert c["pair_vs_legacy"]["plcc"]["n"] == 5 and c["pair_vs_legacy"]["plcc"]["n_nan"] == 1
     assert c["pair_vs_legacy"]["plcc"]["mean"] > 0.5
     for k in ("pair", "legacy"):
         assert 0 <= c[k]["share_above_0.60"] <= c[k]["share_above_0.25"] <= 1 and 0 <= c[k]["mean"] <= 1
@@ -451,10 +420,9 @@ def test_validation_records_missing_sir2_and_still_runs_the_synthetic_part(val, 
     disk = json.loads(out.read_text())
     assert disk["sir2"]["available"] is False and "SIR2 not found" in disk["sir2"]["reason"]
     assert disk["sir2"]["n_images"] == 0
-    assert disk["synthetic_calibration"]["n_images"] == 7                      # all samples, 40 would be the cap
+    assert disk["synthetic_calibration"]["n_images"] == 7
     assert disk["limits"] == {"max_images": 40, "workers": 4, "max_images_cap": 40, "workers_cap": 4}
     assert rep["synthetic_calibration"]["pair_vs_legacy"] == disk["synthetic_calibration"]["pair_vs_legacy"]
-    # a real root without reflection layers is reported as such
     t = np.full((32, 32, 3), 0.5, np.float32)
     for layer in ("mixture", "transmission"):
         _write_png(tmp_path / "real2" / "sir2" / "wild" / layer / "001.png", t)

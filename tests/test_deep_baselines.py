@@ -8,15 +8,15 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-import csv  # noqa: E402
-import importlib.util  # noqa: E402
-import json  # noqa: E402
-import math  # noqa: E402
-import sys  # noqa: E402
-from pathlib import Path  # noqa: E402
+import csv
+import importlib.util
+import json
+import math
+import sys
+from pathlib import Path
 
-import cv2  # noqa: E402
-import numpy as np  # noqa: E402
+import cv2
+import numpy as np
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -38,7 +38,6 @@ def _img(h, w, seed=0):
     return np.random.default_rng(seed).random((h, w, 3), dtype=np.float32)
 
 
-# ---------------------------------------------------------------------------------------------- pad / crop
 @pytest.mark.parametrize("h,w,k", [(379, 512, 32), (256, 256, 32), (341, 512, 8), (33, 47, 16), (5, 7, 8), (2, 3, 8)])
 def test_pad_crop_round_trip(db, h, w, k):
     img = _img(h, w)
@@ -46,7 +45,7 @@ def test_pad_crop_round_trip(db, h, w, k):
     assert hw == (h, w)
     assert padded.shape[0] % k == 0 and padded.shape[1] % k == 0
     assert padded.shape[0] - h < k and padded.shape[1] - w < k
-    assert np.array_equal(db.crop_to(padded, hw), img)          # the original pixels are untouched, top-left
+    assert np.array_equal(db.crop_to(padded, hw), img)
     assert padded.dtype == img.dtype
 
 
@@ -54,20 +53,19 @@ def test_pad_is_reflection_without_edge_repeat(db):
     img = _img(30, 20)
     padded, _ = db.pad_to_multiple(img, 32)
     assert padded.shape[:2] == (32, 32)
-    assert np.array_equal(padded[30, :20], img[28])             # row 30 mirrors row 28 (the edge row 29 is not repeated)
+    assert np.array_equal(padded[30, :20], img[28])
     assert np.array_equal(padded[:30, 20], img[:, 18])
     same, _ = db.pad_to_multiple(_img(64, 96), 32)
     assert same.shape == (64, 96, 3)
     assert db.pad_amounts(379, 512, 32) == (5, 0) and db.pad_amounts(64, 64, 1) == (0, 0)
 
 
-# ---------------------------------------------------------------------------------------------- maps
 def test_normalise_map(db):
-    m = np.array([[[-0.5, 0.25], [np.nan, 2.0]]], np.float64)   # 1 x 2 x 2
+    m = np.array([[[-0.5, 0.25], [np.nan, 2.0]]], np.float64)
     out = db.normalise_map(m)
     assert out.shape == (2, 2) and out.dtype == np.float32
     assert np.array_equal(out, np.array([[0.0, 0.25], [0.0, 1.0]], np.float32))
-    assert np.array_equal(db.normalise_map(np.full((3, 4), 0.3)), np.full((3, 4), 0.3, np.float32))   # no rescaling
+    assert np.array_equal(db.normalise_map(np.full((3, 4), 0.3)), np.full((3, 4), 0.3, np.float32))
     with pytest.raises(ValueError):
         db.normalise_map(np.zeros((3, 4, 5)))
 
@@ -93,7 +91,6 @@ def test_map_label(db):
     assert db.map_label("dong2021", "reflection", False) == "dong2021_reflection"
 
 
-# ---------------------------------------------------------------------------------------------- copied functions
 def test_copied_functions_equal_the_originals(db):
     val = _load("validate_severity_target")
     ev = _load("run_real_eval")
@@ -107,16 +104,15 @@ def test_copied_functions_equal_the_originals(db):
         val.DEFAULT_BLUR_SIGMA, val.SENSITIVITY_SIGMAS, ev.DEFAULT_MAX_SIDE)
     t = _img(64, 80, 1)
     i = t.copy()
-    i[:32] = np.clip(i[:32] + 0.2, 0, 1)                        # the mask covers part of the image
+    i[:32] = np.clip(i[:32] + 0.2, 0, 1)
     out = np.clip(0.5 * (t + i), 0, 1)
     mine, theirs = db.score(out, t, i), ev.score(out, t, i)
     assert list(mine) == list(theirs) and all(math.isfinite(v) for v in mine.values())
     assert mine == theirs
     assert db.REAL_METRICS == ev.METRICS and db.REAL_EXTRA == ev.EXTRA_METRICS
-    assert set(ev.CSV_FIELDS) <= set(db.REAL_FIELDS)            # every column of run_real_eval is present
+    assert set(ev.CSV_FIELDS) <= set(db.REAL_FIELDS)
 
 
-# ---------------------------------------------------------------------------------------------- statistics
 def test_stats_and_paired_delta(db):
     s = db.stats([1.0, 3.0, float("nan"), None, ""])
     assert (s["mean"], s["median"], s["n"], s["n_nan"]) == (2.0, 2.0, 2, 3)
@@ -137,7 +133,6 @@ def test_wait_for_memory(db):
     assert db.wait_for_memory(2000, _read=lambda: None, _sleep=slept.append) == 0
 
 
-# ---------------------------------------------------------------------------------------------- inference path
 def test_input_adapter_is_the_identity(db):
     dev = torch.device("cpu")
     ad = db.InputAdapter()
@@ -186,7 +181,6 @@ def test_infer_pads_and_crops(db):
     assert info["runtime_s"] >= 0 and not info["fp32_fallback"]
 
 
-# ---------------------------------------------------------------------------------------------- end to end
 def _write(path: Path, img: np.ndarray, bits: int = 8):
     path.parent.mkdir(parents=True, exist_ok=True)
     if img.ndim == 3:
@@ -248,7 +242,6 @@ def test_end_to_end_on_tiny_folders(db, tmp_path, monkeypatch, capsys):
     first = next(r for r in rows if r["method"] == "input" and r["subset"] == "sir2_wild")
     assert (first["dataset"], first["collection"], first["H"], first["W"]) == ("sir2", "wild", "46", "64")
     assert all(r["status"] == "ok" and r["precision"] == "fp32" for r in rows)
-    # the input row equals the metrics of the mixture itself
     from rsgar import real_data as RD
     rec = RD.load_pair(RD.list_pairs(real, ["sir2"])[0], 64)
     ref = db.score(rec.mixture, rec.transmission, rec.mixture)
@@ -260,14 +253,13 @@ def test_end_to_end_on_tiny_folders(db, tmp_path, monkeypatch, capsys):
     assert {"PSNR_high", "PSNR_high_pair", "RSR", "FSIM", "PSNR_masked"} <= set(fields)
 
     fields, rows = read("map_metrics_sir2.csv")
-    assert tuple(fields) == db.MAP_SIR2_FIELDS and len(rows) == 2 * 2          # 2 images x 2 map kinds
+    assert tuple(fields) == db.MAP_SIR2_FIELDS and len(rows) == 2 * 2
     assert {r["map_kind"] for r in rows} == {"location", "reflection"} and {r["method"] for r in rows} == {"fake"}
     assert sum(int(r["primary"]) for r in rows) == 2
     fields, rows = read("map_metrics_synthetic.csv")
-    assert tuple(fields) == db.MAP_SYN_FIELDS and len(rows) == 2 * 2 * 2       # images x kinds x oracles
+    assert tuple(fields) == db.MAP_SYN_FIELDS and len(rows) == 2 * 2 * 2
     assert {r["oracle"] for r in rows} == {"legacy", "pair"}
 
-    # maps: 8-bit single channel, primary under <method>/, secondary under <method>_<kind>/
     m = cv2.imread(str(out / "maps" / "fake" / "sir2_wild" / "000.png"), cv2.IMREAD_UNCHANGED)
     assert m is not None and m.dtype == np.uint8 and m.shape == (46, 64)
     assert (out / "maps" / "fake_reflection" / "synthetic_test" / "0001.png").is_file()
@@ -287,7 +279,6 @@ def test_end_to_end_on_tiny_folders(db, tmp_path, monkeypatch, capsys):
     md = (out / "summary.md").read_text()
     assert md.index("PSNR_masked") < md.index("| PSNR |") and "Partial run" in md
 
-    # --no-save-maps and --assemble-only
     out2 = tmp_path / "out2"
     assert db.main(["--methods", "fake", "--datasets", "real20", "--no-save-maps", "--device", "cpu", "--out-dir",
                     str(out2), "--data-real", str(real), "--min-free-mb", "0"]) == 0
@@ -304,7 +295,7 @@ def test_a_failing_image_is_recorded(db, tmp_path, monkeypatch, capsys):
 
         def forward(self, x):
             type(self).calls += 1
-            if type(self).calls == 2:                       # the first call is the first image (no warm-up on the CPU)
+            if type(self).calls == 2:
                 raise RuntimeError("CUDA out of memory (simulated)")
             return super().forward(x)
     monkeypatch.setitem(db.ADAPTERS, "broken", Broken)

@@ -60,18 +60,17 @@ from .physics_synthesis import (DEFAULT_SHARP_SHARE, DEFAULT_TRANSMISSION_BLUR_P
                                 list_external_sources, params_to_meta, read_image, sample_params,
                                 sample_params_extended, save_sample, synthesize)
 
-# ----------------------------------------------------------------------------------------- fixed design constants
-ORDER_PREFIX = "rsgar-coco-v1:"          # candidates are ordered by sha256(ORDER_PREFIX + file name)
-SOURCE_PREFIX = "coco_"                  # source id = SOURCE_PREFIX + file stem, e.g. coco_000000123456
+ORDER_PREFIX = "rsgar-coco-v1:"
+SOURCE_PREFIX = "coco_"
 GROUPS: Tuple[Tuple[str, int], ...] = (("confirm", 150), ("confirm_reserve", 30), ("dev1", 150), ("dev2", 150),
                                        ("spare", 50))
-MIN_SIDE = 320                           # candidate: min(height, width) >= 320 px
-GREY_THRESHOLD = 2.0 / 255.0             # candidate: mean over pixels of (max - min channel) > 2/255
-DHASH_MAX_DISTANCE = 6                   # duplicate: Hamming distance <= 6 between 64-bit dHashes
+MIN_SIDE = 320
+GREY_THRESHOLD = 2.0 / 255.0
+DHASH_MAX_DISTANCE = 6
 SPLIT_SEEDS = {"dev1": 71, "dev2": 72, "confirm": 73}
-SEED_BLOCK = 100000                      # seed id = split seed * SEED_BLOCK + sample index (7 100 000+)
-MIN_MASK_SHARE = 0.01                    # composites whose |I - T| > 5/255 mask covers < 1 % are redrawn ...
-MAX_REDRAWS = 10                         # ... at most this many times
+SEED_BLOCK = 100000
+MIN_MASK_SHARE = 0.01
+MAX_REDRAWS = 10
 DEFAULT_COMPOSITES, DEFAULT_NEGATIVES = 4, 1
 COCO_MEMBER_RE = re.compile(r"val2017/(\d{12}\.jpg)")
 ASSIGNMENT_FIELDS = ("group", "index_in_group", "order_rank", "file_name", "source_id", "sha256", "dhash")
@@ -81,7 +80,6 @@ class ProtocolError(RuntimeError):
     """The confirmatory split was requested without a valid frozen protocol."""
 
 
-# ================================================================================================ hashing helpers
 def sha256_file(path: os.PathLike) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -137,7 +135,6 @@ def source_list_sha256(rows: Iterable[Dict]) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-# ============================================================================================= COCO archive / files
 def read_members(path: os.PathLike) -> List[Dict]:
     """Rows ``name, size, crc32`` of the archive member list (``val2017_members.csv``)."""
     with open(path, newline="") as f:
@@ -189,7 +186,7 @@ def extract_coco_archive(zip_path: os.PathLike, out_dir: os.PathLike) -> Dict:
                 counts["already_present"] += 1
                 continue
             tmp = dst.with_name(dst.name + ".part")
-            with zf.open(info) as src, open(tmp, "wb") as f:        # zf.open checks the CRC-32 at the end
+            with zf.open(info) as src, open(tmp, "wb") as f:
                 for chunk in iter(lambda: src.read(1 << 20), b""):
                     f.write(chunk)
             os.replace(tmp, dst)
@@ -198,7 +195,6 @@ def extract_coco_archive(zip_path: os.PathLike, out_dir: os.PathLike) -> Dict:
     return {"counts": counts, "members": members}
 
 
-# ================================================================================================ source selection
 def reference_hashes(kodak_dir: Optional[os.PathLike], bsds_dir: Optional[os.PathLike]) -> List[Tuple[str, int]]:
     """dHashes of every photo a bank has used: all files of ``kodak_dir`` and ``bsds_dir`` and the built-in
     photos and textures of both ``ImageBank`` sides (skimage / matplotlib)."""
@@ -207,7 +203,7 @@ def reference_hashes(kodak_dir: Optional[os.PathLike], bsds_dir: Optional[os.Pat
         for p in sorted(Path(kodak_dir).glob("*.png")):
             refs.append((f"kodak:{p.stem}", dhash64(read_image(p))))
     for split in ("calib", "test"):
-        bank = ImageBank(None, split)                       # built-ins only (no Kodak folder)
+        bank = ImageBank(None, split)
         for name, img in bank.photos + bank.textures:
             refs.append((f"builtin:{name}", dhash64(img)))
     if bsds_dir is not None and Path(bsds_dir).is_dir():
@@ -255,7 +251,7 @@ def select_sources(image_dir: os.PathLike, members: Sequence[Dict], references: 
         st["last_rank_scanned"] = rank
         try:
             img = read_image(path)
-        except Exception:                                   # noqa: BLE001 - an unreadable file is not a candidate
+        except Exception:
             st["undecodable"] += 1
             continue
         if mean_channel_difference(img) <= GREY_THRESHOLD:
@@ -320,7 +316,6 @@ def read_assignment(path: os.PathLike) -> Dict[str, List[Dict]]:
     return out
 
 
-# ======================================================================================================= protocol
 PROTOCOL_NAME = "PROTOCOL_V2.md"
 _HASH_LINE = re.compile(r"confirm_sources_sha256:\s*(\S+)")
 
@@ -350,7 +345,6 @@ def check_protocol(protocol: Optional[os.PathLike], confirm_sha256: str) -> Dict
     return {"path": str(p), "sha256": sha256_file(p), "confirm_sources_sha256": confirm_sha256}
 
 
-# ================================================================================================ balanced stream
 class SourcePhotoBank(ImageBank):
     """A fixed list of ``(source id, path)`` photographs, read lazily, with the crop of :class:`ImageBank`.
 
@@ -426,7 +420,7 @@ def iter_balanced(sources: Sequence[Dict], image_dir: os.PathLike, size: int, sp
             seed_id = split_seed * SEED_BLOCK + n
             t0 = bank.crop(si, size, rng)
             r_pick = int(rng.integers(n_src - 1))
-            ri = r_pick + 1 if r_pick >= si else r_pick       # uniform over the other sources of the group
+            ri = r_pick + 1 if r_pick >= si else r_pick
             r0 = bank.crop(ri, size, rng)
             shares = []
             for _attempt in range(1 + MAX_REDRAWS):

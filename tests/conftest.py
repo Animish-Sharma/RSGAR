@@ -10,8 +10,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 warnings.filterwarnings("ignore")
 
-from rsgar.physics_synthesis import SynthesisParams, dead_leaves, synthesize  # noqa: E402
-from rsgar.preprocessing import to_float  # noqa: E402
+from rsgar.physics_synthesis import SynthesisParams, dead_leaves, synthesize
+from rsgar.preprocessing import to_float
 
 
 def _crop(img, size=256, y=0, x=0):

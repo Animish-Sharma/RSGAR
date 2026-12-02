@@ -124,14 +124,13 @@ import numpy as np
 SEVERITY_TARGETS: Tuple[str, ...] = ("legacy", "pair")
 DEFAULT_SEVERITY_TARGET = "legacy"
 
-SSIM_HI = 0.94          # Kee et al.: mean block-wise SSIM above this -> reflection imperceptible
-SSIM_LO = 0.40          # Kee et al.: below this -> image uninterpretable (reflection dominant)
-LIFT_LO = 5.0 / 255.0   # Gen-SIRR reflection-mask threshold (docs/EVALUATION_PLAN.md, section 3.1)
-LIFT_HI = 0.30 / float(np.sqrt(3.0))   # grey lift at which the legacy absolute oracle (KAPPA_ABS = 0.30) saturates
-_C1 = 0.01 ** 2         # SSIM constants for a data range of 1 (Wang et al. 2004)
+SSIM_HI = 0.94
+SSIM_LO = 0.40
+LIFT_LO = 5.0 / 255.0
+LIFT_HI = 0.30 / float(np.sqrt(3.0))
+_C1 = 0.01 ** 2
 _C2 = 0.03 ** 2
 
-# The defaults of pair_severity_target, for records (validation JSON, capture metadata).
 DEFAULT_PARAMS: Dict[str, Any] = {
     "ssim_lo": SSIM_LO, "ssim_hi": SSIM_HI, "presmooth_sigma": 1.0, "ssim_sigma": 1.5, "ssim_pool_sigma": 4.0,
     "veil_sigma": 4.0, "contrast_sigma": 8.0, "lift_lo": LIFT_LO, "lift_hi": LIFT_HI, "loss_lo": 0.10,
@@ -140,9 +139,6 @@ DEFAULT_PARAMS: Dict[str, Any] = {
 }
 
 
-# --------------------------------------------------------------------------
-# helpers
-# --------------------------------------------------------------------------
 def _as_stack(img: np.ndarray) -> np.ndarray:
     """``H x W`` or ``H x W x {1,3,4}`` (uint8 / uint16 / float in [0,1]) -> float64 ``H x W x C``, C in {1, 3}."""
     a = np.asarray(img)
@@ -207,8 +203,6 @@ def local_ssim(mixture: np.ndarray, transmission: np.ndarray, sigma: float = 1.5
 
 def _ssim_stack(x: np.ndarray, y: np.ndarray, sigma: float) -> np.ndarray:
     mx, my = _blur(x, sigma), _blur(y, sigma)
-    # variances are clamped at 0 and the covariance to the Cauchy-Schwarz bound: rounding of the two
-    # filtered moments must not turn a flat patch into a spurious structure term
     vx = np.maximum(_blur(x * x, sigma) - mx * mx, 0.0)
     vy = np.maximum(_blur(y * y, sigma) - my * my, 0.0)
     cxy = _blur(x * y, sigma) - mx * my
@@ -219,9 +213,6 @@ def _ssim_stack(x: np.ndarray, y: np.ndarray, sigma: float) -> np.ndarray:
     return (num / den).mean(axis=2)
 
 
-# --------------------------------------------------------------------------
-# the three terms
-# --------------------------------------------------------------------------
 def _structure_term(xs: np.ndarray, ys: np.ndarray, ssim_sigma: float, pool_sigma: float, lo: float,
                     hi: float) -> Tuple[np.ndarray, np.ndarray]:
     s = _blur(_ssim_stack(xs, ys, ssim_sigma), pool_sigma)
@@ -231,7 +222,7 @@ def _structure_term(xs: np.ndarray, ys: np.ndarray, ssim_sigma: float, pool_sigm
 def _veil_term(xs: np.ndarray, ys: np.ndarray, sigma: float, contrast_sigma: float, lift_lo: float,
                lift_hi: float, loss_lo: float, loss_hi: float, contrast_floor: float) -> Dict[str, np.ndarray]:
     yi, yt = _luma(xs), _luma(ys)
-    lift = _blur(yi - yt, sigma)                      # exactly 0 for I == T
+    lift = _blur(yi - yt, sigma)
     a = _ramp(lift, lift_lo, lift_hi)
     mi, mt = _blur(yi, contrast_sigma), _blur(yt, contrast_sigma)
     ci = np.sqrt(np.maximum(_blur(yi * yi, contrast_sigma) - mi * mi, 0.0))
@@ -252,17 +243,14 @@ def _maxrf_term(xs: np.ndarray, ys: np.ndarray, pool_sigma: float, grad_floor: f
                 max_radius: int, smooth_sigma: float) -> np.ndarray:
     pi, pt = _blur(_grad_mag(xs), pool_sigma), _blur(_grad_mag(ys), pool_sigma)
     z = ((pi - pt) / (pt + grad_floor)).max(axis=2)
-    m = np.maximum(np.tanh(z / (2.0 * width)), 0.0)        # == max(0, 2 * sigmoid(z / width) - 1)
-    if int(max_radius) > 0:                                # maximum filter over a disk
+    m = np.maximum(np.tanh(z / (2.0 * width)), 0.0)
+    if int(max_radius) > 0:
         r = int(max_radius)
         m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)),
                        borderType=cv2.BORDER_REFLECT)
     return np.clip(_blur(m, smooth_sigma), 0.0, 1.0)
 
 
-# --------------------------------------------------------------------------
-# public API
-# --------------------------------------------------------------------------
 def pair_severity_target(mixture: np.ndarray, transmission: np.ndarray, *,
                          ssim_lo: float = SSIM_LO, ssim_hi: float = SSIM_HI,
                          presmooth_sigma: float = 1.0, ssim_sigma: float = 1.5, ssim_pool_sigma: float = 4.0,

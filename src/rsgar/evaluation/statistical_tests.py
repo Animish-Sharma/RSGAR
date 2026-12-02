@@ -210,10 +210,7 @@ def format_p(p: Optional[float]) -> str:
     return f"{p:.4f}"
 
 
-# ==========================================================================
-# Exact cluster-level inference and equivalence (docs/EVALUATION_PLAN.md)
-# ==========================================================================
-EXACT_MAX_CLUSTERS = 20     # 2^20 = 1 048 576 sign patterns are enumerated; above this the test is Monte Carlo
+EXACT_MAX_CLUSTERS = 20
 
 
 def _finite_clustered(diffs: Sequence[float], clusters: Sequence) -> Tuple[np.ndarray, List[str]]:
@@ -265,10 +262,10 @@ def cluster_sign_flip_test(diffs: Sequence[float], clusters: Sequence, n_monte_c
                 "exact": False, "n_permutations": 0}
     _, means, _ = cluster_means(d, lab)
     n = len(means)
-    tol = 1e-9 * max(float(np.abs(means).sum()), 1e-300)      # ties between sign patterns despite rounding
+    tol = 1e-9 * max(float(np.abs(means).sum()), 1e-300)
     if n <= int(max_exact_clusters):
         sums = np.zeros(1)
-        for m in means:                                       # all 2^n signed sums; index 0 = all signs +
+        for m in means:
             sums = np.concatenate([sums + m, sums - m])
         s_obs = float(sums[0])
         n_perm = int(sums.size)
@@ -373,7 +370,6 @@ def tost_equivalence(diffs: Sequence[float], clusters: Sequence, margin: float, 
     out.update({"ci": [float(np.percentile(boot, 100 * alpha)), float(np.percentile(boot, 100 * (1 - alpha)))],
                 "p_lower": p_lo, "p_upper": p_hi, "p_tost": max(p_lo, p_hi),
                 "equivalent": bool(max(p_lo, p_hi) < alpha)})
-    # sensitivity check: classical TOST on the cluster means
     m, sd = float(means.mean()), float(means.std(ddof=1))
     if sd > 0:
         se = sd / np.sqrt(k)

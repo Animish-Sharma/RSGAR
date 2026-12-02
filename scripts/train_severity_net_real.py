@@ -111,9 +111,6 @@ LOG_FIELDS = ("step", "stage", "crop_real", "lr", "train_loss", "train_loss_syn"
               "synval_auroc_high", "synval_recall_high", "rss_mb", "is_best")
 
 
-# --------------------------------------------------------------------------
-# helpers
-# --------------------------------------------------------------------------
 def available_mb() -> Optional[float]:
     try:
         with open("/proc/meminfo") as f:
@@ -181,9 +178,6 @@ def guard_folder(folder: str) -> str:
     return folder
 
 
-# --------------------------------------------------------------------------
-# real pairs, target cache, split
-# --------------------------------------------------------------------------
 def real_entries(folders: Sequence[str]):
     from rsgar import real_data as RD
     for f in folders:
@@ -297,9 +291,6 @@ def block_split(entries, block_size: int = 6, every: int = 5, offset: int = 2) -
     return {"train": train, "val": val, "blocks": blocks, "block_size": block_size, "every": every, "offset": offset}
 
 
-# --------------------------------------------------------------------------
-# metrics
-# --------------------------------------------------------------------------
 def valid_box(valid: np.ndarray) -> Tuple[slice, slice]:
     """The rows / columns that are entirely valid (the interior box of an affine warp)."""
     rows = np.where(valid.all(axis=1))[0]
@@ -408,9 +399,6 @@ def rss_mb() -> Optional[float]:
     return None
 
 
-# --------------------------------------------------------------------------
-# batches
-# --------------------------------------------------------------------------
 def _dihedral(rng, *arrs):
     out = list(arrs)
     if rng.random() < 0.5:
@@ -452,9 +440,6 @@ def real_batch(items, idx, crop, rng):
     return xs, ys, ws, ch
 
 
-# --------------------------------------------------------------------------
-# training
-# --------------------------------------------------------------------------
 def train(args) -> Dict[str, Any]:
     import torch
     import torch.nn.functional as F
@@ -474,7 +459,6 @@ def train(args) -> Dict[str, Any]:
                                                                             "severity_unet_tw4.pt")}:
         raise SystemExit("refusing to overwrite a synthetic-only model")
 
-    # ---- data
     build_target_cache(TRAIN_FOLDERS + (DEV_FOLDER,), args.cache_workers)
     tr_entries = real_entries(TRAIN_FOLDERS)
     split = block_split(tr_entries, args.block_size)
@@ -485,8 +469,8 @@ def train(args) -> Dict[str, Any]:
         "blocks": split["blocks"], "n_train": len(split["train"]), "n_val": len(split["val"]),
         "train": [_cache_key(e) for e in split["train"]], "val": [_cache_key(e) for e in split["val"]],
         "dev": [_cache_key(e) for e in dev_entries]})
-    real_tr = load_cached(split["train"])                 # in memory (about 1 MB per pair)
-    real_va, dev = list(split["val"]), list(dev_entries)   # validation pairs are read from the cache when used
+    real_tr = load_cached(split["train"])
+    real_va, dev = list(split["val"]), list(dev_entries)
     print(f"[data] real train {len(real_tr)} ({', '.join(f'{k}: {v['n_pairs']}' for k, v in split['blocks'].items())}"
           f" before the split), real val {len(real_va)}, openrr_dev {len(dev)}", flush=True)
     with open(SYN_SPLIT) as f:
@@ -500,7 +484,6 @@ def train(args) -> Dict[str, Any]:
     if args.syn_val_limit:
         syn_va = syn_va[:: max(1, len(syn_va) // args.syn_val_limit)][:args.syn_val_limit]
 
-    # ---- model
     device = torch.device("cuda" if torch.cuda.is_available() and args.device != "cpu" else "cpu")
     total_gb = None
     if device.type == "cuda":
@@ -512,12 +495,12 @@ def train(args) -> Dict[str, Any]:
                                      "context_reduction") if k in init_cfg}
     n_params = LS.count_parameters(model)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-    if args.bn_momentum is not None:     # slower BatchNorm running statistics (two domains alternate in every step)
+    if args.bn_momentum is not None:
         for mod in model.modules():
             if isinstance(mod, torch.nn.BatchNorm2d):
                 mod.momentum = float(args.bn_momentum)
     ema = None
-    if args.ema > 0:                     # exponential moving average of the weights (validated and saved instead)
+    if args.ema > 0:
         import copy
         ema = copy.deepcopy(model).eval()
         for q in ema.parameters():
@@ -593,7 +576,6 @@ def train(args) -> Dict[str, Any]:
         model.train()
         return res
 
-    # ---- the starting point
     wait_for_memory("training")
     v0 = validate()
     print(f"[init] sel {v0['sel_score']:.4f} | realval balMAE {v0['realval_balanced_mae']:.4f} PLCC "

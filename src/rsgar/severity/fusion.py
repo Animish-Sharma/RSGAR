@@ -114,18 +114,16 @@ GATED_FAMILIES_DEFAULT = ("contrast", "frequency", "color")
 FUSION_MODELS = ("logistic", "hgb", "auto")
 HGB_DEFAULTS = {
     "enabled": True,
-    # hyper-parameter grid searched by source-grouped cross-validation (calibration split only)
     "max_leaf_nodes": [4, 7, 15],
     "learning_rate": [0.1],
-    "max_iter": [25, 50, 100, 200, 400], # evaluated from one fit per fold via staged predictions
+    "max_iter": [25, 50, 100, 200, 400],
     "min_samples_leaf": [100],
     "l2_regularization": [1.0],
-    "clean_weight": [1, 2, 4, 8],        # sample weight of clean pixels (oracle severity < 0.1)
-    "fp_weight": 1.0,                    # weight of the clean-pixel FP rate in the selection score
-    "logloss_tolerance": 0.05,           # relative log-loss slack inside which the score decides (see fit_hgb)
+    "clean_weight": [1, 2, 4, 8],
+    "fp_weight": 1.0,
+    "logloss_tolerance": 0.05,
     "cv_folds": 3,
-    # ---- optional upgrades; with every ``enabled`` false the calibration is fitted exactly as before ----
-    "oof_report": False,                 # out-of-fold PLCC / clean-pixel FP rate / High-regime recall of the pipeline
+    "oof_report": False,
     "filter_bank": {"enabled": False, "sigmas": [1.0, 2.0, 4.0, 8.0], "ratios": True},
     "stack": {"enabled": False, "sigmas": [2.0, 4.0, 8.0, 16.0], "image_stats": True, "raw_columns": "base",
               "cv_folds": 3, "max_leaf_nodes": 7, "learning_rate": 0.1, "max_iter": 200, "min_samples_leaf": 100,
@@ -137,7 +135,7 @@ HGB_DEFAULTS = {
 }
 HGB_UPGRADES = ("filter_bank", "stack", "tail", "quantile_map")
 TAIL_MODES = ("classifier", "weights", "both")
-DEFAULT_HIGH_THR = 0.60                  # tail.threshold when neither it nor regimes.tau2 is configured
+DEFAULT_HIGH_THR = 0.60
 
 
 def hgb_options(options: Optional[Mapping] = None) -> Dict:
@@ -147,7 +145,7 @@ def hgb_options(options: Optional[Mapping] = None) -> Dict:
         if k in HGB_UPGRADES and isinstance(v, Mapping):
             opt[k].update(copy.deepcopy(dict(v)))
         elif k in HGB_UPGRADES and isinstance(v, bool):
-            opt[k]["enabled"] = v             # shorthand ``stack: true``
+            opt[k]["enabled"] = v
         elif k in HGB_UPGRADES and v is None:
             continue
         elif k in HGB_UPGRADES:
@@ -192,9 +190,6 @@ def grouped_cv_splits(groups: Sequence, n_folds: int = 3, purpose: str = "",
     return splits
 
 
-# ==========================================================================
-# Guided filter
-# ==========================================================================
 def guided_filter(guide: np.ndarray, src: np.ndarray, radius: int, eps: float) -> np.ndarray:
     """Grey-guide guided image filter (He, Sun & Tang, TPAMI 2013)."""
     mean_i = box(guide, radius)
@@ -218,9 +213,6 @@ def multiscale_guided_refine(s_raw: np.ndarray, guide: np.ndarray, radii: Sequen
     return np.clip(np.mean(outs, axis=0), 0.0, 1.0).astype(np.float32)
 
 
-# ==========================================================================
-# Calibration container
-# ==========================================================================
 @dataclass
 class SeverityCalibration:
     """Normalisation table, sub-feature weights and fusion models.
@@ -253,17 +245,15 @@ class SeverityCalibration:
 
     norm_table: Dict[str, Tuple[float, float]] = field(default_factory=dict)
     sub_weights: Dict[str, float] = field(default_factory=dict)
-    models: Dict[str, Dict] = field(default_factory=dict)  # key: model tag -> params
-    hgb: Dict[str, Dict] = field(default_factory=dict)     # key: model tag -> metadata (incl. "file")
+    models: Dict[str, Dict] = field(default_factory=dict)
+    hgb: Dict[str, Dict] = field(default_factory=dict)
     hgb_estimators: Dict[str, object] = field(default_factory=dict, repr=False, compare=False)
     base_dir: Optional[Path] = field(default=None, repr=False, compare=False)
-    target: Optional[str] = None                           # "legacy" | "pair" (None: file predates the key)
+    target: Optional[str] = None
     cv_log: List[Dict] = field(default_factory=list, repr=False, compare=False)
-    # tag -> {"stage2": estimator, "tail": classifier} (only for calibrations with those upgrades)
     hgb_extra: Dict[str, Dict[str, object]] = field(default_factory=dict, repr=False, compare=False)
     fit_info: Dict = field(default_factory=dict, compare=False)
 
-    # ------------------------------------------------------------ persistence
     def to_json(self, path) -> None:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -276,8 +266,7 @@ class SeverityCalibration:
             import joblib
             fname = f"{path.stem}.hgb-{tag.rsplit('|', 1)[-1]}.joblib"
             extra = {k: v for k, v in self.hgb_extra.get(tag, {}).items() if v is not None}
-            cpu_models(est), cpu_models(extra)      # stored XGBoost models predict on the CPU (no GPU needed)
-            # without upgrades the file holds the bare estimator, exactly as older versions wrote it
+            cpu_models(est), cpu_models(extra)
             joblib.dump({"format": 2, "stage1": est, **extra} if extra else est, path.parent / fname, compress=3)
             hgb_meta[tag] = {**meta, "file": fname}
         doc = {"norm_table": self.norm_table, "sub_weights": self.sub_weights,
@@ -287,8 +276,6 @@ class SeverityCalibration:
         if self.fit_info:
             doc["fit_info"] = self.fit_info
         if self.cv_log:
-            # per fold: purpose, sizes and the validation sources (the training sources of a fold are the
-            # validation sources of the other folds of the same purpose, so they are not repeated on disk)
             doc["cv_log"] = [{k: v for k, v in e.items() if k != "train_groups"} for e in self.cv_log]
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
@@ -303,7 +290,6 @@ class SeverityCalibration:
                    target=d.get("target"), cv_log=list(d.get("cv_log", []) or []),
                    fit_info=dict(d.get("fit_info", {}) or {}))
 
-    # ------------------------------------------------------------ gradient-boosted models
     def hgb_path(self, tag: str) -> Optional[Path]:
         """Path of the joblib file of ``tag`` (only its base name is trusted), or ``None``."""
         meta = self.hgb.get(tag)
@@ -334,10 +320,10 @@ class SeverityCalibration:
             try:
                 import joblib
                 est = joblib.load(p)
-            except Exception as e:  # e.g. pickled with an incompatible scikit-learn version
+            except Exception as e:
                 warnings.warn(f"RSGAR: could not load gradient-boosted fusion model {p.name} ({e!r}); "
                               "falling back to the logistic model")
-        if isinstance(est, dict):   # format 2: first stage plus the second-stage model and/or the tail classifier
+        if isinstance(est, dict):
             self.hgb_extra[tag] = {k: est[k] for k in ("stage2", "tail") if est.get(k) is not None}
             est = est.get("stage1")
         if est is not None:
@@ -396,9 +382,6 @@ def model_tag(families: Sequence[str], use_gate: bool) -> str:
     return "+".join(fams) + ("|gate" if use_gate else "|nogate")
 
 
-# ==========================================================================
-# Design matrix for supervised fusion
-# ==========================================================================
 def design_columns(feats: Mapping[str, FeatureResult], gate: Optional[np.ndarray], families: Sequence[str],
                    use_gate: bool, ctx_sigmas: Sequence[float] = (8.0, 24.0),
                    gated_families: Sequence[str] = GATED_FAMILIES_DEFAULT,
@@ -434,9 +417,6 @@ def _sigmoid(z):
     return 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
 
 
-# ==========================================================================
-# Gradient-boosted pipeline: design matrix, stacked second stage, tail, quantile map
-# ==========================================================================
 def hgb_design_matrix(meta: Mapping, feats: Mapping[str, FeatureResult], gate: Optional[np.ndarray],
                       pp: Optional[PreprocessedImage], families: Sequence[str], use_gate: bool,
                       gated_families: Sequence[str] = GATED_FAMILIES_DEFAULT) -> np.ndarray:
@@ -656,9 +636,6 @@ def severity_quality(preds: Sequence[np.ndarray], targets: Sequence[np.ndarray],
             "mean_target": float(t.mean()), "n_images": len(preds), "n_pixels": int(p.size)}
 
 
-# ==========================================================================
-# Estimator
-# ==========================================================================
 @dataclass
 class SeverityResult:
     S: np.ndarray
@@ -683,7 +660,6 @@ class SeverityEstimator:
             warnings.warn("RSGAR: no severity calibration found – falling back to per-image percentile "
                           "normalisation and entropy fusion (run scripts/generate_benchmark_data.py).")
 
-    # ------------------------------------------------------------ settings
     @property
     def fusion_mode(self) -> str:
         return str(self.cfg.get("fusion", "supervised"))
@@ -715,14 +691,12 @@ class SeverityEstimator:
                 return "hgb"
         return "logistic" if tag in self.cal.models else "none"
 
-    # ------------------------------------------------------------ features
     def compute_features(self, pp: PreprocessedImage) -> Tuple[Dict[str, FeatureResult], np.ndarray]:
         feats = extract_all(pp, self.cfg.get("features", {}), self.cal.norm_table, self.cal.sub_weights,
                             families=FAMILY_NAMES)
         gate = texture_gate(pp, self.cfg.get("gate", {}))
         return feats, gate
 
-    # ------------------------------------------------------------ fusion
     def fuse(self, feats: Mapping[str, FeatureResult], gate: np.ndarray, pp: PreprocessedImage,
              mode: Optional[str] = None, families: Optional[Sequence[str]] = None,
              use_gate: Optional[bool] = None, use_guided: Optional[bool] = None,
@@ -733,7 +707,7 @@ class SeverityEstimator:
         use_gate = bool(self._opt("use_gate", True) if use_gate is None else use_gate)
         use_guided = bool(self._opt("use_guided_filter", True) if use_guided is None else use_guided)
         gated = tuple(self._opt("gated_families", GATED_FAMILIES_DEFAULT))
-        qmap = None      # quantile map of the gradient-boosted model, applied after the guided filter
+        qmap = None
         domains = {}
         for fam in families:
             d = feats[fam].domain
@@ -755,8 +729,6 @@ class SeverityEstimator:
                 warnings.warn(f"no gradient-boosted model for '{tag}', using the logistic model")
             if learner == "hgb":
                 meta = self.cal.hgb[tag]
-                # first stage, then (only when the calibration record has them) the stacked second stage and
-                # the High-regime classifier; a record without upgrades is the single-model prediction
                 s_raw = hgb_predict(meta, self.cal.hgb_models(tag), feats, gate, pp, families, use_gate, gated,
                                     use_stack=bool(self._opt("use_stack", True)),
                                     use_tail=bool(self._opt("use_tail", True)))
@@ -786,7 +758,6 @@ class SeverityEstimator:
             s = apply_quantile_map(s, qmap, self._opt("quantile_map_strength", None))
         return s, s_raw, domains, weights
 
-    # ------------------------------------------------------------ public API
     def analyze(self, img: np.ndarray, pp: Optional[PreprocessedImage] = None, **fuse_kw) -> SeverityResult:
         pp = pp or preprocess(img, **self.cfg.get("preprocess", {}))
         feats, gate = self.compute_features(pp)
@@ -828,9 +799,6 @@ def entropy_variance_fusion(domains: Mapping[str, np.ndarray], bins: int = 20
     return s.astype(np.float32), {n: float(wi) for n, wi in zip(names, w)}
 
 
-# ==========================================================================
-# Calibration fitting
-# ==========================================================================
 def fit_normalization(raw_samples: Sequence[Mapping[str, np.ndarray]], targets: Sequence[np.ndarray],
                       clean_thr: float = 0.05, severe_thr: float = 0.5, subsample: int = 3) -> Tuple[Dict, Dict]:
     """Fit absolute normalisation ``(lo, hi)`` and AUROC-based sub-feature weights.
@@ -937,9 +905,6 @@ def _fit_soft_logistic(Xa: np.ndarray, ya: np.ndarray, C: float):
     return m
 
 
-# ==========================================================================
-# Gradient-boosted fusion (full five-family models)
-# ==========================================================================
 def soft_logloss(y: np.ndarray, p: np.ndarray, eps: float = 1e-3) -> float:
     """Cross-entropy of predictions ``p`` against soft targets ``y`` (``p`` clipped to ``[eps, 1-eps]``).
 
@@ -1085,7 +1050,6 @@ class XGBoostTrees:
         self._booster = None
         self.n_iter_ = 0
 
-    # ------------------------------------------------------------------ fitting
     def xgb_params(self) -> Dict:
         p = self.params
         msl = float(p["min_samples_leaf"])
@@ -1110,7 +1074,6 @@ class XGBoostTrees:
         self._set_booster_device(self.predict_device)
         return self
 
-    # ------------------------------------------------------------------ prediction
     def _set_booster_device(self, device: str) -> None:
         if self._booster is not None:
             self._booster.set_param({"device": device, "nthread": self.n_jobs})
@@ -1131,9 +1094,9 @@ class XGBoostTrees:
         x = np.ascontiguousarray(x, np.float32)
         if self.predict_device == "cpu":
             return self._booster.inplace_predict(x, iteration_range=(0, k))
-        try:   # a DMatrix avoids XGBoost's device-mismatch fallback warning of inplace_predict on host data
+        try:
             return self._booster.predict(xgb.DMatrix(x), iteration_range=(0, k))
-        except Exception as e:  # no usable GPU in this process: predict on the CPU from now on
+        except Exception as e:
             warnings.warn(f"RSGAR: XGBoost prediction on {self.predict_device} failed ({e!r}); using the CPU")
             self.to_cpu()
             return self._booster.inplace_predict(x, iteration_range=(0, k))
@@ -1157,7 +1120,6 @@ class XGBoostTrees:
         for k in range(1, self.n_iter_ + 1):
             yield np.asarray(self._raw(x, k), np.float64)
 
-    # ------------------------------------------------------------------ pickling
     def __getstate__(self) -> Dict:
         state = {k: v for k, v in self.__dict__.items() if k != "_booster"}
         state["_booster_raw"] = None if self._booster is None else bytes(self._booster.save_raw("ubj"))
@@ -1395,7 +1357,6 @@ def fit_hgb(design_samples: Sequence[Mapping[str, np.ndarray]], targets: Sequenc
     selected, rule = False, "no logistic model to compare with: not selected"
     if logistic is not None:
         mu, sd = np.asarray(logistic["mean"]), np.asarray(logistic["std"])
-        # the logistic model is refitted on its own columns (the boosted model may have more, e.g. filter bank)
         x_log = x if list(logistic["names"]) == names else _stack_design(design_samples, targets, logistic["names"])[0]
         xn = (x_log.astype(np.float64) - mu) / sd
 

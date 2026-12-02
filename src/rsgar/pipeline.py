@@ -71,11 +71,11 @@ from .severity.regime_partition import RegimeMaps
 
 @dataclass
 class RSGARResult:
-    restored: np.ndarray                 # sRGB [0,1]
+    restored: np.ndarray
     S: np.ndarray
     regimes: RegimeMaps
     severity: Optional[SeverityResult]
-    branches: Dict[str, np.ndarray] = field(default_factory=dict)   # sRGB branch outputs
+    branches: Dict[str, np.ndarray] = field(default_factory=dict)
     veil: Optional[np.ndarray] = None
     timings: Dict[str, float] = field(default_factory=dict)
     ghost_shift: tuple = (0, 0)
@@ -87,8 +87,8 @@ class RSGAR:
 
     def __init__(self, cfg: Optional[Mapping] = None, calibration: Optional[SeverityCalibration] = None):
         self.cfg = load_config(None, cfg)
-        hybrid_settings(self.cfg["restoration"])     # reject an unknown high_operator / mix at construction
-        yang_settings(self.cfg["restoration"])       # ... and malformed restoration.yang settings
+        hybrid_settings(self.cfg["restoration"])
+        yang_settings(self.cfg["restoration"])
         self.estimator = SeverityEstimator(self.cfg["severity"], calibration)
 
     def estimate_severity(self, img: np.ndarray, pp: Optional[PreprocessedImage] = None, **kw) -> SeverityResult:
@@ -130,8 +130,6 @@ class RSGAR:
         S = np.clip(severity_override if severity_override is not None else severity.S, 0, 1).astype(np.float32)
         s0 = float(rc.get("severity_floor", 0.0))
         if s0 > 0 and severity_override is None:
-            # restoration operating point: dead-zone that absorbs the estimator's
-            # regression-to-the-mean bias on clean pixels (tuned on calibration data)
             S = np.clip((S - s0) / (1.0 - s0), 0, 1).astype(np.float32)
         regimes = self.estimator.regimes_for(S)
 
@@ -157,8 +155,6 @@ class RSGAR:
             elif hop == "native":
                 t_high = high_operator(pp, S, veil, sm, **rc["high"])
             else:
-                # Yang et al. (2019) with the per-pixel threshold h(x) = h_max * S^gamma on the veil-subtracted
-                # image: only T_high changes; track_mix below and the Medium branch are those of native.
                 t3 = time.perf_counter()
                 t_high = yang_high_operator(pp, S, veil, **yang_cfg)
                 timings["yang"] = time.perf_counter() - t3
@@ -167,21 +163,12 @@ class RSGAR:
                 t_med = (1 - mix) * t_med + mix * t_var
                 t_high = (1 - mix) * t_high + mix * t_var
         else:
-            # Hybrid: the Li & Brown background layer is the High-regime branch.
-            #  * It is NOT mixed with the variational track: track_mix would give the high regime
-            #    (1-m) T_LB + m T_var and re-introduce the reflection that T_var leaves there, which is
-            #    the weakness this operator is meant to remove.  track_mix keeps its meaning for the
-            #    native part of the Medium branch only.
-            #  * Medium branch = (1-lb_mix) * [native medium, incl. track_mix] + lb_mix * T_LB.
-            #  * The Low branch and the memberships are untouched, and T_LB only enters a branch whose
-            #    regime has non-zero membership: with S == 0 everywhere the output is the Low branch
-            #    exactly as in native mode.  The solver then runs only if keep_branches asks to see it.
             lb_med = need_med and lb_mix > 0
             if need_med and mix > 0 and lb_mix < 1:
                 t_var = variational_restore(lin, S, veil, sm.edge_keep, VariationalConfig(**rc["variational"]))
                 t_med = (1 - mix) * t_med + mix * t_var
             t_high = lin
-            if need_high or lb_med or keep_branches:      # keep_branches: always expose it for inspection
+            if need_high or lb_med or keep_branches:
                 t3 = time.perf_counter()
                 lb_srgb, t_lb = li_brown_branch(pp.srgb, lin.shape, self.cfg.get("li_brown"), li_brown_precomputed)
                 timings["li_brown"] = time.perf_counter() - t3
@@ -207,5 +194,5 @@ class RSGAR:
             if t_var is not None:
                 branches["variational"] = linear_to_srgb(np.clip(t_var, 0, 1))
             if lb_srgb is not None:
-                branches["li_brown"] = lb_srgb          # raw Li & Brown output (sRGB), before any blending
+                branches["li_brown"] = lb_srgb
         return RSGARResult(out, S, regimes, severity, branches, veil, timings, sm.ghost_shift, gconf)

@@ -28,9 +28,6 @@ from scipy import ndimage as ndi
 EPS = 1e-8
 
 
-# --------------------------------------------------------------------------
-# Basic filtering
-# --------------------------------------------------------------------------
 def gaussian(img: np.ndarray, sigma: float) -> np.ndarray:
     """Separable Gaussian smoothing ``G_sigma * img`` (reflect boundary).
 
@@ -75,9 +72,6 @@ def luminance(rgb: np.ndarray) -> np.ndarray:
     return (0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]).astype(np.float32)
 
 
-# --------------------------------------------------------------------------
-# Exact-adjoint finite differences (Neumann)
-# --------------------------------------------------------------------------
 def dx(u: np.ndarray) -> np.ndarray:
     """Forward horizontal difference with Neumann boundary."""
     out = np.zeros_like(u)
@@ -154,9 +148,6 @@ def screened_poisson(target_gx: np.ndarray, target_gy: np.ndarray, anchor: np.nd
     return idct2(dct2(rhs) / eig).astype(np.float32)
 
 
-# --------------------------------------------------------------------------
-# Sliding windows / grid interpolation
-# --------------------------------------------------------------------------
 def window_grid(shape: Tuple[int, int], win: int, stride: int) -> Tuple[np.ndarray, np.ndarray]:
     """Top-left corners of a regular window grid that covers the image."""
     h, w = shape
@@ -192,9 +183,6 @@ def grid_to_map(values: np.ndarray, ys: np.ndarray, xs: np.ndarray, win: int,
                                mode="nearest").astype(np.float32)
 
 
-# --------------------------------------------------------------------------
-# Normalisation helpers
-# --------------------------------------------------------------------------
 def soft_norm(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
     """Image-independent affine normalisation ``clip((x - lo)/(hi - lo), 0, 1)``.
 
@@ -215,9 +203,6 @@ def resize(img: np.ndarray, shape: Tuple[int, int], interp: int = cv2.INTER_AREA
                       interpolation=interp)
 
 
-# --------------------------------------------------------------------------
-# Grouped cross-validation folds
-# --------------------------------------------------------------------------
 def group_folds(groups, n_folds: int = 3) -> np.ndarray:
     """Deterministic grouped K-fold assignment: fold index per item.
 

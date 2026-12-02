@@ -19,7 +19,6 @@ def test_radiometric_linearization_is_invertible():
     assert np.max(np.abs(rt - x)) < 2e-6
     lin = np.random.default_rng(0).uniform(0, 1, (64, 64, 3))
     assert np.max(np.abs(srgb_to_linear(linear_to_srgb(lin)) - lin)) < 2e-6
-    # IEC 61966-2-1 break point and monotonicity
     assert abs(srgb_to_linear(np.array([0.04045]))[0] - 0.04045 / 12.92) < 1e-7
     assert np.all(np.diff(srgb_to_linear(x)) >= 0)
 
@@ -56,7 +55,7 @@ def test_blur_scale_divergence_recovers_defocus():
     est_sharp = blur_scale_divergence(gaussian(img, 0.3))[:, 60:68].max()
     est_blur = blur_scale_divergence(gaussian(img, 3.0))[:, 60:68].max()
     assert est_blur > est_sharp + 1.5
-    assert abs(est_blur - 3.0) < 1.0  # Zhuo & Sim ratio recovers sigma_e
+    assert abs(est_blur - 3.0) < 1.0
 
 
 def test_cepstral_ghost_shift_is_recovered(scenes):
@@ -75,8 +74,8 @@ def test_fresnel_and_ghost_geometry_are_physical():
     s_thin, rho_thin = ghost_geometry(2.0, 30.0)
     s_thick, rho_thick = ghost_geometry(10.0, 30.0)
     assert s_thick > s_thin > 0
-    assert 0 < rho_thick < rho_thin < 1          # absorption grows with thickness
-    assert ghost_geometry(6.0, 0.0)[0] == pytest.approx(0.0, abs=1e-9)  # normal incidence: no lateral shift
+    assert 0 < rho_thick < rho_thin < 1
+    assert ghost_geometry(6.0, 0.0)[0] == pytest.approx(0.0, abs=1e-9)
     p = SynthesisParams(glass_type="double")
     assert len(p.ghosts()) == 3
 
@@ -88,7 +87,6 @@ def test_oracle_severity_and_clean_synthesis(scenes):
     rel = s["severity_rel"]
     assert rel.max() == pytest.approx(1.0, abs=1e-3) and rel.min() >= 0
     assert 0 <= s["severity_abs"].min() and s["severity_abs"].max() <= 1
-    # equation check of the relative oracle
     ref = oracle_severity(s["mixture"], s["transmission"], 2.0, "relative")
     assert ref.shape == rel.shape
     p0 = SynthesisParams(mask_type="none", glass_type="none")

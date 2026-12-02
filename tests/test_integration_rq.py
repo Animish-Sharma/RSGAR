@@ -50,7 +50,6 @@ def cfg(runner):
     return runner.load_config(str(ROOT / "configs" / "default_config.yaml"))
 
 
-# ====================================================================== tuning grid: the yang operator
 def test_operating_point_grid_accepts_yang():
     from rsgar import tuning
     from rsgar.restoration import regime_operators
@@ -60,15 +59,13 @@ def test_operating_point_grid_accepts_yang():
     yang = [g for g in grid if g["high_operator"] == "yang"]
     assert yang == [{"severity_floor": 0.0, "veil": {"dcp_power": 1.0}, "high_operator": "yang"},
                     {"severity_floor": 0.2, "veil": {"dcp_power": 1.0}, "high_operator": "yang"}]
-    assert all("li_brown_medium_mix" not in g for g in yang)            # the mix belongs to li_brown only
-    # the native / li_brown part is the grid of earlier versions, entry for entry
+    assert all("li_brown_medium_mix" not in g for g in yang)
     assert grid[:6] == tuning.operating_point_grid((0.0, 0.2), (1.0,), ("native", "li_brown"), (0.0, 0.5))
     assert tuning.operating_point_grid((0.3,), (2.0,), ("yang",)) == [
         {"severity_floor": 0.3, "veil": {"dcp_power": 2.0}, "high_operator": "yang"}]
     for bad in (("native", "bm3d"), (), ("Yang",)):
         with pytest.raises(ValueError):
             tuning.operating_point_grid((0.0,), (2.0,), bad)
-    # every candidate is a valid restoration override of the pipeline
     for g in grid:
         assert regime_operators.hybrid_settings(g)[0] == g["high_operator"]
 
@@ -86,20 +83,17 @@ def test_selection_rule_is_unchanged_and_can_select_yang():
             out += [{**ident, "config": c, "PSNR": psnr[c], "PSNR_low": 35.0 - losses[c][i]} for c in range(len(grid))]
         return out
 
-    fine, tail = [0.3] * 30, [2.0, 2.0] + [0.1] * 28            # tail: 20 % of one fold loses 2 dB
-    # yang has the best PSNR at floor 0 but violates the tail condition there; at floor 0.2 it is admissible
+    fine, tail = [0.3] * 30, [2.0, 2.0] + [0.1] * 28
     out = select_operating_point(rows([21.0, 20.5, 21.5, 21.2, 23.0, 22.0], [fine, fine, fine, fine, tail, fine]),
                                  len(grid), n_folds=3, candidates=grid)
     assert [t["high_operator"] for t in out["table"]] == ["native"] * 2 + ["li_brown"] * 2 + ["yang"] * 2
     assert [t["admissible"] for t in out["table"]] == [True, True, True, True, False, True]
     assert out["selected"] == 5 and out["selected_high_operator"] == "yang" and out["selected_setting"] == grid[5]
     assert out["rule_id"] == "worst_fold_tail" and out["selection"] == "admissible_max_psnr"
-    # equal mean PSNR: the lower index wins, so native beats li_brown beats yang
     tie = select_operating_point(rows([22.0] * 6, [fine] * 6), len(grid), n_folds=3, candidates=grid)
     assert tie["selected"] == 0 and tie["selected_high_operator"] == "native"
 
 
-# ====================================================================== tune stage
 def fake_tune_map(runner, gains, masked=True):
     """``map_fn`` for ``tune_stage``: global PSNR gain ``gains[operator] - floor``, low-severity loss
     ``0.6 - floor``; ``PSNR_masked`` like ``task_tune`` writes it when ``masked``."""
@@ -134,27 +128,24 @@ def test_tune_stage_searches_yang_by_default_and_records_the_target(runner, cfg)
     tuned, rec = runner.tune_stage(fake, "some/data/synthetic/calib", list(range(18)), cfg)
     rec = json.loads(json.dumps(rec, default=float))
     assert [c[:3] for c in fake.calls] == [("tune (calib)", 18, 50), ("simplify (calib)", 18, 4)]
-    assert all(c[3] == ["some/data/synthetic/calib"] for c in fake.calls)         # one split: the calibration split
+    assert all(c[3] == ["some/data/synthetic/calib"] for c in fake.calls)
     assert rec["search"]["high_operator"] == ["native", "li_brown", "yang"]
     assert [g["high_operator"] for g in rec["grid"]] == ["native"] * 10 + ["li_brown"] * 30 + ["yang"] * 10
     assert all("li_brown_medium_mix" not in g for g in rec["grid"][40:])
     assert rec["selected_index"] == 40 and rec["selected"]["high_operator"] == "yang"
     assert tuned["restoration"]["high_operator"] == "yang" and rec["tuned_restoration"]["high_operator"] == "yang"
-    assert rec["rule_id"] == "worst_fold_tail" and rec["objective_metric"] == "PSNR"       # the rule is unchanged
+    assert rec["rule_id"] == "worst_fold_tail" and rec["objective_metric"] == "PSNR"
     assert rec["split"] == "calibration" and rec["severity_target"] == "legacy"
-    # masked PSNR is reported for the input row, every grid point and every simplification variant
     assert PM in rec["input"] and all(PM in g for g in rec["grid"])
     assert rec["selected"][PM] == pytest.approx(rec["input"][PM] + 3.0)
     assert all(PM in v for v in rec["simplification"]["variants"].values()) and PM in rec["simplification"]["input"]
-    # rows of the operators that tuning did not select: the Li & Brown pair and the native row
     assert [m["name"] for m in runner.rq2_all_operator_methods(tuned)] == [
         runner.RSGAR_HYBRID, runner.RSGAR_HYBRID_ORACLE, runner.RSGAR_NATIVE]
     assert runner.rq2_extra_targets(tuned) == [runner.YANG, runner.RSGAR_NATIVE]
-    # the selection among the first 40 candidates is what the two-operator search gives
     fake2 = fake_tune_map(runner, {"native": 1.0, "li_brown": 1.2, "yang": 1.5}, masked=False)
     _, rec2 = runner.tune_stage(fake2, "calib", list(range(18)), cfg, high_operators=("native", "li_brown"))
     assert fake2.calls[0][:3] == ("tune (calib)", 18, 40) and rec2["selected"]["high_operator"] == "li_brown"
-    assert all(PM not in g for g in rec2["grid"])                                   # no column without the rows
+    assert all(PM not in g for g in rec2["grid"])
     pair = copy.deepcopy(cfg)
     pair["severity"]["target"] = "pair"
     assert runner.tune_stage(fake_tune_map(runner, {"native": 1, "li_brown": 0, "yang": 0}), "calib", list(range(6)),
@@ -173,7 +164,7 @@ def test_method_lists_with_the_yang_rows(runner, cfg):
     lb["restoration"]["high_operator"] = "li_brown"
     assert [m["name"] for m in runner.rq2_all_operator_methods(lb)] == [
         runner.RSGAR_NATIVE, runner.RSGAR_YANG, runner.RSGAR_YANG_ORACLE]
-    for c in (cfg, lb):                                             # no row name is produced twice
+    for c in (cfg, lb):
         names = [m["name"] for m in runner.rq2_all_operator_methods(c)]
         assert len(set(names)) == len(names)
     assert runner.FAMILY_A_TARGETS == ("Input", "Uniform RSGAR-ops S≡0.5", "Li & Brown 2014", "Yang 2019",
@@ -181,7 +172,6 @@ def test_method_lists_with_the_yang_rows(runner, cfg):
     assert runner.TOST_MARGINS == {"PSNR_low": 0.5, "SSIM_low": 0.01} and runner.ALPHA == 0.05
 
 
-# ====================================================================== synthetic per-image rows
 GAIN = {"Input": 0.0, "RSGAR": 2.0, "Uniform RSGAR-ops S≡0.5": 1.0, "Li & Brown 2014": 0.5, "Yang 2019": 0.3,
         "Uniform classical λ_med": -0.2}
 
@@ -265,7 +255,6 @@ def rq3_rows(runner, n=20, n_sources=10, hgb=False, seed=0):
     return rows
 
 
-# ====================================================================== exact test, Holm families, TOST
 def test_exact_test_uses_sources_and_drops_missing_values(runner):
     rows = []
     for i in range(24):
@@ -275,20 +264,18 @@ def test_exact_test_uses_sources_and_drops_missing_values(runner):
         rows.append({"image": f"{i:04d}", "source": src, "method": "B", PM: 20.0 + 0.01 * i if i != 7 else None,
                      "GMSD": 0.12})
     d, clusters, key = runner.paired_diffs(rows, "A", "B", PM)
-    assert key == "source" and len(d) == 22 == len(clusters) and np.allclose(d, 0.5)       # images 5 and 7 dropped
+    assert key == "source" and len(d) == 22 == len(clusters) and np.allclose(d, 0.5)
     c = runner.exact_comparison(rows, "A", "B", PM, True, family="x")
     assert (c["a"], c["b"], c["metric"], c["family"]) == ("A", "B", PM, "x")
     assert c["n"] == 22 and c["n_clusters"] == 6 and c["exact"] and c["n_permutations"] == 64
-    assert c["p_exact"] == pytest.approx(2 / 64) and c["p_greater"] == pytest.approx(1 / 64)   # all 6 sources favour A
+    assert c["p_exact"] == pytest.approx(2 / 64) and c["p_greater"] == pytest.approx(1 / 64)
     assert c["mean_diff"] == pytest.approx(0.5) and c["mean_diff_cluster"] == pytest.approx(0.5)
     assert c["win_rate_cluster"] == 1.0 and c["ci_cluster"] == pytest.approx([0.5, 0.5])
-    low = runner.exact_comparison(rows, "A", "B", "GMSD", False)          # lower is better: A wins in every source
+    low = runner.exact_comparison(rows, "A", "B", "GMSD", False)
     assert low["mean_diff"] == pytest.approx(-0.02) and low["win_rate_cluster"] == 1.0 and not low["higher_is_better"]
-    # rows without a source column: every image is its own cluster (Monte Carlo above 20 clusters)
     bare = [{k: v for k, v in r.items() if k != "source"} for r in rows]
     c = runner.exact_comparison(bare, "A", "B", PM)
     assert c["cluster_key"] == "image" and c["n_clusters"] == 22 and not c["exact"] and c["n_permutations"] == 100_000
-    # a metric that no row has: no data, NaN p-value
     none = runner.exact_comparison(rows, "A", "B", "FSIM")
     assert none["n"] == 0 and none["n_clusters"] == 0 and np.isnan(none["p_exact"])
 
@@ -313,10 +300,10 @@ def test_tost_verdict_follows_the_decision_rule_of_the_plan(runner):
         return {"p_lower": p_lo, "p_upper": p_hi, "mean_diff": mean, "margin": margin}
 
     assert runner.tost_verdict(t(0.01, 0.02, 0.1)) == "equivalent"
-    assert runner.tost_verdict(t(0.001, 0.40, 0.9)) == "non_inferior_and_better"      # better by more than the margin
-    assert runner.tost_verdict(t(0.001, 0.40, 0.3)) == "not_shown"        # upper test fails, not above the margin
-    assert runner.tost_verdict(t(0.30, 0.001, -0.6)) == "not_shown"       # worse than the margin
-    assert runner.tost_verdict(t(float("nan"), float("nan"), 0.0)) == "not_shown"     # fewer than two sources
+    assert runner.tost_verdict(t(0.001, 0.40, 0.9)) == "non_inferior_and_better"
+    assert runner.tost_verdict(t(0.001, 0.40, 0.3)) == "not_shown"
+    assert runner.tost_verdict(t(0.30, 0.001, -0.6)) == "not_shown"
+    assert runner.tost_verdict(t(float("nan"), float("nan"), 0.0)) == "not_shown"
     assert runner.tost_verdict({"p_lower_t": 0.01, "p_upper_t": 0.01, "mean_diff": 0, "margin": 0.5},
                                "p_lower_t", "p_upper_t") == "equivalent"
 
@@ -329,8 +316,8 @@ def test_rq2_families_follow_the_plan(runner, cfg):
     assert a["status"] == "confirmatory" and a["planned_size"] == 5 and a["size"] == 5 and a["dropped"] == []
     assert [c["b"] for c in a["comparisons"]] == list(runner.FAMILY_A_TARGETS)
     assert all(c["metric"] == PM and c["a"] == "RSGAR" for c in a["comparisons"])
-    for c in a["comparisons"]:                     # 10 sources, all favour RSGAR: exact p = 2 / 2^10, Holm x 5
-        assert c["n"] == 39 and c["n_clusters"] == 10 and c["exact"]           # one image has no mask
+    for c in a["comparisons"]:
+        assert c["n"] == 39 and c["n_clusters"] == 10 and c["exact"]
         assert c["p_exact"] == pytest.approx(2 / 2 ** 10) and c["p_holm"] == pytest.approx(5 * 2 / 2 ** 10)
         assert c["significant"] and c["mean_diff"] == pytest.approx(2.0 - GAIN[c["b"]], abs=0.05)
     b = fam["B"]
@@ -349,17 +336,14 @@ def test_rq2_families_follow_the_plan(runner, cfg):
     assert not targets & set(runner.FAMILY_A_TARGETS) and not any("oracle" in t for t in targets)
     assert set(runner.RQ2_ABLATIONS) <= targets and {runner.RSGAR_HYBRID, runner.RSGAR_YANG} <= targets
     assert {m for m, _ in runner.FAMILY_D_METRICS} >= {c["metric"] for c in d["comparisons"]} >= {PM, SM, "PSNR_low"}
-    assert all(x["metric"] == "FSIM" for x in d["dropped"])                 # FSIM exists for the main rows only
+    assert all(x["metric"] == "FSIM" for x in d["dropped"])
     assert d["size"] == len(d["comparisons"]) and all("p_holm" in c for c in d["comparisons"])
-    # the Holm correction of one family never sees the p-values of another
     assert max(c["p_holm"] for c in a["comparisons"]) < min(1.0, 15 * 2 / 2 ** 10)
-    # a comparator that is not part of the run is dropped before the correction
     fam2 = runner.rq2_families(rq2_rows(runner, cfg, with_yang=False), cfg)
     assert fam2["A"]["size"] == 4 and [x["b"] for x in fam2["A"]["dropped"]] == ["Yang 2019"]
     assert "not part of this run" in fam2["A"]["dropped"][0]["reason"]
     assert all(c["p_holm"] == pytest.approx(4 * 2 / 2 ** 10) for c in fam2["A"]["comparisons"])
     assert fam2["B"]["size"] == 12 and len(fam2["B"]["dropped"]) == 1
-    # ablation rows that equal RSGAR by construction stay in family D and are marked
     off = runner.variant_config(cfg, "no_variational")
     marked = {c["b"] for c in runner.rq2_families(rq2_rows(runner, off), off)["D"]["comparisons"] if c.get("noop")}
     assert marked == {"RSGAR w/o variational"}
@@ -375,19 +359,15 @@ def test_no_harm_family_is_a_tost_with_both_conditions(runner, cfg):
     assert psnr["a"] == "RSGAR" and psnr["b"] == "Input" and psnr["n_clusters"] == 10 and psnr["statistic"] == "cluster_mean"
     assert abs(psnr["mean_diff"]) < 0.05 and psnr["equivalent"] and psnr["verdict"] == "equivalent"
     assert ssim["verdict"] == "equivalent" and psnr["verdicts_agree"] and fam["claim_supported"] and fam["claim_supported_t"]
-    # the baselines of the table are tested too, but outside the family
     desc = {(c["a"], c["metric"]): c for c in fam["descriptive"]}
     assert {a for a, _ in desc} == {"Uniform RSGAR-ops S≡0.5", "Uniform classical λ_med", "Li & Brown 2014", "Yang 2019"}
     assert desc[("Yang 2019", "PSNR_low")]["mean_diff"] == pytest.approx(-2.0, abs=0.02)
     assert desc[("Yang 2019", "PSNR_low")]["verdict"] == "not_shown"
-    # RSGAR loses 1 dB in clean regions: the PSNR condition fails and with it the claim
     harmed = runner.rq2_families(rq2_rows(runner, cfg, harm={"RSGAR": 1.0}), cfg)["E"]
     assert harmed["comparisons"][0]["verdict"] == "not_shown" and not harmed["claim_supported"]
     assert harmed["comparisons"][0]["p_lower"] > 0.5 and harmed["comparisons"][0]["mean_diff"] == pytest.approx(-1.0, abs=0.02)
-    # RSGAR better than the input by more than the margin on both metrics: non-inferior and better, claim kept
     better = runner.rq2_families(rq2_rows(runner, cfg, harm={"RSGAR": -1.0}), cfg)["E"]
     assert [c["verdict"] for c in better["comparisons"]] == ["non_inferior_and_better"] * 2 and better["claim_supported"]
-    # one source: no test, no claim
     one = runner.rq2_families(rq2_rows(runner, cfg, n=6, n_sources=1, clean=()), cfg)["E"]
     assert not one["claim_supported"] and "fewer than two sources" in one["note"]
     assert runner.no_harm_family([{"image": "1", "source": "s", "method": "Input"}])["comparisons"] == []
@@ -401,9 +381,9 @@ def test_rq2_summary_leads_with_masked_metrics_and_keeps_the_secondary_ones(runn
     agg = rq2["aggregate"]
     assert {"Input", "Yang 2019", "RSGAR", runner.RSGAR_YANG, runner.RSGAR_YANG_ORACLE} <= set(agg)
     for m in ("Input", "RSGAR", "Yang 2019"):
-        assert agg[m]["n"] == 40 and agg[m][PM + "_n"] == 38 == agg[m][SM + "_n"]       # images with a mask
-        assert list(agg[m])[:4] == ["n", PM, PM + "_std", PM + "_n"]                    # the primary metric comes first
-        assert {"PSNR", "SSIM", "GMSD", "EPI", "RSR", "PSNR_low", "PSNR_high"} <= set(agg[m])   # secondary: all kept
+        assert agg[m]["n"] == 40 and agg[m][PM + "_n"] == 38 == agg[m][SM + "_n"]
+        assert list(agg[m])[:4] == ["n", PM, PM + "_std", PM + "_n"]
+        assert {"PSNR", "SSIM", "GMSD", "EPI", "RSR", "PSNR_low", "PSNR_high"} <= set(agg[m])
     assert agg["RSGAR"][PM] - agg["Input"][PM] == pytest.approx(2.0, abs=0.05)
     assert rq2["yang"]["present"] and [v["name"] for v in rq2["yang_operator_variants"]] == [
         runner.RSGAR_YANG, runner.RSGAR_YANG_ORACLE]
@@ -424,7 +404,7 @@ def test_rq3_and_rq4_families(runner):
     assert f["size"] == 10 == f["planned_size"] and f["best_single_family"] == "Spatial"
     assert {c["b"] for c in f["comparisons"]} == set(RQ3_OTHERS) | {"Spatial"}
     assert {c["metric"] for c in f["comparisons"]} == {"PLCC", PM} and all(c["a"] == runner.RQ3_FULL for c in f["comparisons"])
-    assert all(c["n_clusters"] == 10 and c["significant"] for c in f["comparisons"])     # p = 10 * 2 / 2^10
+    assert all(c["n_clusters"] == 10 and c["significant"] for c in f["comparisons"])
     assert fam["G"]["size"] == 0 and "no gradient-boosted model" in fam["G"]["dropped"][0]["reason"]
     g = runner.rq3_families(rq3_rows(runner, hgb=True), "Spatial", hgb=True)["G"]
     assert g["size"] == 7 and [c["metric"] for c in g["comparisons"]] == [m for m, _ in runner.FAMILY_G_METRICS]
@@ -449,11 +429,9 @@ def test_rq3_and_rq4_families(runner):
     assert list(cond["aggregate"]["Input"])[:2] == ["n", PM] and cond["aggregate"]["RSGAR"][PM + "_n"] == 16
     assert {PM, SM, "PSNR"} <= set(cond["RSGAR_vs_input"]) and "p_wilcoxon" in cond["RSGAR_vs_input"][PM]
     assert summ["factors"]["glass"]["mean_masked_gain"]["glass_single"] == pytest.approx(3.0, abs=0.1)
-    # only two conditions: the families shrink, nothing is invented
     small = runner.rq4_summary(rq4_rows(conds=RQ4_CONDS[:2]), RQ4_CONDS[:2])
     assert small["families"]["H"]["size"] == 6 == small["families"]["H"]["planned_size"]
     assert small["families"]["I"]["size"] == 2 and small["families"]["I"]["planned_size"] == 8
-    # rows of an older run (no masked metrics): the family is empty and says why
     old = runner.rq4_summary(rq4_rows(masked=False), RQ4_CONDS)
     assert old["families"]["H"]["size"] == 0 and len(old["families"]["H"]["dropped"]) == 24
     json.loads(json.dumps(summ, default=float))
@@ -471,7 +449,7 @@ def test_identity_summary_with_hard_negatives(runner):
     clean = runner.identity_summary([row(i, psnr=40.0 + 2 * i) for i in range(4)])
     assert clean["n"] == 4 and clean["rsgar_psnr"] == {"mean": 43.0, "min": 40.0, "median": 43.0}
     assert clean["frac_rsgar_psnr_gt42"] == 0.5 and clean["input_psnr"]["min"] == 100.0 and "by_kind" not in clean
-    assert "S_fp_rate_degraded" not in clean                               # no such column on the clean split
+    assert "S_fp_rate_degraded" not in clean
     neg = runner.identity_summary([row(0, "haze", 30.0, 0.4), row(1, "haze", 34.0, 0.2), row(2, "bokeh", 60.0, 0.05)])
     assert sorted(neg["by_kind"]) == ["bokeh", "haze"] and neg["by_kind"]["haze"]["n"] == 2
     assert neg["by_kind"]["haze"]["S_fp_rate"]["mean"] == pytest.approx(0.3)
@@ -479,7 +457,6 @@ def test_identity_summary_with_hard_negatives(runner):
     assert neg["S_fp_rate_degraded"]["mean"] == pytest.approx(2 * neg["S_fp_rate"]["mean"]) and neg["n_sources"] == 3
 
 
-# ====================================================================== worker tasks on one small sample
 @pytest.fixture(scope="module")
 def samples(scenes):
     """One contaminated 128 px sample and one hazy reflection-free one, as ``SyntheticReflectionDataset`` returns them."""
@@ -521,15 +498,15 @@ def test_severity_reference_follows_the_target_option(runner, samples, cfg):
     from rsgar.severity_target import pair_severity_target
     s = copy.copy(samples["pos"])
     rel, ab = runner.severity_reference(s, cfg)
-    assert rel is s["severity_rel"] and ab is s["severity_abs"] and "_pair_target" not in s      # legacy: as before
+    assert rel is s["severity_rel"] and ab is s["severity_abs"] and "_pair_target" not in s
     assert runner.severity_reference(s, None)[1] is s["severity_abs"]
-    assert runner.severity_reference(s, {"severity": {}})[1] is s["severity_abs"]               # key absent: legacy
+    assert runner.severity_reference(s, {"severity": {}})[1] is s["severity_abs"]
     pair = copy.deepcopy(cfg)
     pair["severity"]["target"] = "pair"
     rel_p, abs_p = runner.severity_reference(s, pair)
     expect = pair_severity_target(s["mixture"], s["transmission"])
     assert rel_p is abs_p and np.array_equal(abs_p, expect) and not np.allclose(abs_p, s["severity_abs"], atol=0.02)
-    assert runner.severity_reference(s, pair)[1] is abs_p                                       # computed once
+    assert runner.severity_reference(s, pair)[1] is abs_p
     legacy_masks, pair_masks = runner._region_masks(s, cfg), runner._region_masks(s, pair)
     assert np.array_equal(legacy_masks["high"], M.regime_masks(s["severity_abs"])["high"])
     assert np.array_equal(pair_masks["high"], M.regime_masks(expect)["high"])
@@ -537,7 +514,7 @@ def test_severity_reference_follows_the_target_option(runner, samples, cfg):
     with pytest.raises(ValueError):
         runner.severity_reference(s, {"severity": {"target": "oracle"}})
 
-    class Model:                                   # the oracle rows restore with the reference map of the target
+    class Model:
         def __init__(self, c):
             self.cfg, self.seen = c, None
 
@@ -560,25 +537,22 @@ def test_task_rq12_writes_masked_metrics_the_input_row_and_the_yang_row(worker, 
     assert {"Input", "RSGAR", "RSGAR (oracle S)", "Yang 2019", "Li & Brown 2014", worker.RSGAR_YANG,
             worker.RSGAR_YANG_ORACLE, worker.RSGAR_HYBRID} <= set(by)
     assert len(by) == len(rows)
-    for r in rows:                                  # every method: primary metrics first, earlier columns kept
+    for r in rows:
         assert list(r)[:2] == [PM, SM] and np.isfinite(r[PM]) and np.isfinite(r[SM])
         assert {"PSNR", "SSIM", "GMSD", "EPI", "RSR", "PSNR_low", "PSNR_high", "SSIM_low", "source", "image"} <= set(r)
-    # the input-unchanged row is the mixture scored by the same functions
     assert by["Input"][PM] == pytest.approx(M.masked_psnr(s["mixture"], s["transmission"], s["mixture"]))
     assert by["Input"][SM] == pytest.approx(M.masked_ssim(s["mixture"], s["transmission"], s["mixture"]))
     assert by["Input"]["PSNR"] == pytest.approx(M.psnr(s["mixture"], s["transmission"]))
     yang = yang_restore(s["mixture"])
     assert by["Yang 2019"][PM] == pytest.approx(M.masked_psnr(yang, s["transmission"], s["mixture"]))
     assert by["Yang 2019"]["PSNR"] == pytest.approx(M.psnr(yang, s["transmission"]))
-    assert by["RSGAR (oracle S)"][PM] > by["Input"][PM]                 # the oracle map helps inside the mask
+    assert by["RSGAR (oracle S)"][PM] > by["Input"][PM]
     assert info["severity_target"] == "legacy" and info["mask_frac"] == pytest.approx(
         float(M.reflection_mask(s["mixture"], s["transmission"]).mean()))
     assert info["severity_abs_mean"] == s["meta"]["severity_abs_mean"] and info["t_yang"] > 0
     assert info["frac_high_gt"] == pytest.approx(float((s["severity_abs"] >= 0.6).mean()))
     assert pooled.shape == (400, 3)
 
-    # severity.target: pair -- strata, severity metrics and the oracle row follow the pair-based target;
-    # outputs that do not depend on the target are identical
     pair = copy.deepcopy(cfg)
     pair["severity"]["target"] = "pair"
     rows_p, info_p, pooled_p = worker.task_rq12(("test", 0, pair, False))
@@ -590,8 +564,8 @@ def test_task_rq12_writes_masked_metrics_the_input_row_and_the_yang_row(worker, 
     assert np.array_equal(pooled_p[:, 0], pooled[:, 0]) and not np.array_equal(pooled_p[:, 2], pooled[:, 2])
     for m in ("Input", "RSGAR", "Yang 2019"):
         for k in (PM, SM, "PSNR", "SSIM"):
-            assert by_p[m][k] == pytest.approx(by[m][k], rel=1e-9)        # same output, same pixels
-    assert by_p["Input"]["PSNR_low"] != by["Input"]["PSNR_low"]           # another low-severity stratum
+            assert by_p[m][k] == pytest.approx(by[m][k], rel=1e-9)
+    assert by_p["Input"]["PSNR_low"] != by["Input"]["PSNR_low"]
     assert by_p["RSGAR (oracle S)"]["PSNR"] != by["RSGAR (oracle S)"]["PSNR"]
 
 
@@ -613,17 +587,16 @@ def test_task_clean_scores_a_hard_negative(worker, samples, cfg):
     row = worker.task_clean(("test_negatives", 1, cfg))
     s = samples["neg"]
     assert row["negative_kind"] == "haze" and row["source"] == "rocket"
-    assert row["input_psnr"] == 100.0 and row["input_epi"] == pytest.approx(1.0)       # the input against itself
+    assert row["input_psnr"] == 100.0 and row["input_epi"] == pytest.approx(1.0)
     assert 0.0 <= row["S_high_rate"] <= row["S_fp_rate"] <= 1.0 and 0.0 <= row["frac_processed"] <= 1.0
     assert row["input_psnr_T"] == pytest.approx(M.psnr(s["mixture"], s["transmission"]))
     assert 0.0 < row["degraded_frac"] <= 1.0 and np.isfinite(row["rsgar_psnr"]) and np.isfinite(row["rsgar_psnr_T"])
     summ = worker.identity_summary([row])
     assert list(summ["by_kind"]) == ["haze"] and summ["n"] == 1
-    plain = worker.task_clean(("clean", 0, cfg))                    # a sample without negative_kind: no extra columns
+    plain = worker.task_clean(("clean", 0, cfg))
     assert "negative_kind" not in plain and "input_psnr_T" not in plain and {"input_psnr", "S_fp_rate"} <= set(plain)
 
 
-# ====================================================================== main(): the clean stage and test_negatives
 @pytest.mark.parametrize("negatives", [False, True])
 def test_main_clean_stage_uses_test_negatives_when_present(runner, tmp_path, monkeypatch, capsys, negatives):
     data, res = tmp_path / "data", tmp_path / "out"
@@ -678,11 +651,10 @@ def test_main_clean_stage_uses_test_negatives_when_present(runner, tmp_path, mon
     else:
         assert tn["present"] is False and "not found" in tn["note"] and tn["path"].endswith("test_negatives")
         assert not (res / "test_negatives_per_image.csv").exists() and "test_negatives: absent" in out
-    assert sorted(str(p.relative_to(data)) for p in data.rglob("*")) == before          # --data is only read
+    assert sorted(str(p.relative_to(data)) for p in data.rglob("*")) == before
     assert sorted(p.name for p in tmp_path.iterdir()) == ["data", "out"]
 
 
-# ====================================================================== report: sentences from optional inputs
 def test_report_names_match_the_runner(runner, report):
     assert (report.YANG, report.YANG_OP, report.YANG_OP_ORA) == (runner.YANG, runner.RSGAR_YANG, runner.RSGAR_YANG_ORACLE)
     assert (report.PM, report.SM) == (runner.PRIMARY_METRIC, runner.CO_PRIMARY_METRIC)
@@ -717,13 +689,11 @@ def test_primary_table_and_sentences_present_and_absent(runner, report, cfg):
     rows_a = report.exact_rows(rq2["families"]["A"])
     assert len(rows_a) == 5 and all(len(r) == len(report.EXACT_HEADER) for r in rows_a)
     assert rows_a[0][:3] == ["A", "RSGAR vs Input", "masked PSNR"] and rows_a[0][6] == "100% of 10"
-    # a comparator missing from the run: the family size that was used is stated
     no_yang = json.loads(json.dumps(runner.rq2_summary(rq2_rows(runner, cfg, with_yang=False), cfg), default=float))
     text = " ".join(report.family_abc_sentences(no_yang))
     assert "4 test(s) corrected together, 5 planned; 1 dropped (RSGAR vs Yang 2019: not part of this run: Yang 2019)" in text
     assert report.yang_sentence(no_yang).startswith("* **Yang 2019 baseline.** Absent")
     assert "masked PSNR" in report.yang_sentence(rq2) and "*RSGAR + Yang high operator*" in report.yang_sentence(rq2)
-    # an older result file: no masked metrics, no families
     old = {"aggregate": {m: {k: v for k, v in a.items() if "masked" not in k} for m, a in rq2["aggregate"].items()
                          if m != "Yang 2019"}, "comparisons": []}
     assert report.primary_table(old) is None and not report.has_masked(old["aggregate"])
@@ -782,7 +752,7 @@ def test_negatives_sentences_present_and_absent(runner, report):
     assert "Absent: this result set does not record the split" in report.negatives_sentences({})[0]
     gone = {"test_negatives": {"present": False, "path": "/data/synthetic/test_negatives"}}
     assert "Absent: no such split was found at `/data/synthetic/test_negatives`" in report.negatives_sentences(gone)[0]
-    assert report.negatives_table({}) is None and report.negatives_table(gone) is None      # older file: no FP columns
+    assert report.negatives_table({}) is None and report.negatives_table(gone) is None
 
     def row(i, kind=None, psnr=50.0, fp=0.1):
         r = {"image": f"{i:04d}", "source": f"photo{i % 3}", "rsgar_psnr": psnr, "rsgar_epi": 0.99, "s0_psnr": 90.0,
@@ -856,7 +826,7 @@ def test_diagnostics_section_present_and_absent(report, tmp_path):
     assert "calibration (per-image isotonic map of the estimate onto the oracle): +2.60 dB = 65% of the gap" in text
     assert "(a positive value is a loss): σ = 2 px: 0.04 dB, σ = 16 px: 1.10 dB." in text
     assert "| (a) RSGAR, estimated S | 23.00 | 35.00 | 23.00 | 17.00 | 20.00 | 0.01 |" in text and "diag_oracle_gap" in T.md
-    assert "`severity_target_validation.json`: absent." in text            # one file present, the other stated absent
+    assert "`severity_target_validation.json`: absent." in text
 
     (diag / "severity_target_validation.json").write_text(json.dumps({
         "script": "scripts/validate_severity_target.py", "target": "rsgar.severity_target.pair_severity_target",
@@ -874,7 +844,7 @@ def test_diagnostics_section_present_and_absent(report, tmp_path):
     assert "mean severity 0.224 (pair) vs 0.271 (legacy), share of pixels above 0.60: 17.7% vs 19.8%" in text
     assert "`extra_check.json`: present with the top-level keys `alpha`, `beta`; this report has no summary for it." in text
     assert "`broken.json`: unreadable (" in text
-    (diag / "oracle_gap.json").write_text(json.dumps({"summary": "not a mapping"}))     # unexpected structure: no crash
+    (diag / "oracle_gap.json").write_text(json.dumps({"summary": "not a mapping"}))
     assert "`oracle_gap.json` is present but has an unexpected structure" in "\n".join(report.diagnostics_section(diag))
     sir2 = {"sir2": {"available": True, "reference": "blurred R", "overall": {
         "n_images": 40, "n_scenes": 40,
@@ -931,22 +901,22 @@ def test_real_section_present_and_absent(report, tmp_path):
 
 def test_report_config_prefers_the_tuned_file_then_the_recorded_config(report, cfg, tmp_path):
     default = report.load_config(str(ROOT / "configs" / "default_config.yaml"))
-    assert report.report_config(tmp_path) == default                           # an empty folder: the default config
+    assert report.report_config(tmp_path) == default
     recorded = copy.deepcopy(cfg)
     recorded["severity"]["target"] = "pair"
     recorded["restoration"]["severity_floor"] = 0.35
     (tmp_path / "run_info.json").write_text(json.dumps({"config": recorded}))
-    got = report.report_config(tmp_path)                                       # a --no-tune run: what the run recorded
+    got = report.report_config(tmp_path)
     assert got["severity"]["target"] == "pair" and got["restoration"]["severity_floor"] == 0.35
     tuned = copy.deepcopy(cfg)
     tuned["restoration"]["high_operator"] = "yang"
     with open(tmp_path / "tuned_config.yaml", "w") as f:
         import yaml
         yaml.safe_dump(tuned, f, sort_keys=False)
-    assert report.report_config(tmp_path)["restoration"]["high_operator"] == "yang"      # the tuned file wins
+    assert report.report_config(tmp_path)["restoration"]["high_operator"] == "yang"
     assert report.report_config(tmp_path)["severity"]["target"] == "legacy"
     (tmp_path / "tuned_config.yaml").unlink()
-    (tmp_path / "run_info.json").write_text(json.dumps({"python": "3"}))        # older run_info without a config
+    (tmp_path / "run_info.json").write_text(json.dumps({"python": "3"}))
     assert report.report_config(tmp_path) == default
 
 
@@ -971,7 +941,6 @@ def test_tuning_table_gets_masked_column_and_input_row(runner, report, cfg):
     assert report.tuning_input_row({}, header) is None and report.tuning_input_row(None, header) is None
 
 
-# ====================================================================== report: whole report, optional inputs
 def write_results(res, runner, report, cfg, plan=True):
     """A results folder with synthetic numbers.  ``plan``: with the fields of the frozen evaluation plan (masked
     metrics, families, Yang row, hard negatives, severity target); otherwise the folder of an older run."""
@@ -1039,22 +1008,21 @@ def test_report_with_plan_fields_and_optional_inputs(runner, report, cfg, tmp_pa
     res = tmp_path / "results"
     write_results(res, runner, report, cfg, plan=True)
     extra = ()
-    if optional == "default_places":                        # <results>/diagnostics and <results>/real/summary.json
+    if optional == "default_places":
         (res / "diagnostics").mkdir()
         (res / "diagnostics" / "oracle_gap.json").write_text(json.dumps(oracle_gap_doc()))
         (res / "real").mkdir()
         (res / "real" / "summary.json").write_text(json.dumps(real_doc()))
-    elif optional == "flags":                               # somewhere else, given explicitly
+    elif optional == "flags":
         other = tmp_path / "elsewhere"
         (other / "diag").mkdir(parents=True)
         (other / "diag" / "oracle_gap.json").write_text(json.dumps(oracle_gap_doc()))
         (other / "real.json").write_text(json.dumps(real_doc()))
         extra = ("--diagnostics", str(other / "diag"), "--real-summary", str(other / "real.json"))
     text, tex = run_report(report, res, tmp_path, monkeypatch, *extra)
-    # masked metrics lead; input row, Yang row, exact tests, TOST, families, severity target, hard negatives
     assert text.index("### 3.1 Primary analysis: masked PSNR / SSIM") < text.index("### 3.2 Secondary analyses")
     assert "| Method | masked PSNR ↑ | Δ vs input | masked SSIM ↑ |" in text and "| Input (unchanged) | " in text
-    assert text.count("| Yang 2019 |") >= 3                                # primary, global and regional tables
+    assert text.count("| Yang 2019 |") >= 3
     assert "**Family A (confirmatory; 5 test(s) corrected together, 5 planned).**" in text
     assert "| A | RSGAR vs Yang 2019 | masked PSNR |" in text and "| C | RSGAR vs Uniform RSGAR-ops S≡0.5 | " in text
     assert "| E | RSGAR vs Input | low-severity PSNR | ± 0.5 |" in text and "| E | RSGAR vs Input | low-severity SSIM | ± 0.01 |" in text
@@ -1066,7 +1034,7 @@ def test_report_with_plan_fields_and_optional_inputs(runner, report, cfg, tmp_pa
     assert "**Family F (confirmatory;" in text and "| F | Full RSGAR (all 5 + gate + GF) vs All 5, no gate | PLCC |" in text
     assert "**Family G (gradient boosting against the L1-logistic full model).** Absent from this result set" in text
     assert "not part of this run: the calibration holds no gradient-boosted model" in text
-    assert "| – | Input (unchanged) | – |" in text                         # RQ3 table: the run's own input row
+    assert "| – | Input (unchanged) | – |" in text
     assert "**Family H (confirmatory;" in text and "6 test(s) corrected together, 6 planned" in text
     assert "| Condition | Input (unchanged) | Uniform | Const. S | RSGAR |" in text
     assert "**Hard negatives (`test_negatives`, 6 reflection-free images from 3 source photographs" in text
@@ -1098,7 +1066,7 @@ def test_report_with_plan_fields_and_optional_inputs(runner, report, cfg, tmp_pa
 def test_report_on_an_older_folder_states_what_is_absent(runner, report, cfg, tmp_path, monkeypatch):
     res = tmp_path / "results"
     write_results(res, runner, report, cfg, plan=False)
-    (res / "rq1_pooled_pixels.npz").unlink()                 # a copy without the binary file still works
+    (res / "rq1_pooled_pixels.npz").unlink()
     text, tex = run_report(report, res, tmp_path, monkeypatch)
     setup = text.split("## 2.")[0]
     assert "Present in this result set: the input-unchanged row. **Absent**: masked PSNR / SSIM (primary metrics); the " \
@@ -1116,8 +1084,8 @@ def test_report_on_an_older_folder_states_what_is_absent(runner, report, cfg, tm
     assert "**Absent.** The result files hold no Holm family" in text
     assert "**Absent.** No diagnostic file" in text and "**Absent.** No real-photo summary was found" in text
     assert "`fig3a_rq1_severity_scatter.png` was not drawn: `rq1_pooled_pixels.npz` is absent" in text
-    assert "| – | Input (unchanged; row of the RQ2 table) | – |" in text       # input row also in the older RQ3 table
-    assert re.search(r"\| Input \(unchanged\) \| – \| \d\d\.\d\d \| \d\d\.\d\d \|", text)      # ... and in the tuning table
+    assert "| – | Input (unchanged; row of the RQ2 table) | – |" in text
+    assert re.search(r"\| Input \(unchanged\) \| – \| \d\d\.\d\d \| \d\d\.\d\d \|", text)
     for label in ("tab:rq2primary", "tab:rq2exact", "tab:rq2tost", "tab:families", "tab:rq4primary", "tab:falsepositives"):
         assert label not in tex, label
     assert not (res / "figures" / "fig4d_rq2_masked_psnr.png").exists()

@@ -24,7 +24,11 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+deep = ["torch>=2.1"]            # deep mode of the rsgar command (Zhu et al. 2024 + Dong et al. 2021, CPU or GPU)
 gpu = ["xgboost>=3.0"]           # optional GPU backend of the boosted fusion (severity.hgb.backend: xgboost)
+
+[project.scripts]
+rsgar = "rsgar.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

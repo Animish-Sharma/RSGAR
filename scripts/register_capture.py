@@ -75,19 +75,19 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import cv2  # noqa: E402
-import numpy as np  # noqa: E402
+import cv2
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rsgar.preprocessing import linear_to_srgb, srgb_to_linear  # noqa: E402
-from rsgar.real_data import IMG_EXT, natural_key, read_rgb, scaled_size  # noqa: E402
-from rsgar.severity_target import DEFAULT_PARAMS, pair_severity_target  # noqa: E402
+from rsgar.preprocessing import linear_to_srgb, srgb_to_linear
+from rsgar.real_data import IMG_EXT, natural_key, read_rgb, scaled_size
+from rsgar.severity_target import DEFAULT_PARAMS, pair_severity_target
 
 FRAMES = ("mixture", "transmission", "reflection")
 REPEAT = "repeat"
-REPEAT_OF = "transmission"                      # the first frame of the protocol's sequence
+REPEAT_OF = "transmission"
 RESERVED_SUBSETS = ("sir2", "real20", "nature")
 DEFAULT_SUBSET = "captured"
 DEFAULT_MAX_SIDE = 1024
@@ -95,20 +95,16 @@ MAX_WORKERS_CAP = 4
 MOTIONS = ("translation", "euclidean", "affine", "homography")
 _CV_MOTION = {"translation": cv2.MOTION_TRANSLATION, "euclidean": cv2.MOTION_EUCLIDEAN,
               "affine": cv2.MOTION_AFFINE, "homography": cv2.MOTION_HOMOGRAPHY}
-SATURATION = 0.98                               # encoded value from which a pixel is left out of the gain fit
-# repeat-frame thresholds (docs/CAPTURE_PROTOCOL.md, section 6)
-REPEAT_MAX_SHIFT = 0.5                          # pixels at the working size
-REPEAT_MAX_GAIN = 0.03                          # |ratio - 1| of the linear-light level
-REPEAT_MAX_DIFF = 2.0                           # mean absolute difference, 8-bit levels
+SATURATION = 0.98
+REPEAT_MAX_SHIFT = 0.5
+REPEAT_MAX_GAIN = 0.03
+REPEAT_MAX_DIFF = 2.0
 
 
 class CaptureError(RuntimeError):
     """A scene cannot be registered (missing frame, size mismatch, failed alignment)."""
 
 
-# ==========================================================================
-# naming and safety
-# ==========================================================================
 def validate_subset(subset: str, out_root: os.PathLike) -> Path:
     """The output folder of ``subset`` under ``out_root``, or ``ValueError``.
 
@@ -159,9 +155,6 @@ def list_scenes(raw_root: os.PathLike, only: Optional[Sequence[str]] = None) -> 
     return sorted(dirs, key=lambda d: natural_key(d.name))
 
 
-# ==========================================================================
-# image helpers
-# ==========================================================================
 def load_frame(path: os.PathLike, input_linear: bool = False) -> np.ndarray:
     """A frame as *linear-light* float32 RGB in ``[0, 1]`` (``H x W x 3``)."""
     img = read_rgb(path)
@@ -271,9 +264,6 @@ def write_png(path: os.PathLike, img: np.ndarray, bits: int = 8) -> None:
         raise OSError(f"cannot write {path}")
 
 
-# ==========================================================================
-# alignment
-# ==========================================================================
 def _to_cv_warp(h: np.ndarray, motion: str) -> np.ndarray:
     h = np.asarray(h, np.float64) / h[2, 2]
     return h.astype(np.float32) if motion == "homography" else h[:2].astype(np.float32)
@@ -297,7 +287,7 @@ def _project_to_motion(h: np.ndarray, motion: str) -> np.ndarray:
     if motion == "translation":
         out[:2, :2] = np.eye(2)
         return out
-    u, _, vt = np.linalg.svd(out[:2, :2])                       # euclidean: nearest rotation
+    u, _, vt = np.linalg.svd(out[:2, :2])
     r = u @ vt
     if np.linalg.det(r) < 0:
         r = u @ np.diag([1.0, -1.0]) @ vt
@@ -327,7 +317,7 @@ def ecc_align(template: np.ndarray, moving: np.ndarray, motion: str = "homograph
     top = MOTIONS.index(motion)
     s_up, s_dn = np.diag([2.0, 2.0, 1.0]), np.diag([0.5, 0.5, 1.0])
     h = np.eye(3) if init is None else np.asarray(init, np.float64).copy()
-    for _ in range(n - 1):                                       # bring the start value to the coarsest level
+    for _ in range(n - 1):
         h = s_dn @ h @ s_up
     cc, used = float("nan"), []
     criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, int(iterations), float(eps))
@@ -363,8 +353,8 @@ def feature_align(template: np.ndarray, moving: np.ndarray, motion: str = "homog
     good = [p[0] for p in pairs if len(p) == 2 and p[0].distance < ratio * p[1].distance]
     if len(good) < min_inliers:
         raise CaptureError(f"feature alignment: only {len(good)} matches pass the ratio test")
-    src = np.float32([kt[g.queryIdx].pt for g in good])          # template points
-    dst = np.float32([km[g.trainIdx].pt for g in good])          # the same points in the moving image
+    src = np.float32([kt[g.queryIdx].pt for g in good])
+    dst = np.float32([km[g.trainIdx].pt for g in good])
     if motion == "homography":
         hm, inl = cv2.findHomography(src, dst, cv2.RANSAC, ransac_px)
     elif motion == "affine":
@@ -419,7 +409,7 @@ def align(template: np.ndarray, moving: np.ndarray, method: str = "auto", motion
         if ok and (best is None or score > best[0]):
             best = (score, h, info)
         if ok and method == "auto":
-            break                                              # ECC is good: no need for the fallback
+            break
     if best is None:
         return np.eye(3), {"status": "identity", "method": "identity", "zncc_before": base, "zncc_after": base,
                            "corner_shift_px": {"mean": 0.0, "max": 0.0}, "candidates": tried}
@@ -428,9 +418,6 @@ def align(template: np.ndarray, moving: np.ndarray, method: str = "auto", motion
                "corner_shift_px": corner_shift(h, shape), "candidates": tried}
 
 
-# ==========================================================================
-# exposure
-# ==========================================================================
 def fit_gains(i_lin: np.ndarray, t_lin: np.ndarray, r_lin: Optional[np.ndarray], valid: Optional[np.ndarray] = None,
               per_channel: bool = False, iterations: int = 30, huber_k: float = 1.345) -> Dict[str, Any]:
     """Robust fit of ``I ~ a T + b R`` in linear light (Huber weights, iteratively reweighted least squares).
@@ -495,9 +482,6 @@ def _apply_gain(lin: np.ndarray, g) -> np.ndarray:
     return np.clip(lin * np.asarray(g, np.float32), 0.0, 1.0).astype(np.float32)
 
 
-# ==========================================================================
-# repeat-frame check
-# ==========================================================================
 def repeat_check(first_lin: np.ndarray, repeat_lin: np.ndarray, max_shift: float = REPEAT_MAX_SHIFT,
                  max_gain: float = REPEAT_MAX_GAIN, max_diff: float = REPEAT_MAX_DIFF) -> Dict[str, Any]:
     """Compare the re-shot first frame with the first frame (both linear light, working size).
@@ -537,9 +521,6 @@ def repeat_check(first_lin: np.ndarray, repeat_lin: np.ndarray, max_shift: float
             "reasons": reasons}
 
 
-# ==========================================================================
-# one scene
-# ==========================================================================
 def _levels(a_lin: np.ndarray, b_lin: np.ndarray, sl=None) -> Dict[str, float]:
     """Residual between two linear-light images, in 8-bit sRGB levels (inside the slice ``sl``)."""
     x, y = linear_to_srgb(np.clip(a_lin, 0, 1)), linear_to_srgb(np.clip(b_lin, 0, 1))
@@ -577,7 +558,6 @@ def register_scene(scene_dir: os.PathLike, *, method: str = "auto", motion: str 
     a_inv = np.linalg.inv(a_mat)
     i_w, t_w, r_w = (np.clip(area_resize(x, work), 0, 1) for x in (i_nat, t_nat, r_nat))
 
-    # ---- repeat-frame check (first frame = transmission)
     if REPEAT in frames:
         rep = load_frame(frames[REPEAT], input_linear)
         rep_w = area_resize(rep, work) if rep.shape == t_nat.shape else rep
@@ -588,7 +568,6 @@ def register_scene(scene_dir: os.PathLike, *, method: str = "auto", motion: str 
         check = {"status": "missing", "passed": not require_repeat, "compared_with": REPEAT_OF,
                  "reasons": ["no repeat frame in the scene folder"]}
 
-    # ---- transmission -> mixture
     reg_i = reg_image(i_w)
     h_t, info_t = align(reg_i, reg_image(t_w), method, motion, max_shift_frac)
     if info_t["status"] != "ok":
@@ -596,10 +575,9 @@ def register_scene(scene_dir: os.PathLike, *, method: str = "auto", motion: str 
     t_al = np.clip(warp(t_w, h_t, cv2.INTER_LINEAR), 0, 1)
     v_t = valid_mask(work, h_t) > 0.999
 
-    # ---- first gain estimate (reflection not yet aligned), then reflection -> residual
     small = scaled_size(*work, 256)
-    sm = lambda x: area_resize(np.ascontiguousarray(x, np.float32), small)          # noqa: E731
-    vs = lambda v: area_resize(v.astype(np.float32), small) > 0.999                 # noqa: E731
+    sm = lambda x: area_resize(np.ascontiguousarray(x, np.float32), small)
+    vs = lambda v: area_resize(v.astype(np.float32), small) > 0.999
     g0 = fit_gains(sm(i_w), sm(t_al), sm(r_w), vs(v_t), per_channel_gain)
     if align_reflection:
         resid = np.clip(i_w - _apply_gain(t_al, g0["transmission"]), 0, 1)
@@ -612,9 +590,6 @@ def register_scene(scene_dir: os.PathLike, *, method: str = "auto", motion: str 
     v_all = v_t & (valid_mask(work, h_r) > 0.999)
     gains = fit_gains(sm(i_w), sm(t_al), sm(r_al), vs(v_all), per_channel_gain)
 
-    # ---- refinement: each layer is re-registered against the mixture minus the other layer, so that the
-    #      other layer no longer acts as clutter (a strong reflection biases the first fit by a fraction of a
-    #      pixel).  A refined estimate replaces the previous one only when its correlation is not lower.
     refinement = []
     for _ in range(max(0, int(refine_iterations))):
         tmpl_t = reg_image(np.clip(i_w - _apply_gain(r_al, gains["reflection"]), 0, 1))
@@ -648,7 +623,6 @@ def register_scene(scene_dir: os.PathLike, *, method: str = "auto", motion: str 
     gains["applied"] = bool(normalise_gain)
     g_t, g_r = (gains["transmission"], gains["reflection"]) if normalise_gain else (1.0, 1.0)
 
-    # ---- final layers: warp at native resolution in linear light, then area-average to the working size
     if work != native:
         hn_t, hn_r = a_inv @ h_t @ a_mat, a_inv @ h_r @ a_mat
         t_fin = area_resize(np.clip(warp(t_nat, hn_t), 0, 1), work)
@@ -661,12 +635,11 @@ def register_scene(scene_dir: os.PathLike, *, method: str = "auto", motion: str 
     y0, y1, x0, x1 = common_valid_crop(v_fin & v_all, crop_margin)
     sl = (slice(y0, y1), slice(x0, x1))
     q = float(255 if int(bits) == 8 else 65535)
-    quant = lambda lin: (np.round(linear_to_srgb(lin) * q) / q).astype(np.float32)   # noqa: E731
+    quant = lambda lin: (np.round(linear_to_srgb(lin) * q) / q).astype(np.float32)
     i_out = quant(i_w[sl])
     t_out, r_out = quant(_apply_gain(t_fin[sl], g_t)), quant(_apply_gain(r_fin[sl], g_r))
 
-    # ---- residuals of the image-formation model I = a T + b R, before and after
-    before = _levels(i_w, np.clip(t_w + r_w, 0, 1), sl)                       # as shot: no alignment, unit gains
+    before = _levels(i_w, np.clip(t_w + r_w, 0, 1), sl)
     after = _levels(i_w[sl], np.clip(_apply_gain(t_fin[sl], gains["transmission"])
                                      + _apply_gain(r_fin[sl], gains["reflection"]), 0, 1))
     sev_params = dict(severity_params or {})

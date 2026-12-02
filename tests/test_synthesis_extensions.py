@@ -29,14 +29,12 @@ from rsgar.preprocessing import linear_to_srgb, srgb_to_linear
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-# the commit before the extensions were added; HEAD is the fallback (shallow clones)
 BASELINE_REVS = ("b96286f", "HEAD")
 SIZE = 32
 LEGACY_FILES = {"mixture.png", "transmission.png", "reflection.png", "severity_rel.png", "severity_abs.png",
                 "W.png", "meta.json"}
 
 
-# ====================================================================================================== helpers
 def _git_show(path: str):
     """Text of ``path`` at the baseline revision, or ``None`` if git / the revision is not available."""
     if shutil.which("git") is None:
@@ -67,7 +65,7 @@ def ps_head(tmp_path_factory):
         pytest.skip("git (or the baseline revision) is not available: no pre-change module to compare with")
     path = tmp_path_factory.mktemp("head_module") / "_physics_synthesis_head.py"
     path.write_text(src)
-    return _load("rsgar._physics_synthesis_head", path)      # a sub-module of rsgar: relative imports resolve
+    return _load("rsgar._physics_synthesis_head", path)
 
 
 @pytest.fixture(scope="module")
@@ -127,7 +125,7 @@ def _snapshot(root):
 
 def _run(gen, data, out, *args):
     out = Path(out).resolve()
-    assert ROOT not in out.parents and out != ROOT                                # scratch only
+    assert ROOT not in out.parents and out != ROOT
     gen.main(["--data", str(data), "--out-root", str(out), "--size", str(SIZE), "--no-download",
               "--skip-calibration", *args])
 
@@ -137,7 +135,6 @@ def _metas(out, split):
     return {p.parent.name: json.loads(p.read_text()) for p in sorted(d.glob("*/meta.json"))}
 
 
-# ============================================================================ legacy byte-identity (HEAD vs edited)
 def test_defaults_are_not_extended():
     p = ps.SynthesisParams()
     assert not p.is_extended()
@@ -153,14 +150,14 @@ def test_sample_params_matches_head_draw_for_draw(ps_head):
     for seed in range(40):
         for kw in pins:
             a, b = np.random.default_rng(seed), np.random.default_rng(seed)
-            for k in range(5):                                           # consecutive draws from one stream
+            for k in range(5):
                 new, old = ps.sample_params(a, seed=seed * 1000 + k, **kw), ps_head.sample_params(b, seed=seed * 1000 + k, **kw)
                 assert not new.is_extended()
                 assert dataclasses.asdict(old) == {k_: v for k_, v in dataclasses.asdict(new).items()
                                                    if k_ not in ps.EXTENSION_FIELDS}
                 assert json.dumps(ps.params_to_meta(new), default=float) == \
-                    json.dumps(ps_head.params_to_meta(old), default=float)          # same keys, order and values
-                assert _state(a) == _state(b)                            # no extra random number consumed
+                    json.dumps(ps_head.params_to_meta(old), default=float)
+                assert _state(a) == _state(b)
 
 
 def test_synthesize_matches_head_exactly(ps_head):
@@ -177,7 +174,6 @@ def test_synthesize_matches_head_exactly(ps_head):
         for key in old:
             assert new[key].dtype == old[key].dtype and np.array_equal(new[key], old[key]), (kw, key)
         assert _state(a) == _state(b)
-    # the rng=None path (generator seeded from params.seed)
     new = ps.synthesize(t0, r0, ps.SynthesisParams(seed=7))
     old = ps_head.synthesize(t0, r0, ps_head.SynthesisParams(seed=7))
     assert all(np.array_equal(new[k], old[k]) for k in old)
@@ -223,15 +219,14 @@ def test_default_generator_run_writes_only_legacy_content(gen, fake_data, tmp_pa
     out = tmp_path / "default_run"
     _run(gen, fake_data, out, "--n-calib", "3", "--n-test", "3", "--n-clean", "1", "--n-rq4", "1")
     man = json.loads((out / "manifest.json").read_text())
-    assert list(man) == ["size", "splits", "real_images", "real_with_gt"]            # no 'synthesis' entry
+    assert list(man) == ["size", "splits", "real_images", "real_with_gt"]
     assert list(man["splits"])[:3] == ["calib", "test", "clean"] and len(man["splits"]) == 11
     assert not (out / "synthetic" / "test_negatives").exists() and not (out / "synthetic" / "heldout").exists()
     for split, seed in (("calib", 11), ("test", 22), ("clean", 33)):
         for sid, m in _metas(out, split).items():
             assert m["seed"] == seed * 1000 + int(sid) and not set(ps.EXTENSION_FIELDS) & set(m)
             assert {p.name for p in (out / "synthetic" / split / sid).iterdir()} == LEGACY_FILES
-    assert not (fake_data / "synthetic").exists() and not (fake_data / "manifest.json").exists()   # --out-root only
-    # a prefix of a split is the split: --n-test 2 writes the first two of the three test images
+    assert not (fake_data / "synthetic").exists() and not (fake_data / "manifest.json").exists()
     out2 = tmp_path / "prefix_run"
     _run(gen, fake_data, out2, "--splits", "test", "--n-test", "2")
     a, b = _snapshot(out / "synthetic" / "test"), _snapshot(out2 / "synthetic" / "test")
@@ -239,7 +234,6 @@ def test_default_generator_run_writes_only_legacy_content(gen, fake_data, tmp_pa
     assert sorted(p.name for p in (out2 / "synthetic").iterdir()) == ["test"]
 
 
-# ========================================================================================== hard negatives
 def _negative_params(kind, **kw):
     q = {"bokeh": {"sigma_max": 5.0, "n_lights": 6, "light_gain": 1.0},
          "haze": {"beta": 1.5, "depth_floor": 0.3, "airlight": [0.8, 0.82, 0.85]},
@@ -258,13 +252,12 @@ def test_negative_has_zero_severity_and_no_reflection_content(kind):
     p = _negative_params(kind)
     out = ps.synthesize(t0, r_a, p, np.random.default_rng(9))
     for key in ("severity_abs", "severity_rel", "W"):
-        assert out[key].shape == (64, 64) and not out[key].any()                 # oracle severity is exactly zero
+        assert out[key].shape == (64, 64) and not out[key].any()
     assert out["reflection_lin"].shape == (64, 64, 3) and not out["reflection_lin"].any()
-    assert np.array_equal(out["mixture"], out["transmission"])                   # no noise: target = the image itself
+    assert np.array_equal(out["mixture"], out["transmission"])
     assert out["degradation"].shape == (64, 64)
     assert 0.0 <= out["degradation"].min() and out["degradation"].max() <= 1.0
     assert out["mixture"].dtype == np.float32 and 0.0 <= out["mixture"].min() and out["mixture"].max() <= 1.0
-    # no reflection content: the result does not depend on the reflection scene (which may be absent)
     for other in (ps.synthesize(t0, r_b, p, np.random.default_rng(9)),
                   ps.synthesize(t0, None, p, np.random.default_rng(9)),
                   ps.synthesize_negative(t0, p, np.random.default_rng(9))):
@@ -272,7 +265,7 @@ def test_negative_has_zero_severity_and_no_reflection_content(kind):
     plain = linear_to_srgb(ps.soft_saturation(srgb_to_linear(t0), p.saturation_knee))
     if kind == "clean":
         assert np.array_equal(out["mixture"], plain) and not out["degradation"].any()
-    else:                                                                        # a hard negative alters the scene
+    else:
         assert np.abs(out["mixture"] - plain).mean() > 2e-3 and out["degradation"].max() > 0.2
 
 
@@ -282,10 +275,10 @@ def test_negative_noise_is_not_part_of_the_target(kind):
     quiet = ps.synthesize(t0, None, _negative_params(kind, exposure=0.5), np.random.default_rng(1))
     noisy = ps.synthesize(t0, None, _negative_params(kind, exposure=0.5, noise_shot=8e-4, noise_read=3e-3),
                           np.random.default_rng(1))
-    assert np.array_equal(noisy["transmission"], quiet["transmission"])          # same spatial draws, noise drawn last
+    assert np.array_equal(noisy["transmission"], quiet["transmission"])
     assert not noisy["severity_abs"].any() and not noisy["severity_rel"].any()
     diff = noisy["mixture"] - noisy["transmission"]
-    assert 1e-3 < diff.std() < 0.1 and abs(float(diff.mean())) < 5e-3            # zero-mean sensor noise only
+    assert 1e-3 < diff.std() < 0.1 and abs(float(diff.mean())) < 5e-3
 
 
 def test_unknown_negative_kind_is_rejected():
@@ -304,7 +297,7 @@ def many_params():
 def test_negative_share_and_kind_mix(many_params):
     neg = [p for p in many_params if p.negative_kind]
     share = len(neg) / len(many_params)
-    assert abs(share - 0.30) < 0.025                                             # 3 sigma of n = 6000 is 0.018
+    assert abs(share - 0.30) < 0.025
     lo, hi = ps.DEFAULT_NEGATIVE_SHARE
     assert (lo, hi) == (0.25, 0.35) and lo - 0.025 < share < hi + 0.025
     counts = Counter(p.negative_kind for p in neg)
@@ -315,7 +308,7 @@ def test_negative_share_and_kind_mix(many_params):
     for p in neg:
         assert p.glass_type == "none" and p.ghosts() == [] and p.is_extended()
         assert p.scenario["negative"] == p.negative_kind and p.scenario["glass"] == "none"
-        assert _as_tuple(p.white_r) == (1.0, 1.0, 1.0)                           # no reflection layer to tint
+        assert _as_tuple(p.white_r) == (1.0, 1.0, 1.0)
     for p in many_params:
         if not p.negative_kind:
             assert p.scenario["negative"] == "none" and p.negative_params == {} and p.glass_type in ("single", "double")
@@ -350,24 +343,23 @@ def test_sampled_negatives_render_with_zero_severity():
         assert not out["severity_abs"].any() and not out["reflection_lin"].any() and np.isfinite(out["mixture"]).all()
         if p.noise_shot == 0:
             assert np.array_equal(out["mixture"], out["transmission"])
-        json.dumps(ps.params_to_meta(p), default=float)                          # serialisable
+        json.dumps(ps.params_to_meta(p), default=float)
         seen.add(p.negative_kind)
     assert seen == set(ps.NEGATIVE_KINDS)
 
 
-# ================================================================================ sharp reflections / white points
 def test_sharp_share_is_about_28_percent(many_params):
     pos = [p for p in many_params if not p.negative_kind]
     sharp = [p for p in pos if p.scenario["focus"] == "sharp"]
     assert ps.DEFAULT_SHARP_SHARE == 0.28
-    assert abs(len(sharp) / len(pos) - 0.28) < 0.025                             # 3 sigma of n ≈ 4200 is 0.021
-    for p in sharp:                                                              # in focus, ghost not resolved
+    assert abs(len(sharp) / len(pos) - 0.28) < 0.025
+    for p in sharp:
         assert 0.0 <= p.sigma_r_min <= 0.3 <= p.sigma_r_max <= 0.7
         assert max(np.hypot(dy, dx) for dy, dx, _ in p.ghosts()) < 1.0
     for p in pos:
-        if p.scenario["focus"] != "sharp":                                       # the legacy defocus ranges
+        if p.scenario["focus"] != "sharp":
             assert p.scenario["focus"] == "defocused" and p.sigma_r_max >= 1.5 and p.px_per_mm == 1.6
-    for p in many_params:                                                        # blur-matched negatives copy defocus
+    for p in many_params:
         if p.negative_kind == "blur_matched":
             assert p.scenario["focus"] == "defocused" and p.sigma_r_max >= 1.5
         elif p.negative_kind:
@@ -375,7 +367,7 @@ def test_sharp_share_is_about_28_percent(many_params):
     rng = np.random.default_rng(3)
     none = [ps.sample_params_extended(rng, negative_share=0.0, sharp_share=0.0) for _ in range(300)]
     assert all(p.scenario["focus"] == "defocused" for p in none)
-    legacy = [ps.sample_params(rng) for _ in range(300)]                         # the legacy sampler has no sharp mode
+    legacy = [ps.sample_params(rng) for _ in range(300)]
     assert all(p.sigma_r_max >= 1.5 and "focus" not in p.scenario for p in legacy)
 
 
@@ -394,11 +386,11 @@ def test_white_points_are_drawn_independently(many_params):
     wt = np.array([p.white_t for p in pos])
     wr = np.array([p.white_r for p in pos])
     lum = np.array([0.2126, 0.7152, 0.0722])
-    assert np.allclose(wt @ lum, 1.0, atol=1e-9) and np.allclose(wr @ lum, 1.0, atol=1e-9)   # colour, not brightness
-    assert (np.abs(wt - wr).max(axis=1) > 1e-6).all()                            # never the same white point
+    assert np.allclose(wt @ lum, 1.0, atol=1e-9) and np.allclose(wr @ lum, 1.0, atol=1e-9)
+    assert (np.abs(wt - wr).max(axis=1) > 1e-6).all()
     warm_t, warm_r = np.log(wt[:, 0] / wt[:, 2]), np.log(wr[:, 0] / wr[:, 2])
-    assert warm_t.std() > 0.1 and warm_r.std() > warm_t.std()                    # reflection: wider illuminant range
-    assert abs(np.corrcoef(warm_t, warm_r)[0, 1]) < 0.06                         # independent (3 sigma ≈ 0.046)
+    assert warm_t.std() > 0.1 and warm_r.std() > warm_t.std()
+    assert abs(np.corrcoef(warm_t, warm_r)[0, 1]) < 0.06
     rng = np.random.default_rng(4)
     shared = [ps.sample_params_extended(rng, negative_share=0.0, independent_white_points=False) for _ in range(100)]
     assert all(_as_tuple(p.white_t) == (1.0, 1.0, 1.0) == _as_tuple(p.white_r) for p in shared)
@@ -409,7 +401,7 @@ def test_illuminant_gains():
     ccts = [2700.0, 3500.0, 5000.0, 6504.0, 8000.0, 11000.0]
     g = np.array([ps.illuminant_gains(c) for c in ccts])
     assert (g > 0).all() and np.allclose(g @ np.array([0.2126, 0.7152, 0.0722]), 1.0)
-    assert (np.diff(g[:, 0] / g[:, 2]) < 0).all()                                # warmer light: more red, less blue
+    assert (np.diff(g[:, 0] / g[:, 2]) < 0).all()
 
 
 def test_white_points_act_on_their_own_layer():
@@ -421,17 +413,14 @@ def test_white_points_act_on_their_own_layer():
         return ps.synthesize(t0, r0, ps.SynthesisParams(**kw, **extra), np.random.default_rng(0))
 
     base, only_r, only_t, both = run(), run(white_r=wr), run(white_t=wt), run(white_t=wt, white_r=wr)
-    # the reflection white point leaves the transmission target alone and scales the additive layer per channel
     assert np.array_equal(only_r["transmission"], base["transmission"])
     assert np.allclose(only_r["reflection_lin"], base["reflection_lin"] * np.float32(wr), rtol=1e-4, atol=1e-6)
     assert not np.allclose(only_r["mixture"], base["mixture"], atol=1e-3)
-    # the transmission white point changes the target (the layer as recorded) and not the reflection layer
     expect = linear_to_srgb(ps.soft_saturation(srgb_to_linear(t0) * np.float32(wt), 0.85))
     assert np.allclose(only_t["transmission"], expect, atol=1e-6)
     assert np.array_equal(only_t["reflection_lin"], base["reflection_lin"])
     assert np.array_equal(both["transmission"], only_t["transmission"])
     assert np.array_equal(both["reflection_lin"], only_r["reflection_lin"])
-    # after a JSON round trip the white points are lists: same result
     p = ps.SynthesisParams(**kw, white_t=list(wt), white_r=list(wr))
     again = ps.synthesize(t0, r0, p, np.random.default_rng(0))
     assert p.is_extended() and np.array_equal(again["mixture"], both["mixture"])
@@ -448,7 +437,6 @@ def test_transmission_defocus_is_part_of_the_target(many_params):
     assert np.array_equal(soft["reflection_lin"], sharp["reflection_lin"])
 
 
-# ============================================================================================ held-out families
 FAMILY_CASES = ["glass=double", "lighting=lowlight", "reflection=specular", "reflection=mixed", "mask=sheet",
                 "mask=specular", "psf=disk", "focus=sharp", "focus=defocused", "negative=haze",
                 "negative=blur_matched", "negative=clean"]
@@ -465,7 +453,7 @@ def test_family_table_is_documented_and_parsed():
             ps.parse_family(bad)
     with pytest.raises(ValueError):
         ps.sample_params_extended(np.random.default_rng(0), pin="focus=sharp", exclude="focus=sharp")
-    with pytest.raises(ValueError):                                              # nothing left to pin
+    with pytest.raises(ValueError):
         ps.sample_params_extended(np.random.default_rng(0), pin="focus=sharp", sharp_share=0.0)
 
 
@@ -474,18 +462,18 @@ def test_holdout_excludes_and_pin_generates_the_family(family):
     factor, level = ps.parse_family(family)
     rng = np.random.default_rng(17)
     held_out = [ps.sample_params_extended(rng, seed=i, negative_share=0.3, exclude=family) for i in range(1200)]
-    assert not any(ps.in_family(p.scenario, family) for p in held_out)           # never generated
+    assert not any(ps.in_family(p.scenario, family) for p in held_out)
     others = Counter(p.scenario[factor] for p in held_out)
-    assert set(others) >= set(ps.SYNTHESIS_FAMILIES[factor]) - {level}           # every other level still occurs
-    if factor == "mask":                                                         # the parameter itself, not a label
+    assert set(others) >= set(ps.SYNTHESIS_FAMILIES[factor]) - {level}
+    if factor == "mask":
         assert not any(p.mask_type == level for p in held_out if p.scenario["mask"] != "n/a")
     if factor == "negative":
         assert not any(p.negative_kind == level for p in held_out)
-    assert 0.2 < np.mean([bool(p.negative_kind) for p in held_out]) < 0.4        # the split keeps its negatives
+    assert 0.2 < np.mean([bool(p.negative_kind) for p in held_out]) < 0.4
 
     only = [ps.sample_params_extended(rng, seed=i, negative_share=0.0 if factor != "negative" else 1.0, pin=family)
             for i in range(300)]
-    assert all(ps.in_family(p.scenario, family) for p in only)                   # generated separately
+    assert all(ps.in_family(p.scenario, family) for p in only)
     if factor == "negative":
         assert all(p.negative_kind == level for p in only)
     elif factor != "lighting":
@@ -504,12 +492,11 @@ def test_pinned_reflection_family_is_positive_only_even_with_a_negative_share():
     assert all(p.scenario["lighting"] == "lowlight" and p.exposure < 1 for p in low) and any(p.negative_kind for p in low)
 
 
-# ============================================================================================ source disjointness
 def test_builtin_source_lists_are_disjoint_and_frozen(fake_data):
     assert not ps.CALIB_SOURCE_NAMES & ps.TEST_SOURCE_NAMES
     assert ps.TEST_SOURCE_NAMES == {f"kodim{i:02d}" for i in range(13, 25)} | {
         "coffee", "rocket", "grace_hopper", "motorcycle", "gravel", "camera"}
-    assert len(ps.TEST_SOURCE_NAMES) == 18                                       # the 18 evaluation clusters
+    assert len(ps.TEST_SOURCE_NAMES) == 18
     assert ps.CALIB_SOURCE_NAMES == {f"kodim{i:02d}" for i in range(1, 13)} | {"astronaut", "chelsea", "brick", "grass"}
     kodak = fake_data / "external" / "kodak"
     test, calib = ps.ImageBank(kodak, "test", seed=2), ps.ImageBank(kodak, "calib", seed=1)
@@ -523,11 +510,11 @@ def test_builtin_source_lists_are_disjoint_and_frozen(fake_data):
 def test_external_sources_are_calibration_only_and_disjoint_from_test(fake_data):
     kodak, ext = fake_data / "external" / "kodak", fake_data / "external" / "fakeset"
     ids = [f"fakeset_{s}" for s in ("100", "101", "102", "200", "201")]
-    assert [n for n, _ in ps.list_external_sources([ext])] == ids                # <folder>_<stem>, non-images ignored
+    assert [n for n, _ in ps.list_external_sources([ext])] == ids
     plain = ps.ImageBank(kodak, "calib", seed=1)
     bank = ps.ImageBank(kodak, "calib", seed=1, external_dirs=[ext])
     assert [n for n, _ in bank.external] == ids
-    assert [n for n, _ in bank.photos] == [n for n, _ in plain.photos]           # built-in sources unchanged
+    assert [n for n, _ in bank.photos] == [n for n, _ in plain.photos]
     assert set(bank.source_names()) == set(plain.source_names()) | set(ids)
     test = ps.ImageBank(kodak, "test", seed=2)
     assert not set(bank.source_names()) & set(test.source_names())
@@ -537,7 +524,6 @@ def test_external_sources_are_calibration_only_and_disjoint_from_test(fake_data)
         ps.ImageBank(kodak, "test", seed=2, external_dirs=[ext])
     with pytest.raises(FileNotFoundError):
         ps.ImageBank(kodak, "calib", seed=1, external_dirs=[fake_data / "external" / "missing"])
-    # every drawn sample carries a source id of the calibration side; external photos are actually used
     rng = np.random.default_rng(0)
     drawn = Counter()
     for _ in range(300):
@@ -550,7 +536,7 @@ def test_external_sources_are_calibration_only_and_disjoint_from_test(fake_data)
     assert set(ids) <= set(drawn) and not set(drawn) & ps.TEST_SOURCE_NAMES
     assert len(bank._external_cache) <= bank._EXTERNAL_CACHE
     few = ps.ImageBank(kodak, "calib", seed=1, external_dirs=[ext], external_max=2)
-    assert [n for n, _ in few.external] == ["fakeset_100", "fakeset_201"]         # evenly spaced, deterministic
+    assert [n for n, _ in few.external] == ["fakeset_100", "fakeset_201"]
 
 
 def test_external_ids_must_be_unique_and_must_not_shadow_builtin_sources(tmp_path):
@@ -561,7 +547,7 @@ def test_external_ids_must_be_unique_and_must_not_shadow_builtin_sources(tmp_pat
         cv2.imwrite(str(dup / sub / "same.png"), _fake_photo(rng))
     with pytest.raises(ValueError, match="not unique"):
         ps.list_external_sources([dup])
-    clash = tmp_path / "grace"                                                   # id would be 'grace_hopper'
+    clash = tmp_path / "grace"
     clash.mkdir()
     cv2.imwrite(str(clash / "hopper.png"), _fake_photo(rng))
     with pytest.raises(ValueError, match="collide"):
@@ -581,7 +567,6 @@ def test_downloaded_bsds500_if_present():
     assert img.ndim == 3 and img.shape[2] == 3 and min(img.shape[:2]) >= 256
 
 
-# ==================================================================================================== determinism
 def test_extended_sampler_and_stream_are_deterministic(gen, fake_data):
     def draw(seed):
         rng = np.random.default_rng(seed)
@@ -598,16 +583,15 @@ def test_extended_sampler_and_stream_are_deterministic(gen, fake_data):
 
     (rec_a, a), (rec_b, b), (_, c) = stream(111, 8), stream(111, 5), stream(112, 5)
     assert rec_a == rec_b and 0.25 <= rec_a["negative_share"] <= 0.35
-    for (k1, s1, m1), (k2, s2, m2) in zip(a, b):                                  # same seed: same prefix
+    for (k1, s1, m1), (k2, s2, m2) in zip(a, b):
         assert k1 == k2 and m1 == m2 and all(np.array_equal(s1[key], s2[key]) for key in s1)
-    assert any(not np.array_equal(x[1]["mixture"], y[1]["mixture"]) for x, y in zip(b, c))   # other seed differs
+    assert any(not np.array_equal(x[1]["mixture"], y[1]["mixture"]) for x, y in zip(b, c))
     for k, s, m in a:
         assert m["seed"] == 111 * gen.EXT_SEED_BLOCK + k and m["synthesis"] == "extended"
         assert m["source_id"] == m["transmission_source"] and set(ps.EXTENSION_FIELDS) <= set(m)
         assert m["clean"] == bool(m["negative_kind"]) == (m["reflection_source"] is None)
 
 
-# ============================================================================================== generator options
 def test_test_negatives_split_layout(gen, fake_data, tmp_path):
     out = tmp_path / "negatives"
     _run(gen, fake_data, out, "--splits", "test_negatives", "--n-test-negatives", "10")
@@ -618,10 +602,10 @@ def test_test_negatives_split_layout(gen, fake_data, tmp_path):
     calib_side = set(ps.ImageBank(fake_data / "external" / "kodak", "calib").source_names())
     for k, (sid, m) in enumerate(metas.items()):
         assert {p.name for p in (root / sid).iterdir()} == LEGACY_FILES | {"degradation.png"}
-        assert m["negative_kind"] == ps.HARD_NEGATIVE_KINDS[k % 5] == m["scenario"]["negative"]   # balanced cycle
+        assert m["negative_kind"] == ps.HARD_NEGATIVE_KINDS[k % 5] == m["scenario"]["negative"]
         assert m["clean"] is True and m["reflection_source"] is None and m["severity_abs_mean"] == 0.0
         assert m["seed"] == 55 * 100000 + k and m["source_id"] == m["transmission_source"]
-        assert m["transmission_source"] in ps.TEST_SOURCE_NAMES | ps.PROCEDURAL_SOURCE_NAMES     # test sources only
+        assert m["transmission_source"] in ps.TEST_SOURCE_NAMES | ps.PROCEDURAL_SOURCE_NAMES
         assert m["transmission_source"] not in calib_side
     ds = ps.SyntheticReflectionDataset(root)
     assert len(ds) == 10
@@ -635,7 +619,6 @@ def test_test_negatives_split_layout(gen, fake_data, tmp_path):
     assert man["splits"] == {"test_negatives": 10}
     assert man["synthesis"]["test_negatives"]["negative_cycle"] == list(ps.HARD_NEGATIVE_KINDS)
     assert man["synthesis"]["test_negatives"]["bank"] == "test"
-    # deterministic, and a prefix of a longer run
     out2 = tmp_path / "negatives_again"
     _run(gen, fake_data, out2, "--splits", "test_negatives", "--n-test-negatives", "4")
     a, b = _snapshot(root), _snapshot(out2 / "synthetic" / "test_negatives")
@@ -656,8 +639,8 @@ def test_extended_calibration_split_with_holdout(gen, fake_data, tmp_path):
     calib = _metas(out, "calib")
     kinds = Counter(m["negative_kind"] for m in calib.values())
     n_neg = sum(v for k, v in kinds.items() if k)
-    assert 4 <= n_neg <= 22                                                      # ≈ 30 % of 40 (binomial 4.5 sigma)
-    assert not any(m["scenario"]["focus"] == "sharp" for m in calib.values())    # the held-out family is absent
+    assert 4 <= n_neg <= 22
+    assert not any(m["scenario"]["focus"] == "sharp" for m in calib.values())
     test_side = ps.TEST_SOURCE_NAMES
     sources = set()
     for sid, m in calib.items():
@@ -669,23 +652,21 @@ def test_extended_calibration_split_with_holdout(gen, fake_data, tmp_path):
         assert m["source_id"] == m["transmission_source"]
         files = {p.name for p in (out / "synthetic" / "calib" / sid).iterdir()}
         assert files == LEGACY_FILES | ({"degradation.png"} if m["negative_kind"] else set())
-    assert any(s.startswith("fakeset_") for s in sources)                        # external photos carry their id
+    assert any(s.startswith("fakeset_") for s in sources)
     assert len({tuple(m["white_t"]) for m in calib.values()}) == 40
-    held = _metas(out, "heldout/focus_sharp")                                    # generated separately, test sources
+    held = _metas(out, "heldout/focus_sharp")
     assert len(held) == 6
     for m in held.values():
         assert m["scenario"]["focus"] == "sharp" and not m["negative_kind"] and m["sigma_r_max"] <= 0.7
         assert {m["transmission_source"], m["reflection_source"]} <= ps.TEST_SOURCE_NAMES | ps.PROCEDURAL_SOURCE_NAMES
-    for split in ("test", "clean"):                                              # test-side splits stay legacy
+    for split in ("test", "clean"):
         assert all(not set(ps.EXTENSION_FIELDS) & set(m) for m in _metas(out, split).values())
     assert len(ps.SyntheticReflectionDataset(out / "synthetic" / "calib")) == 40
 
-    # the legacy test split written next to an extended calib split is the one of a default run
     default = tmp_path / "default"
     _run(gen, fake_data, default, "--splits", "test", "--n-test", "2")
     assert _snapshot(default / "synthetic" / "test") == _snapshot(out / "synthetic" / "test")
 
-    # --splits regenerates only what it names
     before = _snapshot(out / "synthetic")
     _run(gen, fake_data, out, "--splits", "test_negatives", "--n-test-negatives", "7")
     after = _snapshot(out / "synthetic")
@@ -693,14 +674,14 @@ def test_extended_calibration_split_with_holdout(gen, fake_data, tmp_path):
         {k: v for k, v in before.items() if not k.startswith("test_negatives/")}
     man2 = json.loads((out / "manifest.json").read_text())
     assert man2["splits"]["test_negatives"] == 7 and man2["splits"]["calib"] == 40
-    assert man2["synthesis"]["calib"] == rec                                     # recipe of the untouched split kept
+    assert man2["synthesis"]["calib"] == rec
 
 
 def test_generator_option_errors(gen, fake_data, tmp_path):
-    for bad in (["--holdout-family", "focus=sharp"],                             # needs the extended calib recipe
+    for bad in (["--holdout-family", "focus=sharp"],
                 ["--holdout-family", "focus=blurry", "--calib-mode", "extended"],
                 ["--splits", "calib,nonsense"], ["--splits", "test_negatives"], ["--splits", "heldout"],
-                ["--external-sources", str(fake_data / "external" / "fakeset")],   # calibration-only, extended only
+                ["--external-sources", str(fake_data / "external" / "fakeset")],
                 ["--calib-mode", "extended", "--negative-share", "0.5", "0.2"],
                 ["--calib-mode", "extended", "--negative-share", "0.1", "0.2", "0.3"]):
         with pytest.raises(SystemExit):
@@ -736,7 +717,7 @@ def test_out_root_calibration_is_not_installed_by_default(gen, fake_data, tmp_pa
             "--external-sources", str(fake_data / "external" / "fakeset")]
     gen.main(args)
     assert (out / "calibration" / "severity_calibration.json").exists() and installs == []
-    assert seen["n"] == 6 and len(seen["groups"]) == 6                           # one source id per calib image
+    assert seen["n"] == 6 and len(seen["groups"]) == 6
     assert not set(seen["groups"]) & ps.TEST_SOURCE_NAMES
     assert json.loads((out / "manifest.json").read_text())["calibration"]["n_sources"] == len(set(seen["groups"]))
     gen.main(args + ["--install-calibration"])

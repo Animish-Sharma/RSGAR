@@ -67,9 +67,6 @@ from ..utils import EPS, gaussian, local_min, luminance, screened_poisson
 from ..physics_synthesis import shift_image
 
 
-# ==========================================================================
-# Veil estimation
-# ==========================================================================
 def estimate_veil(lin: np.ndarray, S: np.ndarray, radius: int = 7, base_sigma: float = 40.0,
                   clean_power: float = 2.0, gate_power: float = 1.0, fallback: float = 0.02,
                   dcp_mix: float = 0.0, dcp_power: float = 1.0) -> np.ndarray:
@@ -91,14 +88,11 @@ def estimate_veil(lin: np.ndarray, S: np.ndarray, radius: int = 7, base_sigma: f
     return np.minimum(veil, lin).astype(np.float32)
 
 
-# ==========================================================================
-# Auxiliary structure maps shared by the branches
-# ==========================================================================
 @dataclass
 class StructureMaps:
-    blur: np.ndarray          # in [0,1], defocus evidence
-    edge_keep: np.ndarray     # in [0,1], coherent strong transmission edges
-    ghost_pair: np.ndarray    # in [0,1], de-echo evidence
+    blur: np.ndarray
+    edge_keep: np.ndarray
+    ghost_pair: np.ndarray
     ghost_shift: Tuple[int, int] = (0, 0)
     ghost_conf: float = 0.0
 
@@ -151,9 +145,6 @@ def structure_maps(pp: PreprocessedImage, blur_norm: Optional[np.ndarray] = None
                          ghost_shift if use_ghost else (0, 0), float(ghost_conf))
 
 
-# ==========================================================================
-# Branch operators
-# ==========================================================================
 def low_operator(pp: PreprocessedImage, eta_max: float = 0.99, eta_min: float = 0.6,
                  sigma_thr: float = 0.012, k: float = 15.0) -> np.ndarray:
     """Minimal processing: noise-adaptive micro-contrast-preserving pass-through."""
@@ -193,10 +184,7 @@ def high_operator(pp: PreprocessedImage, S: np.ndarray, veil: np.ndarray, sm: St
     return np.clip(t, 0, None).astype(np.float32)
 
 
-# ==========================================================================
-# Optional High-regime operator: Li & Brown (2014) layer separation
-# ==========================================================================
-HIGH_OPERATORS = ("native", "li_brown", "yang")     # values of restoration.high_operator
+HIGH_OPERATORS = ("native", "li_brown", "yang")
 
 
 def hybrid_settings(rc: Mapping) -> Tuple[str, float]:
@@ -215,7 +203,7 @@ def hybrid_settings(rc: Mapping) -> Tuple[str, float]:
         mix = float(raw)
     except (TypeError, ValueError):
         raise ValueError(f"restoration.li_brown_medium_mix must be a number in [0, 1], got {raw!r}") from None
-    if not 0.0 <= mix <= 1.0:      # also rejects NaN
+    if not 0.0 <= mix <= 1.0:
         raise ValueError(f"restoration.li_brown_medium_mix must be in [0, 1], got {raw!r}")
     return op, mix
 
@@ -242,12 +230,6 @@ def li_brown_branch(img_srgb: np.ndarray, shape: Tuple[int, ...], params: Option
     return out, srgb_to_linear(out)
 
 
-# ==========================================================================
-# Optional High-regime operator: Yang et al. (2019) with a severity-weighted threshold
-# ==========================================================================
-#: Defaults of ``restoration.yang`` (used for every key the config does not give).  ``h_max`` / ``gamma`` /
-#: ``eps`` are those of :func:`rsgar.restoration.baseline_yang.yang_severity_weighted`; ``omega`` is the veil
-#: subtraction weight, equal to the default of ``restoration.high.omega``.
 YANG_HIGH_DEFAULTS = {"h_max": 0.05, "gamma": 1.0, "eps": 1.0e-6, "omega": 1.0}
 
 

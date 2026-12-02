@@ -57,7 +57,6 @@ def test_certificate_cluster_and_single_unit_rules():
 
 
 def test_harm_definition_matches_gate():
-    # 1 dB worse is the boundary; an identity image (mse_in = 0) is harmed beyond the 42 dB change threshold
     assert not A.harm_of(0.1, 0.1 * 10 ** 0.099)
     assert A.harm_of(0.1, 0.1 * 10 ** 0.101)
     assert not A.harm_of(0.0, 10 ** (-4.3))
@@ -89,8 +88,8 @@ def test_fixed_sequence_stops_a_family(tmp_path):
     spec.write_text(json.dumps({"split": "t", "rep": str(tmp_path / "rep")}))
     res, _ = A.run(json.loads(spec.read_text()))
     by = {r["id"]: r for r in res}
-    assert by["P1"]["tested"] and not by["P1"]["reject"]          # RSGAR is worse than S≡0.5 here
-    assert not by["P2"]["tested"] and not by["P5"]["tested"]       # the rest of family P is not tested
+    assert by["P1"]["tested"] and not by["P1"]["reject"]
+    assert not by["P2"]["tested"] and not by["P5"]["tested"]
     assert by["S1"].get("status") == "missing input"
 
 

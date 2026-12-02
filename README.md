@@ -21,6 +21,31 @@ an optional gradient-boosted alternative (scikit-learn
 cross-validation on the calibration split prefers it
 (`severity.fusion_model: auto`).
 
+**Course:** CS7.404 Digital Image Processing, IIIT Hyderabad · Instructor: Prof. Raghvendra GS
+
+### Start here: the notebook
+
+[`notebooks/rsgar_real_photos.ipynb`](notebooks/rsgar_real_photos.ipynb) runs the finished pipeline on real
+photographs and goes through every deliverable of our proposal: severity maps and regimes, the uniform baseline
+against RSGAR, a check on a photo with no reflection, the comparison of feature families, and the measured results
+on real benchmark photos. It is saved with its outputs, so it can be read on GitHub without running anything. The
+six photos in `examples/real_photos/` are public domain or CC BY (credits in
+[`ATTRIBUTION.md`](examples/real_photos/ATTRIBUTION.md)).
+
+```bash
+pip install -e . jupyter          # plus PyTorch for the deep mode, see below
+jupyter notebook notebooks/rsgar_real_photos.ipynb
+```
+
+### How we used AI
+
+The research design is ours. Our proposal (August 2026) set out the problem, the idea of a per-pixel reflection
+severity map that sets the restoration strength, the five kinds of image cues to study, the research questions and
+the evaluation plan. We then wrote a detailed specification of the modules, equations and experiments. We used
+Claude Code (Anthropic) as an assistant to implement and test that specification, run the experiments, point out
+weak points and suggest fixes when we asked, and draft the report and slides. The complete chat history, with every
+prompt we wrote, is part of our course submission.
+
 ---
 
 ## Pipeline
@@ -64,15 +89,20 @@ rsgar/
 │   ├── visualization/dashboard.py     300-DPI publication figures
 │   ├── calibration.py                 feature normalisation + supervised fusion fitting
 │   ├── tuning.py                      operating-point rule (worst fold + tail share) and simplification
-│   └── pipeline.py                    end-to-end RSGAR class
+│   ├── pipeline.py                    end-to-end RSGAR class
+│   ├── photo.py                       real photos of any size: deep and classical modes, full-size output
+│   └── cli.py                         the `rsgar` command
 ├── scripts/
 │   ├── generate_benchmark_data.py     synthetic benchmark + calibration (calibration split only)
 │   ├── run_pipeline.py                CLI for single images / folders
 │   ├── run_rq_experiments.py          tuning + RQ1–RQ4 experiments (parallel)
 │   └── generate_report_assets.py      figures, LaTeX/Markdown tables, EXPERIMENT_REPORT.md
-├── tests/                             pytest suite (68 tests)
-├── data/                              generated benchmark, calibration (not versioned)
-└── results/                           CSV/JSON results, figures/, tables.tex, EXPERIMENT_REPORT.md
+├── notebooks/rsgar_real_photos.ipynb  the project on real photos, deliverable by deliverable
+├── examples/real_photos/              six freely licensed real photos for the notebook (+ ATTRIBUTION.md)
+├── tests/                             pytest suite
+├── data/                              generated benchmark, calibration, real datasets (not versioned)
+└── results/                           CSV/JSON results, figures/, tables.tex, EXPERIMENT_REPORT.md;
+                                       results/photo_tool/ has the per-photo scores of the rsgar command
 ```
 
 ## Installation
@@ -82,6 +112,67 @@ python -m venv .venv && source .venv/bin/activate      # Python ≥ 3.10 (tested
 pip install -r requirements.txt
 pip install -e .                                        # optional: import rsgar from anywhere
 ```
+
+## Using RSGAR on your own photos (the `rsgar` command)
+
+```bash
+# once: an environment with the exact versions (the saved models are scikit-learn 1.9.1 pickles)
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-lock.txt
+pip install -e .                                                         # installs the `rsgar` command
+pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu   # optional: the deep mode
+
+rsgar --check                            # what is installed and which mode will run
+rsgar photo.jpg                          # -> rsgar_output/photo_rsgar.png
+rsgar photo.jpg -o clean.png             # one photo, named output
+rsgar my_photos/ -o cleaned/ --compare   # a whole folder, plus before | after | map pictures
+rsgar photo.jpg --reference clean.jpg    # also PSNR / SSIM against a reflection-free photo of the scene
+```
+
+`python -m rsgar …` does the same as `rsgar …`. Other options: `--maps` (save the severity map, and in deep
+mode the blend weights, as heat maps), `--mode deep|classical|auto`, `--device cpu|cuda`, `--no-gate`, `-q`.
+A folder run also writes `report.json` (size, mode, time, gate decision and, with `--reference`, the metrics of
+every photo).
+
+**Two modes.** `auto` (the default) picks `deep` when it can run, otherwise `classical`.
+
+| Mode | What it does | Needs |
+|---|---|---|
+| `deep` | The network of Zhu et al. (2024) removes the reflection, and the frozen 2-D isotonic curve blends its output into the photo pixel by pixel, using RSGAR's severity map and Dong et al.'s (2021) reflection map: `out = I + g(S_rsgar, S_dong)(D − I)`. This is the `iso2d` fused pipeline of the confirmatory run, without the DSRNet-based gate (DSRNet needs more than 4 GB at 512 px, and on openrr_test the gate changed one harmful image out of 100). | PyTorch, plus the released weights in `third_party/zhu2024/ckpt/` and `third_party/dong2021/model/` (not in git for licence reasons: `third_party/SOURCES.md` gives the sources and hashes) |
+| `classical` | The frozen RSGAR pipeline, plus the safety gate recalibrated on real photos (`models/safety_gate_rsgar_real_v1.joblib`). When the gate expects harm, the photo is returned unchanged. | only the packages above |
+
+**Any photo size.** Everything was calibrated at 512 px on the longer side, so the photo is restored at that
+size (area downscaling, the same rule as the real-photo evaluations). The change the method made is then
+upsampled and added to the full-size photo (`X + up(r − x)`), so the output keeps the photo's own size and fine
+detail. On the 100 openrr_dev photos (1024 px, development split), upscaling the 512 px result itself cost 2–3
+dB against the reference, while adding the upsampled change kept the gain (deep: +1.80 dB at 512 px, +1.72 dB
+at full size). EXIF orientation is applied, so phone photos come out upright. 8- and 16-bit PNG, JPEG, TIFF,
+BMP and WebP are read.
+
+**Speed and memory.** Deep mode on a laptop CPU takes 11–19 s per photo, whatever the photo's size; most of it
+is Dong et al.'s network (three recurrent passes, about 11 s). With a GPU it takes a few seconds. Peak memory
+was 1.9 GB for an 8-megapixel photo. Classical mode takes about 4 s per photo.
+
+**Does it work on real photos?** We ran the command on the 95 real benchmark photos that have a
+reflection-free reference: SIR2 wild (55), Real20 (20) and Nature (20). Each was scored at its own resolution
+against the reference (`rsgar <folder> --reference <folder>`). None of these photos was used to fit anything
+in either mode. The numbers are descriptive: they were measured after the design was fixed, not as a
+pre-registered test.
+
+| Photos | Mode | Mean PSNR gain over the input | Median | Improved (> 0.1 dB) | Worse by > 1 dB |
+|---|---|---:|---:|---:|---:|
+| Real20 (20) | deep | +3.12 dB | +2.04 dB | 19 | 0 |
+| Nature (20) | deep | +2.99 dB | +2.36 dB | 17 | 0 |
+| SIR2 wild (55) | deep | −0.03 dB | +0.05 dB | 22 | 3 |
+| all 95 | deep | **+1.27 dB** | +0.24 dB | 58 | 3 |
+| all 95 | classical | 0.00 dB | 0.00 dB | 9 | 2 |
+
+The deep mode helps clearly on Real20 and Nature and is roughly neutral on SIR2 wild, whose reflections are
+mostly faint. The classical mode is safe (the gate kept 6 photos unchanged) but rarely helps, as in the
+confirmatory run.
+
+The deep mode reproduces the evaluated pipeline exactly. On openrr_dev photos, the CPU run matches the stored
+GPU outputs to within one 8-bit step, and the fused images agree to about 80 dB PSNR.
 
 ## Reproducing every result
 
@@ -117,6 +208,10 @@ source-level statistics, the per-fold tuning rule or the gradient-boosted
 fusion existed; pieces that a folder does not contain are reported as absent.
 
 ### Real-world images
+
+To simply clean photos, use the `rsgar` command (see [Using RSGAR on your own photos](#using-rsgar-on-your-own-photos-the-rsgar-command)).
+`scripts/run_pipeline.py` is the research script. It runs the classical pipeline only, keeps the downscaled size
+(at most 768 px), and also saves the regime maps and branch outputs.
 
 Put SIR2 (Solid/Postcard/Wild), Real20, Nature, or any folder of photos under
 `data/real/`. Paired layouts (`blended/` + `transmission_layer/`) are detected
@@ -238,6 +333,11 @@ frozen with SHA-256 hashes of every artefact before the confirmatory data existe
 photographs × 5 images (`data/synthetic/confirm`, generated after the freeze) and 100 never-read real pairs
 (OpenRR-5k val 201–300). Everything was run once by `scripts/run_confirmatory.sh` and analysed by
 `scripts/analyse_replication.py`, with five families each at α = 0.01 and a fixed sequence inside each family.
+
+The exact code that ran is the git tag `protocol-v2-frozen` (commit `772acd0`). After the run we added the `rsgar`
+command and removed code comments from `src/rsgar`, so at later commits `python scripts/freeze_protocol.py --check`
+reports `src/rsgar` as changed. The frozen scripts and every other frozen file are still byte-identical. Check out
+the tag to verify the full freeze.
 
 Full results: `results/confirmatory/RESULTS.md`. In short:
 

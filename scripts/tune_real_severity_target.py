@@ -65,7 +65,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import numpy as np  # noqa: E402
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -76,11 +76,6 @@ BORDER = 8
 TAU_HIGH, CLEAN_THR, FP_THR = 0.60, 0.10, 0.17
 PERTURBATIONS = ("none", "geo", "photo", "both")
 MIN_AVAILABLE_MB = 2000
-# Peak amplitude of the smooth local displacement field.  Matched to the residual misalignment that
-# phase correlation finds in 48 x 48 blocks of 30 Nature-*train* pairs after this module's global registration
-# (median 0.25 px, 90th percentile 0.85 px, 95th 1.3 px, one pair with a 90th percentile of 3.8 px): a field with
-# peak U(0, 2) px has a median displacement well below 1 px and a tail of 2-3 px.  Only the capture statistics
-# of training photographs were used, no target or label of any real pair.
 LOCAL_AMP_MAX = 2.0
 
 
@@ -104,9 +99,6 @@ def wait_for_memory(min_mb: float = MIN_AVAILABLE_MB) -> None:
         time.sleep(60)
 
 
-# --------------------------------------------------------------------------
-# perturbations
-# --------------------------------------------------------------------------
 def perturb(t: np.ndarray, kind: str, rng: np.random.Generator) -> Tuple[np.ndarray, Dict[str, Any]]:
     """``T~`` and the parameters that made it (``t``: float RGB in [0,1], H x W x 3)."""
     import cv2
@@ -149,9 +141,6 @@ def perturb(t: np.ndarray, kind: str, rng: np.random.Generator) -> Tuple[np.ndar
     return np.ascontiguousarray(out, np.float32), info
 
 
-# --------------------------------------------------------------------------
-# metrics
-# --------------------------------------------------------------------------
 def image_metrics(est: np.ndarray, truth: np.ndarray) -> Dict[str, float]:
     from scipy.stats import pearsonr, spearmanr
 
@@ -182,7 +171,6 @@ def aggregate(rows: Sequence[Mapping[str, float]]) -> Dict[str, Any]:
         v = v[np.isfinite(v)]
         out[k] = float(v.mean()) if v.size else float("nan")
         out[f"n_{k}"] = int(v.size)
-    # pooled-pixel rates (weighted by counts)
     nh = sum(r["n_high"] for r in rows)
     out["recall_high_pooled"] = (float(sum(r["recall_high"] * r["n_high"] for r in rows if r["n_high"]) / nh)
                                  if nh else float("nan"))
@@ -192,9 +180,6 @@ def aggregate(rows: Sequence[Mapping[str, float]]) -> Dict[str, Any]:
     return out
 
 
-# --------------------------------------------------------------------------
-# worker
-# --------------------------------------------------------------------------
 _CACHE: Dict[str, Any] = {}
 
 
@@ -393,12 +378,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                   f"{p['seconds_per_image']:.2f}s", flush=True)
         return settings[j]
 
-    # 0 + 1: naive and registration
     base = {"register": False, "photometric": "none", "terms": "pair"}
     reg_opts = [dict(base)] + [{**base, "register": True, "registration_method": m, "motion": mo, "highpass_sigma": 8.0}
                                for m, mo in (("ecc", "affine"), ("ecc", "euclidean"), ("auto", "euclidean"))]
     best = step("1_registration", reg_opts)
-    # 2: photometric
     pho_opts = [dict(best)]
     for mode in ("gain", "gain_offset"):
         for space in ("linear", "encoded"):
@@ -406,7 +389,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 pho_opts.append({**best, "photometric": mode, "photometric_space": space, "trim_lo": 0.05,
                                  "trim_hi": th})
     best = step("2_photometric", pho_opts)
-    # 3: tolerant residual / SSIM (location term untouched: maxrf_tolerance = 0)
     tol_opts = [dict(best)]
     for k in (0, 1, 2, 3):
         tol_opts.append({**best, "terms": "tolerant", "shift_radius": k, "veil_mode": "signed", "maxrf_tolerance": 0})
@@ -416,21 +398,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     tol_opts.append({**best, "terms": "tolerant", "shift_radius": k, "veil_mode": vm,
                                      "residual_sigma": sg, "residual_channel": ch, "maxrf_tolerance": 0})
     best = step("3_tolerant_residual", tol_opts)
-    # 4: gradient test
     base_tol = best if best.get("terms") == "tolerant" else {**best, "terms": "tolerant", "shift_radius": 0,
                                                               "veil_mode": "signed"}
     grad_opts = [dict(best)] + [{**base_tol, "maxrf_tolerance": r} for r in (1, 2, 3)]
     best = step("4_gradient_test", grad_opts)
     record["chosen"] = best
 
-    # 5: check set, every perturbation, naive vs chosen (and the cumulative chain of the chosen steps)
     chain = [dict(base)] + [s["chosen"] for s in record["steps"]]
     names = ["0_naive_pair_target"] + [s["step"] for s in record["steps"]]
     res = score_settings(check_ids, PERTURBATIONS, a.seed + 1, chain, a.workers, "check")
     record["check"] = {"settings": chain, "names": names,
                        "results": {k: v["per_setting"] for k, v in res.items()},
                        "gains_both": res["both"]["gains"], "perturbations_both": res["both"]["infos"]}
-    # the same chain on the tuning set for the 'before/after each step' table
     res_t = score_settings(tune_ids, PERTURBATIONS, a.seed, chain, a.workers, "tune-chain")
     record["tune_chain"] = {"names": names, "results": {k: v["per_setting"] for k, v in res_t.items()}}
     record["wall_time_s"] = time.perf_counter() - t_start

@@ -63,27 +63,24 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rsgar import real_data as RD  # noqa: E402
-from rsgar.config import load_config  # noqa: E402
-from rsgar.evaluation import metrics as M  # noqa: E402
+from rsgar import real_data as RD
+from rsgar.config import load_config
+from rsgar.evaluation import metrics as M
 
 MAX_WORKERS_CAP = 4
-RESOLUTION_CHECK_IMAGES = 3      # per subset, hard limit of --resolution-check
+RESOLUTION_CHECK_IMAGES = 3
 RESOLUTION_CHECK_SIDE = 512
-#: Default of ``--max-side`` = the recommendation of ``results/real/resolution_check.json`` (0 = native).
 DEFAULT_MAX_SIDE = 512
 CONST_S = 0.5
-#: Peak resident memory of one worker, from the resolution check of 2026-11-12 (``resolution_check.json``,
-#: ``evidence``): about 0.12 GB for the loaded pipeline plus up to 1.4 GB per megapixel of the photograph.
 WORKER_BASE_GB = 0.12
 WORKER_GB_PER_MEGAPIXEL = 1.4
-MEMORY_SCAN_ABOVE = 768          # the sizes are only scanned for native runs and caps above this many pixels
+MEMORY_SCAN_ABOVE = 768
 
 INPUT, RSGAR_MAIN, CONST, LI_BROWN, YANG = ("Input", "RSGAR", "Uniform RSGAR-ops S≡0.5", "Li & Brown 2014",
                                             "Yang 2019")
 METHODS = (INPUT, RSGAR_MAIN, CONST, LI_BROWN, YANG)
-METRICS = ("PSNR", "SSIM", "PSNR_masked", "SSIM_masked", "SI", "NCC", "LMSE")       # the seven of the plan
-EXTRA_METRICS = ("PSNR_outside", "SSIM_outside")                                    # "no harm" outside the mask
+METRICS = ("PSNR", "SSIM", "PSNR_masked", "SSIM_masked", "SI", "NCC", "LMSE")
+EXTRA_METRICS = ("PSNR_outside", "SSIM_outside")
 LOWER_IS_BETTER = ("LMSE",)
 ID_FIELDS = ("subset", "dataset", "collection", "image", "scene", "method")
 INFO_FIELDS = ("H", "W", "native_H", "native_W", "scale", "has_reflection", "mask_pixels", "mask_fraction",
@@ -91,9 +88,6 @@ INFO_FIELDS = ("H", "W", "native_H", "native_W", "scale", "has_reflection", "mas
 CSV_FIELDS = ID_FIELDS + METRICS + EXTRA_METRICS + INFO_FIELDS
 
 
-# ==========================================================================
-# Per-image work
-# ==========================================================================
 def score(out: np.ndarray, target: np.ndarray, mixture: np.ndarray) -> Dict[str, float]:
     """The seven metrics of the plan plus the two outside-mask values for one output.
 
@@ -166,9 +160,6 @@ def evaluate_record(model, cfg: Mapping, rec: RD.RealRecord, methods: Sequence[s
     return rows
 
 
-# ==========================================================================
-# Workers
-# ==========================================================================
 _STATE: Dict[str, object] = {}
 
 
@@ -187,7 +178,7 @@ def _init_worker(cfg: Mapping, cal_path: Optional[str]):
     import cv2
     cv2.setNumThreads(1)
     warnings.filterwarnings("ignore")
-    try:                                   # BLAS / OpenMP pools were sized before the fork: one thread per worker
+    try:
         from threadpoolctl import threadpool_limits
         _STATE["thread_limit"] = threadpool_limits(limits=1)
     except Exception:
@@ -209,7 +200,7 @@ def _task(args) -> Dict:
 
 def _peak_rss_mb() -> float:
     import resource
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0     # Linux: kilobytes
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
 
 
 def _task_resolution(args) -> Dict:
@@ -223,9 +214,6 @@ def _task_resolution(args) -> Dict:
             "peak_rss_mb": round(_peak_rss_mb(), 1), "rss_before_image_mb": round(rss0, 1)}
 
 
-# ==========================================================================
-# Aggregation
-# ==========================================================================
 def _finite(v) -> bool:
     try:
         return v is not None and math.isfinite(float(v))
@@ -316,9 +304,6 @@ def summary_markdown(summary: Mapping) -> str:
     return "\n".join(lines)
 
 
-# ==========================================================================
-# Run
-# ==========================================================================
 def sha256_file(path: os.PathLike) -> Optional[str]:
     p = Path(path)
     if not p.is_file():
@@ -341,7 +326,7 @@ def resolve_calibration(calibration: Optional[os.PathLike]) -> Tuple[Optional[st
     else:
         cand = ROOT / "data" / "calibration" / "severity_calibration.json"
         path, used = (cand, str(cand)) if cand.is_file() else (Path(DEFAULT_CALIBRATION), None)
-    try:                                   # the tree models are stored next to the JSON, referenced by file name
+    try:
         with open(path) as f:
             names = sorted({str(m["file"]) for m in (json.load(f).get("hgb_models") or {}).values()
                             if isinstance(m, Mapping) and m.get("file")})
@@ -481,7 +466,7 @@ def run(config: os.PathLike = ROOT / "results" / "tuned_config.yaml", data: os.P
     header = _header(config, cfg, cal_record, data, max_side, max_images, workers, methods)
     order = list(dict.fromkeys(e.subset for e in entries))
     out = Path(out) if out is not None else None
-    if out is not None:                      # config and calibration are on record before the first image
+    if out is not None:
         write_json(out / "summary.json", {**header, "status": "running", "subsets": {}, "pooled": {}})
 
     files, writers = {}, {}
@@ -536,9 +521,6 @@ def run(config: os.PathLike = ROOT / "results" / "tuned_config.yaml", data: os.P
     return {**summary, "rows": rows}
 
 
-# ==========================================================================
-# Resolution check
-# ==========================================================================
 def resolution_check(config: os.PathLike, data: os.PathLike, out: os.PathLike, images_per_subset: int = 3,
                      subsets: Optional[Sequence[str]] = None, calibration: Optional[os.PathLike] = None,
                      side: int = RESOLUTION_CHECK_SIDE) -> Dict:
@@ -610,8 +592,6 @@ def resolution_check(config: os.PathLike, data: os.PathLike, out: os.PathLike, i
     return report
 
 
-#: Recommendation recorded in ``resolution_check.json``.  Written after the check of 2026-11-12 (15 images);
-#: the numbers it rests on are in that file (``evidence``, ``per_subset``, ``per_image``).
 RECOMMENDATION = {
     "max_side_default": DEFAULT_MAX_SIDE,
     "setting": f"max_side_{DEFAULT_MAX_SIDE}",

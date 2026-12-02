@@ -52,13 +52,10 @@ RULE = ("max mean global PSNR subject to, in every one of {n_folds} source-group
         "the smallest summed relative excess over the two limits")
 RULE_ID = "worst_fold_tail"
 
-DEFAULT_MAX_LOW_LOSS = 1.0      # dB
-DEFAULT_MAX_TAIL_SHARE = 0.10   # config key: tuning.max_tail_share
-# values of restoration.high_operator that the grid may search (the same tuple as
-# rsgar.restoration.regime_operators.HIGH_OPERATORS; "yang" = severity-weighted Yang et al. 2019 solve)
+DEFAULT_MAX_LOW_LOSS = 1.0
+DEFAULT_MAX_TAIL_SHARE = 0.10
 HIGH_OPERATORS = ("native", "li_brown", "yang")
 
-#: keys that :func:`fold_statistics` returns; they appear in every candidate / variant record
 FOLD_STAT_KEYS = ("fold_low_loss", "fold_tail_share", "fold_n_low", "fold_n_tail", "worst_fold_low_loss",
                   "worst_fold_tail_share", "admissible_mean_loss", "admissible_tail", "admissible", "violation")
 
@@ -334,7 +331,7 @@ def select_operating_point(rows: Sequence[Mapping], n_configs: int, n_folds: int
     for c in range(n_configs):
         cand = candidates[c] if candidates is not None else None
         psnr = column(c, "PSNR")
-        loss = in_low - column(c, "PSNR_low")                     # per-image low-severity loss (NaN: no low region)
+        loss = in_low - column(c, "PSNR_low")
         finite = loss[np.isfinite(loss)]
         table.append({"index": c, "setting": _plain(cand) if cand is not None else None,
                       "high_operator": _high_operator(cand),
@@ -363,7 +360,7 @@ def select_operating_point(rows: Sequence[Mapping], n_configs: int, n_folds: int
     chosen = table[selected]
     setting = copy.deepcopy(chosen["setting"]) if chosen["setting"] is not None else {}
     nested = setting.get("restoration")
-    if not (isinstance(nested, Mapping) and "high_operator" in nested):     # nested form already carries it
+    if not (isinstance(nested, Mapping) and "high_operator" in nested):
         setting["high_operator"] = chosen["high_operator"]
     return {"folds": folds, "table": table, "selected": int(selected), "chosen": copy.deepcopy(chosen),
             "selected_setting": setting, "selected_high_operator": chosen["high_operator"],
@@ -376,7 +373,6 @@ def select_operating_point(rows: Sequence[Mapping], n_configs: int, n_folds: int
                                 max_tail_share=max_tail_share)}
 
 
-# ---------------------------------------------------------------- simplification selector
 SIMPLIFY_RULE = ("first variant in simplicity order whose mean global PSNR is within {tol:g} dB of the best variant "
                  "and which, in every one of {n_folds} source-grouped folds, has a mean low-severity PSNR loss "
                  "<= {max_loss:g} dB and a share of images losing more than {tail_loss:g} dB <= {max_tail_share:g}; "
@@ -535,7 +531,7 @@ def select_simplest_variant(variants: Mapping[str, Mapping[str, Sequence[float]]
     finite_names = [n for n in names if np.isfinite(stats[n]["PSNR"])]
     if not finite_names:
         raise ValueError("select_simplest_variant: no variant has a finite mean PSNR")
-    best = max(finite_names, key=lambda n: stats[n]["PSNR"])     # first of equals (dict order)
+    best = max(finite_names, key=lambda n: stats[n]["PSNR"])
     best_psnr = stats[best]["PSNR"]
     ref_psnr = stats[reference]["PSNR"]
     for n in names:

@@ -72,13 +72,10 @@ DEFAULT_MODEL_CONFIG: Dict[str, Any] = {
     "context": True,
     "context_reduction": 4,
 }
-MAX_PARAMETERS = 3_000_000          # "at most about 3 M" (plan step 10)
+MAX_PARAMETERS = 3_000_000
 CHECKPOINT_FORMAT = 1
 
 
-# --------------------------------------------------------------------------
-# network
-# --------------------------------------------------------------------------
 class ConvBNAct(nn.Sequential):
     """``3 x 3`` convolution (no bias) - BatchNorm - SiLU."""
 
@@ -176,9 +173,6 @@ def build_model(config: Optional[Mapping[str, Any]] = None) -> SeverityUNet:
                         int(cfg.get("context_reduction", 4)))
 
 
-# --------------------------------------------------------------------------
-# checkpoint
-# --------------------------------------------------------------------------
 def save_severity_model(path: Union[str, Path], model: nn.Module, config: Mapping[str, Any]) -> Path:
     """Write ``{"state_dict", "config_json", "format"}`` to ``path``.
 
@@ -212,9 +206,6 @@ def load_severity_model(path: Union[str, Path], device: Union[str, torch.device]
     return model, config
 
 
-# --------------------------------------------------------------------------
-# inference
-# --------------------------------------------------------------------------
 def _as_rgb01(image: np.ndarray) -> np.ndarray:
     """``H x W`` / ``H x W x {1,3,4}``, uint8 / uint16 / float -> float32 ``H x W x 3`` in ``[0,1]``."""
     a = np.asarray(image)
@@ -289,9 +280,6 @@ def apply_severity_floor(s: np.ndarray, floor: float) -> np.ndarray:
     return np.clip((s - f) / (1.0 - f), 0.0, 1.0).astype(np.float32)
 
 
-# --------------------------------------------------------------------------
-# source-grouped split (NumPy only)
-# --------------------------------------------------------------------------
 def source_grouped_split(sources: Sequence[str], val_fraction: float = 0.15, seed: int = 0) -> Dict[str, Any]:
     """Hold out ``val_fraction`` of the *distinct sources* for validation.
 

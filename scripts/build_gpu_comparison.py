@@ -64,7 +64,6 @@ DIGITS = {"SSIM": 4, "SSIM_masked": 4, "SI": 4, "NCC": 4, "LMSE": 4}
 LOWER_IS_BETTER = ("LMSE",)
 NOTES_MARKER = "<!-- TABLES -->"
 
-# key, label, source key, method name in the source file
 ARMS_L = (("input", "Input unchanged", "input"),
           ("classical", "RSGAR, classical estimator", "rsgar_classical"),
           ("learned", "RSGAR + learned estimator", "rsgar_learned"),
@@ -86,8 +85,6 @@ DEEP_NAMES = {"dsrnet": "DSRNet, Hu & Guo, ICCV 2023 (checkpoint retrained by th
 SRC = {**{k: "L" for k, _, _ in ARMS_L}, **{k: "D" for k, _, _ in ARMS_D}, "main": "M", "committed": "C"}
 DEEP = tuple(k for k, _, _ in ARMS_D)
 
-# what docs/DEEP_BASELINES.md and third_party/SOURCES.md record (third_party/ is git-ignored); the commit is
-# compared with ``git rev-parse HEAD`` of the clone when the clone is present
 DEEP_SOURCES = {
     "dsrnet": {"repo": "https://github.com/hainuo-wang/XReflection", "dir": "third_party/dsrnet",
                "commit": "38512e1e9854a497122142d012fce01bfaa93b4d",
@@ -101,7 +98,6 @@ DEEP_SOURCES = {
                 "commit": "a03dac9bcf80656656ceb08693aff5d97ac7aa81",
                 "weights": "in the repository: ckpt/RR.pth, ckpt/RD.pth", "licence": "none stated"},
 }
-# contrasts whose numbers the hand-written text may cite (first minus second)
 WANTED_CONTRASTS = {("learned", "classical"), ("learned_base", "classical"), ("classical", "input"),
                     ("learned", "input"), ("oracle", "classical"), ("oracle", "learned"), ("main", "input"),
                     ("learned", "main"), ("dsrnet", "input"), ("dong2021", "input"), ("zhu2024", "input"),
@@ -113,9 +109,6 @@ DEEP_MAPS = (("dsrnet", "reflection", "DSRNet: channel max of abs(predicted refl
              ("zhu2024", "location", "Zhu et al.: location map of the detector"))
 
 
-# ==========================================================================
-# small helpers
-# ==========================================================================
 def num(v) -> float:
     try:
         x = float(v)
@@ -191,9 +184,6 @@ def table(header: Sequence[str], rows: Sequence[Sequence[str]], align: Optional[
     return "\n".join(["| " + " | ".join(header) + " |", line] + ["| " + " | ".join(r) + " |" for r in rows])
 
 
-# ==========================================================================
-# loading: every arm becomes {image key: {metric: float, "cluster": str}}
-# ==========================================================================
 Arm = Dict[Any, Dict[str, Any]]
 
 
@@ -280,9 +270,6 @@ def _contrast(a: Arm, b: Arm, keys: Sequence, metric: str) -> Optional[Dict[str,
             "p_wilcoxon": pc["p_cluster"]}
 
 
-# ==========================================================================
-# the document
-# ==========================================================================
 def build(args) -> str:
     L_dir, D_dir, M_real = Path(args.learned_dir), Path(args.deep_dir), Path(args.main_real_dir)
     files_used: List[Path] = []
@@ -291,7 +278,6 @@ def build(args) -> str:
         files_used.append(Path(p))
         return Path(p)
 
-    # ---------------------------------------------------------------- synthetic
     pair_same = {s: s for s in STRATA}
     l_syn_rows = read_csv(use(L_dir / "restoration_synthetic_per_image.csv"))
     syn = synthetic_arms(l_syn_rows, {k: m for k, _, m in ARMS_L}, "image_id", pair_same,
@@ -320,7 +306,7 @@ def build(args) -> str:
         checks.append(("synthetic test: strata of [M] against the pair-target strata of [L] (input rows)", n, d_pair))
         if d_pair < 1e-6:
             syn["main"] = m_syn["main"]
-        else:                                    # keep the global values, drop strata that are not comparable
+        else:
             syn["main"] = {k: {**v, **{s: float("nan") for s in STRATA}} for k, v in m_syn["main"].items()}
     if c_syn.get("input"):
         legacy = tuple(s + "_legacy" for s in STRATA)
@@ -329,7 +315,6 @@ def build(args) -> str:
                        n, d))
         syn["committed"] = c_syn["committed"]
 
-    # ---------------------------------------------------------------- real
     l_real_rows = read_csv(use(L_dir / "restoration_real_per_image.csv"))
     real = real_arms(l_real_rows, {k: m for k, _, m in ARMS_L if k != "oracle_legacy"})
     d_real_rows = read_csv(use(D_dir / "real_per_image.csv"))
@@ -362,10 +347,9 @@ def build(args) -> str:
       "section 7.1. Tables and statistics (sections 2 to 8) are computed by that script; section 1 and the "
       f"sections after 8 are hand-written (`{rel(notes_path)}`). dB values are means over images.\n")
     head_idx = len(out)
-    w("")                                        # the hand-written head; filled in at the end (tokens)
+    w("")
     tokens: Dict[str, str] = {}
 
-    # ---------------------------------------------------------------- 2. rows
     run_info = read_json(use(L_dir / "run_info.json"))
     op_doc = read_json(use(L_dir / "operating_point.json"))
     train_cfg = read_json(use(L_dir / "train_config.json"))
@@ -414,7 +398,6 @@ def build(args) -> str:
                  "calibration before the changes of 2026-11-12; synthetic only; that file has no masked metrics"])
     w(table(["Row", "Src", "What it is"], rows, ["l", "l", "l"]) + "\n")
 
-    # ---------------------------------------------------------------- 3. table 1
     syn_order = ["input", "classical", "learned", "learned_base", "oracle", "oracle_legacy", *DEEP, "main",
                  "committed"]
     syn_order = [k for k in syn_order if syn.get(k)]
@@ -475,7 +458,6 @@ def build(args) -> str:
     w("Columns read: [L] `PSNR_low_legacy`, `PSNR_med_legacy`, `PSNR_high_legacy`; [D] and [C] `PSNR_low`, "
       "`PSNR_med`, `PSNR_high`.\n")
 
-    # ---------------------------------------------------------------- 4. table 2
     real_order = [k for k in ("input", "classical", "learned", "learned_base", "oracle", *DEEP, "main")
                   if real.get(k)]
     full_arms = [k for k in ("input", *DEEP, "main") if (real.get(k) or k == "input")]
@@ -536,7 +518,6 @@ def build(args) -> str:
     w("Columns read: the columns of the same names in [L] `restoration_real_per_image.csv`, [D] "
       "`real_per_image.csv` and [M] `results/real/<subset>.csv`.\n")
 
-    # ---------------------------------------------------------------- 5. maps
     w("## 5. Severity-map quality\n")
     sev_rows = read_csv(use(L_dir / "severity_metrics_synthetic.csv"))
     dmap_rows = read_csv(use(D_dir / "map_metrics_synthetic.csv"))
@@ -651,7 +632,6 @@ def build(args) -> str:
           "defined):\n")
         w(table(["Contrast", "PLCC", "Spearman"], body, ["l", "l", "l"]) + "\n")
 
-    # ---------------------------------------------------------------- 6. statistics
     w("## 6. Paired statistics\n")
     w("Mean paired difference (first row named minus second), 95 % cluster-bootstrap CI of that mean, two-sided "
       "sign-flip p-value on cluster means (`cluster_sign_flip_test`), and the share of images where the first "
@@ -728,7 +708,6 @@ def build(args) -> str:
     w(table(["Set", "oracle - classical, PSNR_masked", "learned - classical", "share", "oracle - classical, PSNR",
              "learned - classical", "share"], gaps, ["l"] + ["r"] * 6) + "\n")
 
-    # ---------------------------------------------------------------- 7. provenance
     w("## 7. Provenance\n")
     w("### 7.1 Source keys\n")
     w(table(["Key", "Files", "Written by", "Rows used (`method` column)"], [
@@ -845,7 +824,6 @@ def build(args) -> str:
       f"{', '.join(str(x) for x in (deep_sum.get('max_side') or []))} px, "
       f"{len(deep_sum.get('failures') or [])} failed images.\n")
 
-    # ---------------------------------------------------------------- 8. checks
     w("## 8. Consistency checks made by this build\n")
     w("The input-unchanged rows do not depend on any method, so two evaluation scripts that load the same "
       "images and use the same metric code must agree on them exactly.\n")
@@ -860,7 +838,6 @@ def build(args) -> str:
     w(table(["Set", "Expected", "[L] input rows", "[D] input rows", "Images every row has"], body,
             ["l", "r", "r", "r", "r"]) + "\n")
 
-    # ---------------------------------------------------------------- values for the hand-written text
     def put_contrasts(scope: str, arms: Mapping[str, Arm], keys: Sequence, names: Sequence[str]) -> None:
         for a in names:
             for b in names:

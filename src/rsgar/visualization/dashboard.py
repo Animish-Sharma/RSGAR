@@ -15,12 +15,11 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
-from matplotlib.patches import Rectangle  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import Rectangle
 
-# Categorical slots (validated order) and fixed entity → colour mapping
 SLOTS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 NEUTRAL = "#8a8984"
 TEXT = "#0b0b0b"
@@ -81,9 +80,6 @@ def _zoom_inset(ax, img, box: Tuple[int, int, int], color: str):
         sp.set_linewidth(1.2)
 
 
-# ==========================================================================
-# Main pipeline demonstration grid
-# ==========================================================================
 def pipeline_grid(rows: Sequence[Mapping], path: Path, family_labels: Mapping[str, str]) -> Path:
     """Each row dict: input, features{fam: map}, S, S_gt, uniform, rsgar, gt, clean_box, dirty_box, title."""
     setup_style()
@@ -131,9 +127,6 @@ def pipeline_grid(rows: Sequence[Mapping], path: Path, family_labels: Mapping[st
     return _save(fig, path)
 
 
-# ==========================================================================
-# Pareto frontier
-# ==========================================================================
 def pareto_plot(curves: Mapping[str, Sequence[Tuple[float, float, str]]], path: Path,
                 xlabel: str, ylabel: str, title: str, points: Optional[Mapping[str, Tuple[float, float]]] = None) -> Path:
     """``curves``: name → list of (x, y, label) operating points (drawn as a line)."""
@@ -158,9 +151,6 @@ def pareto_plot(curves: Mapping[str, Sequence[Tuple[float, float, str]]], path: 
     return _save(fig, path)
 
 
-# ==========================================================================
-# Bars / scatter / boxplots
-# ==========================================================================
 def ranked_bars(labels: Sequence[str], values: Sequence[float], path: Path, xlabel: str, title: str,
                 highlight: Optional[Sequence[str]] = None, errors: Optional[Sequence[float]] = None,
                 ref_line: Optional[Tuple[float, str]] = None) -> Path:

@@ -15,9 +15,9 @@ from rsgar.severity_target import pair_severity_target
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
-TAU = 0.9            # transmittance of the simulated pane: I = TAU * T + R in linear light
-E_T, E_R = 1.1, 1.25  # exposure factors of the raw transmission / reflection frames relative to the mixture
-A_TRUE, B_TRUE = TAU / E_T, 1.0 / E_R   # the gains the fit has to recover
+TAU = 0.9
+E_T, E_R = 1.1, 1.25
+A_TRUE, B_TRUE = TAU / E_T, 1.0 / E_R
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +56,7 @@ def _save(path, srgb, rng=None, noise=0.004):
 def _layers():
     """True layers in linear light, in the mixture frame: transmission (as seen without glass) and reflection."""
     from skimage import data
-    t = srgb_to_linear(to_float(data.coffee()))                                    # 400 x 600
+    t = srgb_to_linear(to_float(data.coffee()))
     r = to_float(data.rocket())[:400, :600]
     r = 0.5 * srgb_to_linear(cv2.GaussianBlur(r, (0, 0), 1.0))
     return t.astype(np.float32), r.astype(np.float32)
@@ -99,9 +99,6 @@ def registered(rc, tmp_path_factory):
     return {"base": base, "truth": truth, "summary": summary, "meta": meta}
 
 
-# --------------------------------------------------------------------------
-# the main path: alignment, gains, crop, loader, severity, record
-# --------------------------------------------------------------------------
 def test_recovers_the_known_homography_and_shift(rc, registered):
     meta, truth = registered["meta"], registered["truth"]
     shape = tuple(meta["working_shape"])
@@ -109,8 +106,8 @@ def test_recovers_the_known_homography_and_shift(rc, registered):
     at = meta["alignment"]["transmission"]
     assert at["status"] == "ok" and at["method"] == "ecc" and at["motion"] == "homography"
     err_t = rc.corner_shift(np.array(at["homography"]), shape, ref=truth["g_t"])
-    assert err_t["max"] < 0.3, err_t                                    # sub-pixel at every corner
-    assert rc.corner_shift(truth["g_t"], shape)["max"] > 3.0            # ... of a shift of several pixels
+    assert err_t["max"] < 0.3, err_t
+    assert rc.corner_shift(truth["g_t"], shape)["max"] > 3.0
     assert at["zncc_after"] > at["zncc_before"] + 0.05
     ar = meta["alignment"]["reflection"]
     assert ar["status"] == "ok" and ar["motion"] == "translation"
@@ -125,7 +122,7 @@ def test_recovers_the_exposure_gains(registered):
     assert g["reflection"] == pytest.approx(B_TRUE, rel=0.03)
     assert g["applied"] is True and g["per_channel"] is False and g["reflection_weak"] is False
     res = registered["meta"]["residuals"]
-    assert res["after_registration"]["mean_abs_levels"] < 3.0       # the noise of three 8-bit frames remains
+    assert res["after_registration"]["mean_abs_levels"] < 3.0
     assert res["after_registration"]["mean_abs_levels"] < 0.25 * res["before_registration"]["mean_abs_levels"]
 
 
@@ -146,14 +143,12 @@ def test_output_is_the_loader_layout_and_matches_the_true_layers(rc, registered)
     c = meta["crop"]
     sl = (slice(c["y0"], c["y1"]), slice(c["x0"], c["x1"]))
     assert (c["y1"] - c["y0"], c["x1"] - c["x0"]) == tuple(meta["output_shape"])
-    assert 380 <= meta["output_shape"][0] <= 400 and 580 <= meta["output_shape"][1] <= 600   # a few px lost
-    # the written layers are the true ones of the mixture frame: I, TAU * T and R (I = T + R in linear light)
+    assert 380 <= meta["output_shape"][0] <= 400 and 580 <= meta["output_shape"][1] <= 600
     assert _psnr(rec.mixture, linear_to_srgb(truth["i"])[sl]) > 40
     assert _psnr(rec.transmission, linear_to_srgb(TAU * truth["t"])[sl]) > 36
     assert _psnr(rec.reflection, linear_to_srgb(truth["r"])[sl]) > 34
     model = linear_to_srgb(np.clip(srgb_to_linear(rec.transmission) + srgb_to_linear(rec.reflection), 0, 1))
     assert np.mean(np.abs(model - rec.mixture)) * 255 < 3.0
-    # without registration the transmission would be far off
     raw_t = RD.read_rgb(base / "raw" / "desk__a" / "transmission.png")
     assert _psnr(raw_t[sl], linear_to_srgb(TAU * truth["t"])[sl]) < 30
 
@@ -168,7 +163,6 @@ def test_severity_map_belongs_to_the_written_pair(registered):
     assert np.abs(sev.astype(np.float64) / 65535.0 - want).max() < 1e-4
     assert meta["severity"]["mean"] == pytest.approx(float(want.mean()), abs=1e-4)
     assert 0.05 < want.mean() < 0.9 and meta["severity"]["params"] == "defaults"
-    # ... and it sees the reflection: it correlates with the written reflection layer
     mag = cv2.GaussianBlur(np.sqrt((rec.reflection ** 2).mean(axis=2)), (0, 0), 4.0)
     assert np.corrcoef(want.ravel(), mag.ravel())[0, 1] > 0.5
 
@@ -202,12 +196,9 @@ def test_existing_scene_is_skipped_unless_overwrite(rc, registered):
     again = rc.run(base / "raw", base / "real", "captured", max_side=None)
     assert again["counts"] == {"skipped": 1} and f.read_bytes() == before
     redo = rc.run(base / "raw", base / "real", "captured", max_side=None, overwrite=True)
-    assert redo["counts"] == {"ok": 1} and f.read_bytes() == before            # deterministic
+    assert redo["counts"] == {"ok": 1} and f.read_bytes() == before
 
 
-# --------------------------------------------------------------------------
-# options: working size, feature alignment, fallback, gains
-# --------------------------------------------------------------------------
 def test_max_side_registers_at_the_working_size_and_warps_at_native(rc, tmp_path):
     truth = make_scene(tmp_path / "raw", "s1", seed=3)
     res = rc.register_scene(tmp_path / "raw" / "s1", max_side=300)
@@ -217,7 +208,7 @@ def test_max_side_registers_at_the_working_size_and_warps_at_native(rc, tmp_path
     assert res["mixture"].shape == res["transmission"].shape == res["reflection"].shape
     assert res["severity"].shape == res["mixture"].shape[:2]
     a = rc.scale_matrix((400, 600), (200, 300))
-    g_work = a @ truth["g_t"] @ np.linalg.inv(a)                         # the true warp in working coordinates
+    g_work = a @ truth["g_t"] @ np.linalg.inv(a)
     err = rc.corner_shift(np.array(meta["alignment"]["transmission"]["homography"]), (200, 300), ref=g_work)
     assert err["max"] < 0.3, err
     assert meta["gains"]["transmission"] == pytest.approx(A_TRUE, rel=0.02)
@@ -251,7 +242,6 @@ def test_auto_falls_back_to_features_when_ecc_fails(rc, tmp_path, monkeypatch):
     assert [c.get("method") for c in at["candidates"]] == ["ecc", "features"] and "error" in at["candidates"][0]
     assert rc.corner_shift(np.array(at["homography"]), (400, 600), ref=truth["g_t"])["max"] < 1.0
     assert res["meta"]["alignment"]["reflection"]["status"] == "identity"
-    # method="ecc" has no fallback: the scene fails
     with pytest.raises(rc.CaptureError, match="could not be aligned"):
         rc.register_scene(tmp_path / "raw" / "s1", method="ecc", max_side=None)
 
@@ -263,18 +253,17 @@ def test_ecc_align_and_motion_models(rc):
                       ("euclidean", _homography(2.0, 1.0, 0.6, 0.0)),
                       ("affine", _homography(-2.0, 3.0, -0.4, 0.0)),
                       ("homography", _homography(4.0, -1.0, 0.3, 4e-6))):
-        moving = 0.7 * _place(img, g) + 0.1                              # gain and offset: ECC is invariant
+        moving = 0.7 * _place(img, g) + 0.1
         h, info = rc.ecc_align(img, moving, motion)
         assert rc.corner_shift(h, img.shape, ref=g)["max"] < 0.15, motion
         assert info["ecc_cc"] > 0.99 and info["level_models"][-1] == motion and info["level_models"][0] == "translation"
     with pytest.raises(ValueError):
         rc.ecc_align(img, img, "projective")
-    h, info = rc.align(img, img)                                          # already aligned: identity, accepted
+    h, info = rc.align(img, img)
     assert info["status"] == "ok" and rc.corner_shift(h, img.shape)["max"] < 0.05
     flat = np.full_like(img, 0.5)
-    h, info = rc.align(img, flat)                                         # nothing to align to
+    h, info = rc.align(img, flat)
     assert info["status"] == "identity" and np.array_equal(h, np.eye(3))
-    # a "registration" that moves the image by a quarter of its width is not admissible
     far = _place(img, np.array([[1, 0, 150.0], [0, 1, 0], [0, 0, 1.0]]))
     assert rc.align(img, far, method="features")[1]["status"] == "identity"
 
@@ -285,22 +274,19 @@ def test_fit_gains_is_robust_and_handles_weak_reflection(rc):
     r = (rng.uniform(0, 0.25, (64, 64, 3)) * (rng.uniform(0, 1, (64, 64, 1)) > 0.3)).astype(np.float32)
     y = 0.8 * t + 1.2 * r + rng.normal(0, 0.002, t.shape).astype(np.float32)
     out = y.copy()
-    bad = rng.uniform(0, 1, y.shape[:2]) < 0.10                           # 10 % gross outliers
+    bad = rng.uniform(0, 1, y.shape[:2]) < 0.10
     out[bad] += rng.uniform(0.1, 0.3, (int(bad.sum()), 3)).astype(np.float32)
     g = rc.fit_gains(np.clip(out, 0, 1), t, r)
     assert g["transmission"] == pytest.approx(0.8, rel=0.01) and g["reflection"] == pytest.approx(1.2, rel=0.02)
     plain = np.linalg.lstsq(np.stack([t.ravel(), r.ravel()], 1), np.clip(out, 0, 1).ravel(), rcond=None)[0]
-    assert abs(plain[0] - 0.8) > abs(g["transmission"] - 0.8)             # ordinary least squares is worse
-    # per-channel gains (tinted glass)
+    assert abs(plain[0] - 0.8) > abs(g["transmission"] - 0.8)
     tint = np.array([0.9, 0.8, 0.6], np.float32)
     gc = rc.fit_gains(tint * t + r, t, r, per_channel=True)
     assert gc["per_channel"] and np.allclose(gc["transmission"], tint, rtol=0.01)
     assert np.allclose(gc["reflection"], 1.0, rtol=0.02)
-    # a black reflection frame cannot determine b: fixed at 1
     gw = rc.fit_gains(0.85 * t, t, np.zeros_like(t))
     assert gw["reflection_weak"] and gw["reflection"] == 1.0 and gw["transmission"] == pytest.approx(0.85, rel=1e-3)
     assert rc.fit_gains(0.85 * t, t, None)["transmission"] == pytest.approx(0.85, rel=1e-3)
-    # saturated pixels and the invalid area are left out
     sat = t.copy()
     sat[:32] = 1.0
     valid = np.ones((64, 64), bool)
@@ -308,14 +294,14 @@ def test_fit_gains_is_robust_and_handles_weak_reflection(rc):
     gs = rc.fit_gains(np.clip(0.9 * sat + r, 0, 1), sat, r, valid=valid)
     assert gs["n_pixels"] <= 32 * 56 and gs["transmission"] == pytest.approx(0.9, rel=0.01)
     with pytest.raises(rc.CaptureError):
-        rc.fit_gains(np.ones_like(t), np.ones_like(t), r)                 # everything saturated
+        rc.fit_gains(np.ones_like(t), np.ones_like(t), r)
 
 
 def test_no_gain_writes_the_layers_as_shot(rc, tmp_path):
     truth = make_scene(tmp_path / "raw", "s1", seed=6)
     res = rc.register_scene(tmp_path / "raw" / "s1", max_side=None, normalise_gain=False)
     assert res["meta"]["gains"]["applied"] is False
-    assert res["meta"]["gains"]["transmission"] == pytest.approx(A_TRUE, rel=0.02)       # still estimated
+    assert res["meta"]["gains"]["transmission"] == pytest.approx(A_TRUE, rel=0.02)
     c = res["meta"]["crop"]
     sl = (slice(c["y0"], c["y1"]), slice(c["x0"], c["x1"]))
     assert _psnr(res["transmission"], linear_to_srgb(np.clip(E_T * truth["t"], 0, 1))[sl]) > 33
@@ -335,14 +321,11 @@ def test_common_valid_crop(rc):
         rc.common_valid_crop(np.zeros((40, 60), bool))
 
 
-# --------------------------------------------------------------------------
-# repeat-frame check
-# --------------------------------------------------------------------------
 def test_repeat_check_thresholds(rc):
     from skimage import data
     rng = np.random.default_rng(0)
     first = srgb_to_linear(to_float(data.coffee()))
-    noisy = lambda x: np.clip(x + rng.normal(0, 0.002, x.shape), 0, 1).astype(np.float32)   # noqa: E731
+    noisy = lambda x: np.clip(x + rng.normal(0, 0.002, x.shape), 0, 1).astype(np.float32)
     ok = rc.repeat_check(first, noisy(first))
     assert ok["passed"] and ok["status"] == "passed" and ok["shift_px"] < 0.05 and ok["reasons"] == []
     assert ok["thresholds"] == {"max_shift_px": 0.5, "max_gain_deviation": 0.03, "max_diff_levels": 2.0}
@@ -353,10 +336,10 @@ def test_repeat_check_thresholds(rc):
     assert not dim["passed"] and dim["gain"] == pytest.approx(0.92, abs=0.01) and dim["shift_px"] < 0.1
     assert any("level ratio" in r for r in dim["reasons"])
     changed = first.copy()
-    changed[100:300, 150:450] = 0.5                                       # something entered the scene
+    changed[100:300, 150:450] = 0.5
     obj = rc.repeat_check(first, changed)
     assert not obj["passed"] and any("difference" in r for r in obj["reasons"])
-    assert rc.repeat_check(first, noisy(0.92 * first), max_gain=0.1, max_diff=10)["passed"]   # thresholds are options
+    assert rc.repeat_check(first, noisy(0.92 * first), max_gain=0.1, max_diff=10)["passed"]
     assert not rc.repeat_check(first, first[:-2])["passed"]
 
 
@@ -372,7 +355,6 @@ def test_failed_repeat_rejects_the_scene_unless_kept(rc, tmp_path):
     assert not (out / "meta" / "moved.json").exists()
     assert "repeat-frame check" in next(ln["reason"] for ln in summary["scenes"] if ln["scene"] == "moved")
     assert json.loads((out / "meta" / "norepeat.json").read_text())["repeat_check"]["status"] == "missing"
-    # --keep-failed writes it, marked; --require-repeat rejects the scene without a repeat frame
     kept = rc.run(tmp_path / "raw", tmp_path / "real", "kept", max_side=300, keep_failed=True, require_repeat=True)
     status = {ln["scene"]: ln["status"] for ln in kept["scenes"]}
     assert status == {"good": "ok", "moved": "kept_failed_repeat", "norepeat": "kept_failed_repeat"}
@@ -382,9 +364,6 @@ def test_failed_repeat_rejects_the_scene_unless_kept(rc, tmp_path):
     assert {ln["scene"]: ln["status"] for ln in strict["scenes"]}["norepeat"] == "rejected"
 
 
-# --------------------------------------------------------------------------
-# safety and errors
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize("name", ["sir2", "SIR2", "sir2_objects", "Sir2-extra", "real20", "Real20b", "nature",
                                   "NATURE_2", "a/b", "../captured", "..", ".", "", "_hidden", ".x", "sir2/objects",
                                   "cap tured", "captured/"])
@@ -405,14 +384,12 @@ def test_never_writes_into_the_public_sets(rc, tmp_path):
     for name in ("sir2", "real20", "nature", "sir2_objects"):
         assert rc.main([str(tmp_path / "raw"), "--out-root", str(real), "--subset", name]) == 2
     assert sorted(str(p.relative_to(real)) for p in real.rglob("*")) == snapshot
-    # a symbolic link named like a new subset cannot redirect the output into a public set either
     (real / "mine").symlink_to(real / "sir2" / "objects", target_is_directory=True)
     with pytest.raises(ValueError, match="not the folder"):
         rc.validate_subset("mine", real)
     (real / "mine").unlink()
     assert rc.validate_subset("captured", real) == real / "captured"
     assert rc.validate_subset("my-set_2", real) == real / "my-set_2"
-    # the default CLI path writes the new subset next to them and leaves them alone
     assert rc.main([str(tmp_path / "raw"), "--out-root", str(real), "--max-side", "300"]) == 0
     assert (real / "captured" / "mixture" / "s1.png").exists()
     after = sorted(str(p.relative_to(real)) for p in real.rglob("*") if "captured" not in p.parts)
@@ -432,7 +409,7 @@ def test_missing_frames_size_mismatch_and_empty_root(rc, tmp_path, capsys):
     (tmp_path / "raw" / "empty").mkdir()
     assert [p.name for p in rc.list_scenes(tmp_path / "raw")] == ["fine", "nomix", "odd"]
     code = rc.main([str(tmp_path / "raw"), "--out-root", str(tmp_path / "real"), "--max-side", "300"])
-    assert code == 1                                                    # some scenes failed
+    assert code == 1
     summary = json.loads((tmp_path / "real" / "captured" / "registration_summary.json").read_text())
     by = {ln["scene"]: ln for ln in summary["scenes"]}
     assert by["fine"]["status"] == "ok" and by["nomix"]["status"] == "failed" and by["odd"]["status"] == "failed"
@@ -453,7 +430,6 @@ def test_frame_names_are_case_insensitive_and_linear_input(rc, tmp_path):
     (d / "mixture.png").rename(d / "Mixture.PNG")
     (d / "notes.txt").write_text("ISO 100, 1/60 s, f/4")
     assert set(rc.find_frames(d)) == {"mixture", "transmission", "reflection", "repeat"}
-    # linear 16-bit files (a developed RAW): same result as the sRGB files
     lin = tmp_path / "raw_lin" / "s1"
     lin.mkdir(parents=True)
     for k in ("mixture", "transmission", "reflection", "repeat"):

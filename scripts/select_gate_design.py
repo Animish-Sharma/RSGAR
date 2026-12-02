@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 _spec = importlib.util.spec_from_file_location("fit_safety_gate", ROOT / "scripts" / "fit_safety_gate.py")
 G = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(G)
-from rsgar import safety_gate as SG  # noqa: E402
+from rsgar import safety_gate as SG
 
 
 def main(argv=None) -> int:

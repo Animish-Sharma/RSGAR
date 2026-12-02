@@ -70,7 +70,6 @@ def tree(tmp_path):
     _pair(root, "nature", "1-2_31", seed=40, reflection=False)
     for k, name in enumerate(("scene1__a", "scene1__b", "scene10__a", "scene2__a")):
         _pair(root, "captured", name, seed=50 + k, reflection=(k != 1))
-    # ignored: hidden / underscore folders, non-image files, a mixture without transmission
     _pair(root, "_archives", "x", seed=60)
     _pair(root, ".cache", "x", seed=61)
     (root / "SOURCES.md").write_text("notes")
@@ -81,7 +80,6 @@ def tree(tmp_path):
     return root
 
 
-# ------------------------------------------------------------------ layout parsing
 def test_discover_subsets_and_order(tree):
     found = RD.discover(tree)
     assert [f[0] for f in found] == ["sir2_objects", "sir2_postcard", "sir2_wild", "real20", "nature", "captured"]
@@ -106,7 +104,7 @@ def test_list_pairs_layout_fields_and_ignored_entries(tree):
 
 def test_ordering_is_natural_and_deterministic(tree):
     names = lambda s: [p.name for p in RD.list_pairs(tree, [s])]
-    assert names("real20") == ["2", "003", "010"]                       # numbers, not strings
+    assert names("real20") == ["2", "003", "010"]
     assert names("captured") == ["scene1__a", "scene1__b", "scene2__a", "scene10__a"]
     assert RD.list_pairs(tree) == RD.list_pairs(tree)
     assert sorted(["10", "9", "a2", "a10", "A1"], key=RD.natural_key) == ["9", "10", "A1", "a2", "a10"]
@@ -122,7 +120,7 @@ def test_subset_selection(tree):
     assert {p.subset for p in RD.list_pairs(tree, ["sir2"])} == {"sir2_objects", "sir2_postcard", "sir2_wild"}
     assert {p.subset for p in RD.list_pairs(tree, ["sir2_wild", "nature"])} == {"sir2_wild", "nature"}
     assert {p.subset for p in RD.list_pairs(tree, ["SIR2/Wild"])} == {"sir2_wild"}
-    assert [p.subset for p in RD.list_pairs(tree, ["nature", "sir2_wild"])][0] == "sir2_wild"   # loader order
+    assert [p.subset for p in RD.list_pairs(tree, ["nature", "sir2_wild"])][0] == "sir2_wild"
     with pytest.raises(ValueError, match="unknown subset"):
         RD.list_pairs(tree, ["sir3"])
 
@@ -133,7 +131,7 @@ def test_limits_are_per_reporting_subset(tree):
     for p in pairs:
         count[p.subset] = count.get(p.subset, 0) + 1
     assert count == {"sir2_objects": 2, "sir2_postcard": 2, "sir2_wild": 2, "real20": 2, "nature": 1, "captured": 2}
-    assert [p.name for p in pairs if p.subset == "real20"] == ["2", "003"]          # the first ones in order
+    assert [p.name for p in pairs if p.subset == "real20"] == ["2", "003"]
     assert len(RD.list_pairs(tree, max_images=0)) == len(RD.list_pairs(tree)) == len(RD.list_pairs(tree, max_images=None))
     assert len(list(RD.iter_real(tree, max_images=1))) == 6
 
@@ -158,14 +156,13 @@ def test_count_files(tree):
     assert RD.discover(tree / "does_not_exist") == [] and RD.list_pairs(tree / "does_not_exist") == []
 
 
-# ------------------------------------------------------------------ records
 def test_record_content_and_types(tmp_path):
     root = tmp_path / "real"
     m, t, r = _pair(root, "cap", "s__1", h=20, w=28, seed=3)
     (rec,) = list(RD.iter_real(root))
     for a, ref in ((rec.mixture, m), (rec.transmission, t), (rec.reflection, r)):
         assert a.dtype == np.float32 and a.shape == (20, 28, 3) and 0.0 <= a.min() and a.max() <= 1.0
-        assert np.abs(a - ref).max() <= 0.5 / 255 + 1e-6                 # 8-bit round trip, RGB order kept
+        assert np.abs(a - ref).max() <= 0.5 / 255 + 1e-6
     assert (rec.name, rec.subset, rec.dataset, rec.collection, rec.scene) == ("s__1", "cap", "cap", "", "s")
     assert rec.native_shape == (20, 28) and rec.scale == 1.0 and not rec.reflection_dropped
     mix, tra, ref, name, subset = rec.astuple()
@@ -177,7 +174,7 @@ def test_missing_reflection_layer_is_none(tree):
     assert all(r.reflection is None for (s, _), r in recs.items() if s in ("real20", "nature"))
     assert all(r.reflection is not None for (s, _), r in recs.items() if s.startswith("sir2"))
     assert recs[("captured", "scene1__a")].reflection is not None
-    assert recs[("captured", "scene1__b")].reflection is None           # incomplete reflection folder
+    assert recs[("captured", "scene1__b")].reflection is None
     assert not recs[("captured", "scene1__b")].reflection_dropped
 
 
@@ -194,7 +191,7 @@ def test_size_mismatch_is_skipped_or_raised(tmp_path):
     _pair(root, "cap", "good", h=24, w=32)
     _write(root / "cap" / "mixture" / "bad.png", _img(24, 32))
     _write(root / "cap" / "transmission" / "bad.png", _img(24, 30))
-    assert [e.name for e in RD.list_pairs(root)] == ["bad", "good"]      # listed: the size is only known on load
+    assert [e.name for e in RD.list_pairs(root)] == ["bad", "good"]
     with pytest.warns(UserWarning, match="skipped"):
         recs = list(RD.iter_real(root))
     assert [r.name for r in recs] == ["good"]
@@ -221,7 +218,6 @@ def test_read_rgb_grey_16bit_and_alpha(tmp_path):
         RD.read_rgb(tmp_path / "nope.png")
 
 
-# ------------------------------------------------------------------ max_side
 @pytest.mark.parametrize("hw,max_side,expected", [
     ((400, 540), 512, (379, 512)), ((540, 400), 512, (512, 379)), ((400, 600), 512, (341, 512)),
     ((1935, 2942), 512, (337, 512)), ((400, 540), 540, (400, 540)), ((400, 540), 1024, (400, 540)),
@@ -243,10 +239,8 @@ def test_max_side_scales_all_layers_identically_with_area_interpolation(tmp_path
                     (rec.reflection, native.reflection)):
         assert a.dtype == np.float32 and 0.0 <= a.min() and a.max() <= 1.0
         assert np.allclose(a, cv2.resize(full, (30, 20), interpolation=cv2.INTER_AREA), atol=1e-6)
-        # an integer factor of 3 with area interpolation is the 3x3 block mean
         assert np.allclose(a, full.reshape(20, 3, 30, 3, 3).mean(axis=(1, 3)), atol=1e-5)
-    # the downscaled mixture is still the mixture of the downscaled layers (same resize for every layer)
-    up = RD.load_pair(e, max_side=500)                                   # never upscaled
+    up = RD.load_pair(e, max_side=500)
     assert up.mixture.shape == (60, 90, 3) and up.scale == 1.0 and np.array_equal(up.mixture, native.mixture)
     assert [x.mixture.shape for x in RD.iter_real(root, max_side=45)] == [(30, 45, 3)]
 
@@ -258,7 +252,6 @@ def test_max_side_portrait_keeps_aspect(tmp_path):
     assert rec.mixture.shape == (30, 20, 3) and rec.transmission.shape == (30, 20, 3) and rec.reflection is None
 
 
-# ------------------------------------------------------------------ importer (archives are untrusted)
 def _png_bytes(seed=0, h=4, w=5):
     ok, buf = cv2.imencode(".png", np.round(_img(h, w, seed) * 255).astype(np.uint8))
     assert ok
@@ -285,7 +278,7 @@ def test_safe_extract_images_rejects_traversal_and_handles_nested_zip(tmp_path):
         z.writestr("/abs.png", _png_bytes(5))
         z.writestr("Wild scene.zip", inner.getvalue())
         link = zipfile.ZipInfo("ok/link.png")
-        link.external_attr = (0o120777 << 16)                            # a symbolic link entry
+        link.external_attr = (0o120777 << 16)
         z.writestr(link, "/etc/passwd")
     out = tmp_path / "x" / "out"
     c = RD.safe_extract_images(outer, out)
@@ -297,7 +290,7 @@ def test_safe_extract_images_rejects_traversal_and_handles_nested_zip(tmp_path):
 
 def test_import_real20_and_nature(tmp_path):
     src = tmp_path / "drive"
-    for i in list(RD.REAL20_TEST_INDICES) + [1, 2]:                      # two training pairs must be left out
+    for i in list(RD.REAL20_TEST_INDICES) + [1, 2]:
         for d in ("blended", "transmission_layer"):
             _write(src / d / f"{i}.jpg", _img(8, 10, seed=i))
     out = tmp_path / "real"
@@ -308,8 +301,8 @@ def test_import_real20_and_nature(tmp_path):
 
     ib = tmp_path / "ibcln"
     for k, (name, ext) in enumerate((("1_2", ".jpg"), ("3_49", ".png"))):
-        _write(ib / "testB" / f"{name}{ext}", _img(8, 10, seed=100 + k))             # mixture
-        _write(ib / "testA1" / f"{name}.jpg", _img(8, 10, seed=200 + k))             # transmission
+        _write(ib / "testB" / f"{name}{ext}", _img(8, 10, seed=100 + k))
+        _write(ib / "testA1" / f"{name}.jpg", _img(8, 10, seed=200 + k))
     _write(ib / "natural_I" / "train.jpg", _img(8, 10))
     assert RD.import_nature(ib, out) == {"nature": 2}
     (a, b) = RD.list_pairs(out, ["nature"])
@@ -330,7 +323,7 @@ def test_import_sir2_layout_names_and_wild_subset(tmp_path):
             _write(ex / "Postcard_Dataset" / "Postcard Dataset" / kind / "ab" / v / (stem.format(c) + ".png"), _img(8, 10))
     assert len(RD.SIR2_WILD_TEST) == 55 and len(set(RD.SIR2_WILD_TEST)) == 55
     assert set(RD.SIR2_WILD_RECROPPED) <= set(RD.SIR2_WILD_TEST)
-    for folder in list(RD.SIR2_WILD_TEST) + ["5", "22s"]:                # two scenes outside the test set
+    for folder in list(RD.SIR2_WILD_TEST) + ["5", "22s"]:
         for k, c in enumerate("mgr"):
             _write(ex / "Wildscene" / folder / f"{c}.jpg", _img(8, 10, seed=k))
     std = tmp_path / "std"
@@ -347,7 +340,7 @@ def test_import_sir2_layout_names_and_wild_subset(tmp_path):
     assert [e.name for e in wild][:3] == ["001", "002", "003"] and "046s" in [e.name for e in wild]
     assert "005" not in [e.name for e in wild] and "022s" not in [e.name for e in wild]
     recs = {r.name: r for r in RD.iter_real(out, ["sir2_wild"])}
-    assert float(recs["106"].mixture.max()) < 0.05 and float(recs["105"].mixture.max()) > 0.5   # 106: standard copy
+    assert float(recs["106"].mixture.max()) < 0.05 and float(recs["105"].mixture.max()) > 0.5
     assert all(r.reflection is not None for r in recs.values())
     origins = {(r["name"], r["layer"]): r["origin"] for r in csv.DictReader(open(out / "sir2" / "index.csv"))
                if r["subset"] == "sir2_wild"}
@@ -355,7 +348,6 @@ def test_import_sir2_layout_names_and_wild_subset(tmp_path):
     assert origins[("001", "transmission")] == "SIR2.zip:Wildscene/1/g.jpg"
 
 
-# ------------------------------------------------------------------ run_real_eval.py: aggregation
 def _row(subset, image, method, dataset=None, **kw):
     base = {"subset": subset, "dataset": dataset or subset, "collection": "", "image": image, "scene": image,
             "method": method, "PSNR": 20.0, "SSIM": 0.8, "PSNR_masked": 18.0, "SSIM_masked": 0.7, "SI": 0.9,
@@ -376,7 +368,7 @@ def test_aggregate_rows_means_counts_and_nan(ev):
     assert list(agg) == ["Input", "RSGAR"]
     i = agg["Input"]
     assert i["n"] == 3 and i["PSNR"] == pytest.approx(30.0)
-    assert i["PSNR_masked"] == pytest.approx(15.0) and i["SSIM_masked"] == pytest.approx(0.6)   # nanmean
+    assert i["PSNR_masked"] == pytest.approx(15.0) and i["SSIM_masked"] == pytest.approx(0.6)
     assert i["n_nan"]["PSNR_masked"] == 1 and i["n_nan"]["SSIM_masked"] == 1 and i["n_nan"]["PSNR"] == 0
     r = agg["RSGAR"]
     assert r["LMSE"] is None and r["n_nan"]["LMSE"] == 3 and r["runtime_s"] == pytest.approx(2.0)
@@ -395,10 +387,10 @@ def test_aggregate_subsets_and_pooled_lines(ev):
     assert list(agg["subsets"]) == ["sir2_objects", "sir2_wild", "real20"]
     assert agg["subsets"]["sir2_wild"]["n_images"] == 3 and agg["subsets"]["sir2_wild"]["methods"]["RSGAR"]["PSNR"] == 31.0
     assert agg["subsets"]["real20"]["n_with_mask"] == 1
-    assert list(agg["pooled"]) == ["sir2", "all"]                        # real20 alone is not pooled again
+    assert list(agg["pooled"]) == ["sir2", "all"]
     s = agg["pooled"]["sir2"]
     assert s["n_images"] == 4 and s["subsets"] == ["sir2_objects", "sir2_wild"]
-    assert s["methods"]["Input"]["PSNR"] == pytest.approx((10 + 3 * 30) / 4)          # image-weighted
+    assert s["methods"]["Input"]["PSNR"] == pytest.approx((10 + 3 * 30) / 4)
     a = agg["pooled"]["all"]
     assert a["n_images"] == 6 and a["methods"]["Input"]["PSNR"] == pytest.approx((10 + 90 + 100) / 6)
     assert a["methods"]["Input"]["n"] == 6 and a["n_with_mask"] == 5
@@ -409,7 +401,7 @@ def test_score_matches_metric_functions(ev):
     rng = np.random.default_rng(0)
     t = rng.random((40, 48, 3)).astype(np.float32)
     mix = t.copy()
-    mix[:20] = np.clip(t[:20] + 0.2, 0, 1)                               # reflection in the upper half only
+    mix[:20] = np.clip(t[:20] + 0.2, 0, 1)
     out = np.clip(mix - 0.05, 0, 1)
     s = ev.score(out, t, mix)
     assert set(s) == set(ev.METRICS) | set(ev.EXTRA_METRICS)
@@ -421,7 +413,7 @@ def test_score_matches_metric_functions(ev):
     mask = M.reflection_mask(mix, t)
     assert s["PSNR_outside"] == pytest.approx(M.psnr(out, t, ~mask))
     assert s["SSIM_outside"] == pytest.approx(M.ssim(out, t, ~mask))
-    clean = ev.score(t, t, t)                                            # empty mask
+    clean = ev.score(t, t, t)
     assert math.isnan(clean["PSNR_masked"]) and math.isnan(clean["SSIM_masked"]) and clean["SSIM"] == pytest.approx(1.0)
 
 
@@ -443,15 +435,14 @@ def test_memory_estimate_and_warning(ev, tmp_path, monkeypatch):
     assert ev._approx_megapixels(entries[0].mixture_path, 0) == pytest.approx(80 * 160 / 1e6, rel=0.1)
     assert ev._approx_megapixels(entries[0].mixture_path, 80) == pytest.approx(40 * 80 / 1e6, rel=0.1)
     monkeypatch.setattr(ev, "_available_memory_gb", lambda: 8.0)
-    assert ev.memory_warning(entries, 0, 4) is None                      # tiny photographs fit
+    assert ev.memory_warning(entries, 0, 4) is None
     monkeypatch.setattr(ev, "_approx_megapixels", lambda path, max_side: 8.0)
     assert "WARNING" in ev.memory_warning(entries, 0, 1) and "8.0 MP" in ev.memory_warning(entries, 0, 1)
-    assert ev.memory_warning(entries, 512, 4) is None                    # capped runs are not scanned
+    assert ev.memory_warning(entries, 512, 4) is None
     monkeypatch.setattr(ev, "_available_memory_gb", lambda: None)
     assert ev.memory_warning(entries, 0, 4) is None
 
 
-# ------------------------------------------------------------------ run_real_eval.py: end to end
 @pytest.fixture(scope="module")
 def tiny_run(ev, scenes, tmp_path_factory):
     """Two subsets of 96x128 photographs: a nested one with reflections and a flat one with a clean pair and a
@@ -487,16 +478,16 @@ def test_run_writes_csvs_and_summary(tiny_run):
     for r in rows:
         assert all(math.isfinite(float(r[k])) for k in ev.METRICS)
     inp = [r for r in rows if r["method"] == "Input"]
-    assert float(inp[1]["PSNR"]) < float(inp[0]["PSNR"])                 # the stronger reflection scores lower
+    assert float(inp[1]["PSNR"]) < float(inp[0]["PSNR"])
     cap = list(csv.DictReader(open(out / "captured.csv")))
-    assert {r["image"] for r in cap} == {"a__1", "clean"}                # 'odd' was skipped
+    assert {r["image"] for r in cap} == {"a__1", "clean"}
     clean_in = next(r for r in cap if r["image"] == "clean" and r["method"] == "Input")
     assert clean_in["PSNR_masked"] in ("nan", "") and int(clean_in["mask_pixels"]) == 0
 
 
 def test_summary_json_content(tiny_run):
     ev, root, out, cfg, summary = tiny_run
-    s = json.loads((out / "summary.json").read_text())                   # strict JSON: no NaN tokens
+    s = json.loads((out / "summary.json").read_text())
     assert "NaN" not in (out / "summary.json").read_text()
     assert s["status"] == "complete" and s["max_side"] == 0 and s["resolution"] == "native"
     assert s["methods"] == list(ev.METHODS) and s["metrics"] == list(ev.METRICS)
@@ -547,8 +538,6 @@ def test_constant_control_uses_constant_severity(tiny_run):
     (rec,) = list(RD.iter_real(root, ["sir2_wild"], max_images=1))
     outs = {name: o for name, o, _ in ev.run_methods(model, c, rec.mixture)}
     assert list(outs) == list(ev.METHODS) and np.array_equal(outs["Input"], rec.mixture)
-    # the control of run_rq_experiments.py: constant S = 0.5 drives operators and memberships, the structure
-    # maps still use the image's own edge-blur feature (severity=sev)
     const = np.full(rec.mixture.shape[:2], 0.5, np.float32)
     ref = model.restore(rec.mixture, severity=model.estimate_severity(rec.mixture), severity_override=const)
     assert np.allclose(outs[ev.CONST], ref.restored, atol=1e-6) and float(ref.S.min()) == float(ref.S.max()) == 0.5

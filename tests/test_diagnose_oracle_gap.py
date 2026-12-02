@@ -34,25 +34,20 @@ def _sample(s, k=0):
             "severity_abs": s["severity_abs"], "meta": {"transmission_source": f"src{k % 2}"}}
 
 
-# ------------------------------------------------------------------ severity inputs
 def test_isotonic_recalibration_keeps_ranking_and_fixes_calibration(diag):
     iso = diag.isotonic_recalibration
     rng = np.random.default_rng(0)
     oracle = np.clip(rng.uniform(0, 1, (40, 40)), 0, 1).astype(np.float32)
-    # a monotone distortion of the oracle is undone exactly: ranking was right, only calibration was off
     est = (0.2 + 0.5 * np.sqrt(oracle)).astype(np.float64)
     assert iso(est, oracle) == pytest.approx(oracle, abs=1e-6)
-    # a noisy estimate: the result is a non-decreasing function of the estimate with a smaller error
     est = np.clip(0.3 + 0.4 * oracle + rng.normal(0, 0.15, oracle.shape), 0, 1).astype(np.float32)
     out = iso(est, oracle)
     assert out.shape == est.shape and out.dtype == np.float32 and 0 <= out.min() and out.max() <= 1
     order = np.argsort(est.ravel(), kind="stable")
     assert np.all(np.diff(out.ravel()[order]) >= -1e-7)
     assert np.mean((out - oracle) ** 2) < np.mean((est - oracle) ** 2)
-    # no monotone map of the estimate does better (least squares): compare with two obvious candidates
     for cand in (est, np.clip((est - 0.3) / 0.4, 0, 1)):
         assert np.mean((out - oracle) ** 2) <= np.mean((cand - oracle) ** 2) + 1e-9
-    # an estimate that carries no ranking information is mapped to the oracle's mean
     flat = iso(np.full_like(oracle, 0.5), oracle)
     assert flat == pytest.approx(float(oracle.mean()), abs=1e-5)
 
@@ -60,16 +55,15 @@ def test_isotonic_recalibration_keeps_ranking_and_fixes_calibration(diag):
 def test_global_isotonic_map(diag):
     rng = np.random.default_rng(1)
     oracle = rng.uniform(0, 1, 5000)
-    est = 0.1 + 0.6 * np.sqrt(oracle)                           # one monotone distortion shared by all "images"
+    est = 0.1 + 0.6 * np.sqrt(oracle)
     knots = diag.fit_global_isotonic(est, oracle)
     assert np.all(np.diff(knots[0]) > 0) and np.all(np.diff(knots[1]) >= 0)
     assert diag.apply_monotone_map(est, knots) == pytest.approx(oracle, abs=1e-5)
     probe = np.linspace(-0.5, 1.5, 201)
     out = diag.apply_monotone_map(probe, knots)
     assert out.dtype == np.float32 and np.all(np.diff(out) >= 0) and 0 <= out.min() and out.max() <= 1
-    # two images with different severity scales: the per-image fit undoes both, one global map cannot
     o1, o2 = rng.uniform(0, 1, (30, 30)), rng.uniform(0, 1, (30, 30))
-    e1, e2 = 0.5 * o1, 0.25 * o2                                # same estimate range, different meaning
+    e1, e2 = 0.5 * o1, 0.25 * o2
     g = diag.fit_global_isotonic(np.concatenate([e1.ravel(), e2.ravel()]), np.concatenate([o1.ravel(), o2.ravel()]))
     err_global = np.mean((diag.apply_monotone_map(e2, g) - o2) ** 2)
     err_local = np.mean((diag.isotonic_recalibration(e2, o2) - o2) ** 2)
@@ -83,13 +77,12 @@ def test_blur_severity(diag):
     for sigma in diag.BLUR_SIGMAS:
         b = diag.blur_severity(s, sigma)
         assert b.dtype == np.float32 and 0 <= b.min() and b.max() <= 1
-        assert b.mean() == pytest.approx(s.mean(), abs=1e-3)              # reflected border keeps the mass
-        assert np.abs(np.diff(b, axis=1)).max() < np.abs(np.diff(prev, axis=1)).max()   # ever smoother
+        assert b.mean() == pytest.approx(s.mean(), abs=1e-3)
+        assert np.abs(np.diff(b, axis=1)).max() < np.abs(np.diff(prev, axis=1)).max()
         prev = b
     assert diag.BLUR_SIGMAS == (2, 4, 8, 16)
 
 
-# ------------------------------------------------------------------ membership override
 def test_regimes_override_is_scoped(diag, model):
     est = model.estimator
     s = np.linspace(0, 1, 64, dtype=np.float32).reshape(8, 8)
@@ -97,7 +90,7 @@ def test_regimes_override_is_scoped(diag, model):
     marker = object()
     with diag.regimes_override(model, marker):
         assert est.regimes_for(s) is marker
-    assert "regimes_for" not in vars(est)                       # the class method is back
+    assert "regimes_for" not in vars(est)
     assert np.array_equal(est.regimes_for(s).w_med, before.w_med)
     with pytest.raises(RuntimeError):
         with diag.regimes_override(model, marker):
@@ -113,29 +106,26 @@ def test_membership_override_reproduces_a_and_b_and_isolates_the_blend(diag, mod
         sev = model.estimate_severity(img)
         res_a = model.restore(img, severity=sev, keep_branches=True)
         res_b = model.restore(img, severity=sev, severity_override=s_gt)
-        # estimated memberships through the mechanism == (a); oracle memberships + oracle operators == (b)
         va = diag.restore_with_memberships(model, img, sev, res_a.regimes)
         vb = diag.restore_with_memberships(model, img, sev, res_b.regimes, severity_override=s_gt)
         assert np.array_equal(va.restored, res_a.restored)
         assert np.array_equal(vb.restored, res_b.restored)
-        # (c): the operators still see the floored estimate, the blend sees the oracle memberships
         res_c = diag.restore_with_memberships(model, img, sev, res_b.regimes, keep_branches=True)
         assert np.array_equal(res_c.S, res_a.S) and res_c.regimes is res_b.regimes
         assert np.array_equal(res_c.branches["low"], res_a.branches["low"])
         for name, w_a, w_b in (("medium", res_a.regimes.w_med, res_b.regimes.w_med),
                                ("high", res_a.regimes.w_high, res_b.regimes.w_high)):
-            if w_a.max() > 1e-4 and w_b.max() > 1e-4:       # branch computed in both runs: same operator output
+            if w_a.max() > 1e-4 and w_b.max() > 1e-4:
                 assert np.array_equal(res_c.branches[name], res_a.branches[name]), name
         levels = int(model.cfg["restoration"]["pyramid_levels"])
         blend = diag.reblend_branches(res_c.branches, res_b.regimes, levels)
         assert np.abs(blend - res_c.restored).max() < 2e-3
         assert np.abs(srgb_to_linear(blend) - srgb_to_linear(res_c.restored)).mean() < 1e-4
-        # (c'): oracle-driven operators, estimated memberships
         res_c2 = diag.restore_with_memberships(model, img, sev, res_a.regimes, severity_override=s_gt)
         assert np.array_equal(res_c2.S, res_b.S) and res_c2.regimes is res_a.regimes
         if not np.array_equal(res_a.regimes.w_low, res_b.regimes.w_low):
             changed += int(not np.array_equal(res_c.restored, res_a.restored))
-    assert changed > 0                                          # the override is not a no-op
+    assert changed > 0
 
 
 def test_diagnose_image_rows(diag, model, contaminated_samples):
@@ -144,13 +134,12 @@ def test_diagnose_image_rows(diag, model, contaminated_samples):
         "input", "a_estimated", "b_oracle", "c_oracle_regimes", "c2_oracle_strength", "d_isotonic",
         "d2_isotonic_global", "e_blur_2", "e_blur_8"]
     keys = ["input", "a_estimated", "b_oracle", "c_oracle_regimes", "c2_oracle_strength", "d_isotonic", "e_blur_2",
-            "e_blur_8"]                                         # no global map given: (d') is left out
+            "e_blur_8"]
     assert list(row["variants"]) == keys
     identity = (np.array([0.0, 1.0]), np.array([0.0, 1.0]))
     s0 = _sample(contaminated_samples[0])
     with_map = diag.diagnose_image(model, s0, sigmas=(2,), verify=False, global_map=identity)
     assert "d2_isotonic_global" in with_map["variants"] and np.isfinite(with_map["stats"]["rmse_isotonic_global"])
-    # the identity map is the raw estimate without the severity floor
     raw = model.restore(s0["mixture"], severity_override=model.estimate_severity(s0["mixture"]).S,
                         severity=model.estimate_severity(s0["mixture"])).restored
     from rsgar.evaluation.metrics import psnr
@@ -166,14 +155,12 @@ def test_diagnose_image_rows(diag, model, contaminated_samples):
     st = row["stats"]
     assert st["rmse_isotonic"] <= st["rmse_est"] + 1e-9
     assert st["frac_low"] + st["frac_med"] + st["frac_high"] == pytest.approx(1.0)
-    # the oracle map is the upper bound among the estimate-based variants on this strongly contaminated image
     v = row["variants"]
     assert v["b_oracle"]["PSNR"] > v["a_estimated"]["PSNR"]
     assert "regimes_for" not in vars(model.estimator)
     assert diag.diagnose_image(model, _sample(contaminated_samples[0]), sigmas=(2,), verify=False)["verification"] == {}
 
 
-# ------------------------------------------------------------------ aggregation
 def _row(image, source, psnr_by_variant, diag):
     variants = {}
     for k, p in psnr_by_variant.items():
@@ -185,11 +172,9 @@ def _row(image, source, psnr_by_variant, diag):
 def test_share_of_gap(diag):
     s = diag.share_of_gap(np.array([1.0, 1.0, 3.0]), np.array([2.0, 2.0, 6.0]), ["a", "b", "c"])
     assert s["share"] == pytest.approx(0.5) and s["delta_db"] == pytest.approx(5 / 3) and s["gap_db"] == pytest.approx(10 / 3)
-    assert s["share_ci95"] == pytest.approx([0.5, 0.5]) and s["n"] == 3      # the ratio is 0.5 in every cluster
-    # images without the stratum (NaN) are left out of numerator and denominator alike
+    assert s["share_ci95"] == pytest.approx([0.5, 0.5]) and s["n"] == 3
     s = diag.share_of_gap(np.array([1.0, np.nan, 3.0]), np.array([2.0, 5.0, np.nan]), ["a", "b", "c"])
     assert s["n"] == 1 and s["share"] == pytest.approx(0.5) and s["share_ci95"] is None
-    # a gap below MIN_GAP_DB has no meaningful share
     s = diag.share_of_gap(np.array([0.3, -0.3]), np.array([0.01, -0.01]), ["a", "b"])
     assert s["share"] is None and s["share_ci95"] is None and s["delta_db"] == pytest.approx(0.0)
     s = diag.share_of_gap(np.array([np.nan]), np.array([np.nan]), ["a"])
@@ -211,17 +196,16 @@ def test_summarise_shares_follow_their_definitions(diag):
     assert s["oracle_gap"]["PSNR"]["gap_db"] == pytest.approx(4.0)
     assert s["oracle_gap"]["PSNR"]["input_to_estimated_db"] == pytest.approx(1.0)
     sh = s["shares"]
-    assert sh["regime_assignment"]["PSNR"]["share"] == pytest.approx(1.0 / 4.0)       # (c - a) / gap
-    assert sh["operator_strength"]["PSNR"]["share"] == pytest.approx(0.4 / 4.0)       # (c' - a) / gap
-    assert sh["calibration"]["PSNR"]["share"] == pytest.approx(2.0 / 4.0)             # (d - a) / gap
-    assert sh["calibration_global"]["PSNR"]["share"] == pytest.approx(0.5 / 4.0)      # (d' - a) / gap
-    assert sh["ranking_residual"]["PSNR"]["share"] == pytest.approx(2.0 / 4.0)        # (b - d) / gap
-    assert sh["blur_loss"]["2"]["PSNR"]["share"] == pytest.approx(0.2 / 4.0)          # (b - e) / gap
+    assert sh["regime_assignment"]["PSNR"]["share"] == pytest.approx(1.0 / 4.0)
+    assert sh["operator_strength"]["PSNR"]["share"] == pytest.approx(0.4 / 4.0)
+    assert sh["calibration"]["PSNR"]["share"] == pytest.approx(2.0 / 4.0)
+    assert sh["calibration_global"]["PSNR"]["share"] == pytest.approx(0.5 / 4.0)
+    assert sh["ranking_residual"]["PSNR"]["share"] == pytest.approx(2.0 / 4.0)
+    assert sh["blur_loss"]["2"]["PSNR"]["share"] == pytest.approx(0.2 / 4.0)
     assert sh["blur_loss"]["16"]["PSNR"]["share"] == pytest.approx(2.0 / 4.0)
     assert sh["calibration"]["PSNR"]["share"] + sh["ranking_residual"]["PSNR"]["share"] == pytest.approx(1.0)
     assert set(sh["calibration"]) == set(diag.COLUMNS)
     assert s["verification"] == {"reproduce_a_max_abs": 0.0} and s["severity_stats"]["rmse_est"] == pytest.approx(0.2)
-    # the report renders every variant and factor
     meta = {"blur_sigmas": list(sig), "created": "t", "split": "calib", "config_path": "cfg.yaml", "workers": 1,
             "pipeline": {"severity_floor": 0.4, "dcp_power": 1.0, "high_operator": "native", "track_mix": 0.0}}
     md = diag.render_markdown({"summary": s, **meta})
@@ -229,7 +213,6 @@ def test_summarise_shares_follow_their_definitions(diag):
                    "(e, sigma=16)", "Regime assignment", "Calibration (per-image map)", "Calibration (one global map)",
                    "Lost by blur, sigma = 2", "## Interpretation", "25%", "50%"):
         assert needle in md, needle
-    # rows without (d') (diagnose_image called without a global map) still summarise and render
     for r in rows:
         del r["variants"]["d2_isotonic_global"]
     s2 = diag.summarise(rows, sig)
@@ -246,7 +229,6 @@ def test_limits_are_clamped(diag):
     assert diag.clamp_limits(0, 0) == (1, 1)
 
 
-# ------------------------------------------------------------------ end to end on a tiny calibration split
 @pytest.fixture(scope="module")
 def tiny_data(tmp_path_factory, contaminated_samples):
     data = tmp_path_factory.mktemp("oracle_gap_data")
@@ -261,8 +243,8 @@ def tiny_data(tmp_path_factory, contaminated_samples):
 def test_select_images_skips_clean_and_spreads(diag, tiny_data):
     data, _ = tiny_data
     split = data / "synthetic" / "calib"
-    assert diag.select_images(split, 40) == [0, 2, 3]            # 0001 is clean
-    assert diag.select_images(split, 2) == [0, 3]                # evenly spaced over the contaminated images
+    assert diag.select_images(split, 40) == [0, 2, 3]
+    assert diag.select_images(split, 2) == [0, 3]
     assert diag.select_images(split, 1) == [0]
     assert diag.select_images(data / "missing", 5) == []
 

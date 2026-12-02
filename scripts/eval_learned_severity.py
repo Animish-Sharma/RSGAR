@@ -119,17 +119,17 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):       # one thread per worker process
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import numpy as np  # noqa: E402
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from rsgar.config import load_config  # noqa: E402
-from rsgar.evaluation import metrics as M  # noqa: E402
+from rsgar.config import load_config
+from rsgar.evaluation import metrics as M
 
 PARTS = ("select", "severity", "sir2", "synthetic", "real", "summary")
 MAX_WORKERS_CAP = 2
@@ -146,8 +146,8 @@ SNAPSHOT_ROOT = ROOT / "models" / "calibration_snapshots"
 DEFAULT_MAX_SIDE = 512
 TAU1, TAU2 = 0.25, 0.60
 
-GRID_FLOORS = (0.0, 0.1, 0.2, 0.3, 0.4)        # TUNE_FLOORS of scripts/run_rq_experiments.py
-GRID_POWERS = (1.0, 2.0)                       # TUNE_POWERS
+GRID_FLOORS = (0.0, 0.1, 0.2, 0.3, 0.4)
+GRID_POWERS = (1.0, 2.0)
 TUNE_FOLDS = 3
 TUNE_MAX_LOW_LOSS = 1.0
 
@@ -181,9 +181,6 @@ SELECT_FIELDS = ("estimator", "image", "source", "config", "severity_floor", "dc
 LOWER_IS_BETTER = ("LMSE", "RMSE", "FP_clean")
 
 
-# ==========================================================================
-# small helpers
-# ==========================================================================
 def available_mb() -> Optional[float]:
     try:
         with open("/proc/meminfo") as f:
@@ -311,9 +308,6 @@ def clamp_workers(n: int) -> int:
     return max(1, min(int(n), MAX_WORKERS_CAP))
 
 
-# ==========================================================================
-# calibration provenance
-# ==========================================================================
 def packaged_calibration_hashes() -> Dict[str, Optional[str]]:
     """SHA-256 of the packaged calibration JSON and of every joblib file next to it."""
     files = [PACKAGED_CAL_JSON] + sorted(PACKAGED_CAL_DIR.glob("*.joblib"))
@@ -379,8 +373,6 @@ def finish_provenance(start: Dict[str, Any]) -> Dict[str, Any]:
     rec = {**start, "sha256_end": end, "changed_during_run": bool(changed),
            "time_end": datetime.datetime.now().isoformat(timespec="seconds")}
     if start.get("source_tree_sha256_start"):
-        # the worker processes import the package when the part starts; an edit of src/rsgar after that does not
-        # reach them, so the numbers of a part belong to the tree hashed at its start
         rec["source_tree_sha256_end"] = source_tree_sha()
         rec["source_tree_changed_during_run"] = rec["source_tree_sha256_end"] != start["source_tree_sha256_start"]
     if changed:
@@ -406,9 +398,6 @@ def update_run_info(out_dir: Path, part: str, record: Mapping) -> None:
     write_json(out_dir / "run_info.json", info)
 
 
-# ==========================================================================
-# workers
-# ==========================================================================
 _STATE: Dict[str, Any] = {}
 
 
@@ -483,7 +472,6 @@ def severity_row(est: np.ndarray, ref_rel: np.ndarray, ref_abs: np.ndarray) -> D
     return row
 
 
-# ---------------------------------------------------------------- select (calibration split only)
 def task_select(args) -> List[Dict]:
     """One calibration image under every grid setting, for every candidate map (and the classical estimate).
 
@@ -518,7 +506,6 @@ def task_select(args) -> List[Dict]:
     return rows
 
 
-# ---------------------------------------------------------------- synthetic test split
 def score_restoration(out: np.ndarray, target: np.ndarray, mixture: np.ndarray) -> Dict[str, float]:
     """The nine values of ``scripts/run_real_eval.py`` (its ``score`` function)."""
     import run_real_eval as RRE
@@ -575,8 +562,6 @@ def task_synthetic(args) -> Dict[str, List[Dict]]:
         arms[ORACLE_LEGACY] = (o, dt)
         o, dt = timed(lambda: model.restore(img, severity_override=s_lf, rcfg_override=over))
         arms[LEARNED_ALONE] = (o, dt + t_net)
-        # the learned map at the base config's own operating point (no override: the config's dcp_power and
-        # high operator; its floor applied to the map by hand because restore() does not floor an override)
         o, dt = timed(lambda: model.restore(img, severity=sev, severity_override=_floor(s_l, floor_c)))
         arms[LEARNED_BASE] = (o, dt + t_net)
         for name, (o, dt) in arms.items():
@@ -587,7 +572,6 @@ def task_synthetic(args) -> Dict[str, List[Dict]]:
     return out
 
 
-# ---------------------------------------------------------------- SIR2 |R| correlation
 def task_sir2(args) -> Dict[str, Any]:
     entry, max_side, sigmas, stride = args
     import validate_severity_target as VST
@@ -612,7 +596,6 @@ def task_sir2(args) -> Dict[str, Any]:
     return {"image": rec.name, "subset": rec.subset, "skipped": None, "rows": rows}
 
 
-# ---------------------------------------------------------------- real photographs
 def task_real(args) -> Dict[str, Any]:
     entry, max_side, op = args
     from rsgar import real_data as RD
@@ -662,9 +645,6 @@ def task_real(args) -> Dict[str, Any]:
     return {"subset": rec.subset, "image": rec.name, "skipped": None, "rows": rows, "severity": srows}
 
 
-# ==========================================================================
-# running a part
-# ==========================================================================
 def run_pool(task, tasks: Sequence, workers: int, initargs: Tuple, desc: str):
     """Yield the results of ``task`` over ``tasks`` in order (``workers`` processes, one thread each)."""
     t0 = time.perf_counter()
@@ -706,7 +686,6 @@ def part_header(args, part: str, cfg: Mapping) -> Dict[str, Any]:
                                           "note": "the base config's own values; not re-tuned here"}}
 
 
-# ---------------------------------------------------------------- select
 def parse_candidates(specs: Optional[Sequence[str]], default_model: Path) -> Dict[str, Dict[str, Optional[str]]]:
     """``NAME=MODEL[:TRAIN_DIR]`` -> ``{name: {"model", "train_dir"}}``; without specs the single model
     ``learned``."""
@@ -767,7 +746,7 @@ def apply_selection_rule(rows: Sequence[Mapping], image_ids: Sequence[str], name
                          "fallback_used": sel["fallback_used"], "grid": table, "folds": sel["folds"],
                          "n_folds": sel["n_folds"]}
 
-    def rank(name):                      # admissible before fallback, then the higher mean validation PSNR
+    def rank(name):
         r = records[name]
         return (0 if r["any_admissible"] else 1, -r["selected"]["PSNR"], list(cand_names).index(name))
     chosen = min(cand_names, key=rank)
@@ -813,7 +792,6 @@ def run_select(args, cfg: Mapping) -> None:
     reused: List[str] = []
     previous = read_json(args.out_dir / "operating_point.json") or {}
     if args.reuse_rows and rows_path.is_file():
-        # rows of an earlier run on the same images, grid and model files are kept; only missing maps are computed
         old = read_csv(rows_path)
         for r in old:
             r["config"] = "input" if r["config"] == "input" else int(float(r["config"]))
@@ -943,7 +921,6 @@ def run_select(args, cfg: Mapping) -> None:
           f"(input {inp['PSNR']:.2f} dB)", flush=True)
 
 
-# ---------------------------------------------------------------- severity / synthetic
 def run_synthetic(args, cfg: Mapping, do_sev: bool, do_rest: bool) -> None:
     from rsgar.physics_synthesis import SyntheticReflectionDataset
     part = "severity" if do_sev else "synthetic"
@@ -970,7 +947,6 @@ def run_synthetic(args, cfg: Mapping, do_sev: bool, do_rest: bool) -> None:
                                          "elapsed_s": round(time.perf_counter() - t0, 1)})
 
 
-# ---------------------------------------------------------------- sir2
 def run_sir2(args, cfg: Mapping) -> None:
     import validate_severity_target as VST
     from rsgar.real_data import list_pairs
@@ -1006,7 +982,6 @@ def run_sir2(args, cfg: Mapping) -> None:
                                            "elapsed_s": round(time.perf_counter() - t0, 1)})
 
 
-# ---------------------------------------------------------------- real
 def real_entries(real_root: os.PathLike, limit: int, sir2_every: int) -> Tuple[List, Dict[str, Any]]:
     """Pairs to evaluate: all of them, or (``sir2_every`` > 1) every k-th image of the name-sorted list of each
     SIR2 sub-collection with Real20 and Nature kept whole."""
@@ -1061,9 +1036,6 @@ def run_real(args, cfg: Mapping) -> None:
                                                                "--parts real summary --workers 2"})
 
 
-# ==========================================================================
-# summary
-# ==========================================================================
 def stats(values: Iterable) -> Dict[str, Any]:
     v = np.asarray([float(x) for x in values if _finite(x)], np.float64)
     if v.size == 0:
@@ -1601,9 +1573,6 @@ def run_summary(args, cfg: Mapping) -> None:
     print(f"[summary] wrote {_rel(out / 'summary.json')} and {_rel(out / 'summary.md')}", flush=True)
 
 
-# ==========================================================================
-# main
-# ==========================================================================
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0],
                                  formatter_class=argparse.ArgumentDefaultsHelpFormatter)

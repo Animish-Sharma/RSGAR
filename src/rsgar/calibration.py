@@ -79,11 +79,11 @@ from .severity.sky_texture_gate import texture_gate
 from .severity_target import pair_severity_target, severity_target_mode
 
 CACHE_MODES = ("auto", "memory", "stream")
-DEFAULT_MAX_CALIBRATION_PIXELS = 360_000      # design rows over all images (the 120-image split uses 180 000)
-DEFAULT_MAX_NORMALIZATION_PIXELS = 2_000_000  # normalisation grid over all images (120 images at step 3: 887 520)
+DEFAULT_MAX_CALIBRATION_PIXELS = 360_000
+DEFAULT_MAX_NORMALIZATION_PIXELS = 2_000_000
 MIN_PIXELS_PER_IMAGE = 50
 NORMALIZATION_STEP = 3
-_CACHE_BYTES_PER_PIXEL = 4 * 64     # float32 x (colour representations + raw and normalised sub-features + gate)
+_CACHE_BYTES_PER_PIXEL = 4 * 64
 
 
 def all_family_subsets(min_size: int = 1) -> List[Tuple[str, ...]]:
@@ -94,9 +94,6 @@ def all_family_subsets(min_size: int = 1) -> List[Tuple[str, ...]]:
     return out
 
 
-# ==========================================================================
-# Feature cache (in memory, or recomputed per pass)
-# ==========================================================================
 def _compute_record(img: np.ndarray, cfg: Mapping, norm_table: Optional[Mapping], sub_weights: Optional[Mapping]):
     """``(pp, feats, gate)`` of one image; with a normalisation table the features come out normalised."""
     pp = preprocess(img, **cfg.get("preprocess", {}))
@@ -258,7 +255,6 @@ def normalization_step(shapes: Sequence[Tuple[int, ...]], base: int = NORMALIZAT
     return step
 
 
-# ------------------------------------------------------------------ passes over the images (module level: picklable)
 def _pass_raw_subsampled(rec, step, shared):
     _, feats, _ = rec
     return {k: np.ascontiguousarray(v[::step, ::step]) for r in feats.values() for k, v in r.raw.items()}
@@ -317,9 +313,6 @@ def _pass_oof(rec, item, shared):
     return out
 
 
-# ==========================================================================
-# Upgrades of the gradient-boosted fusion (stacking, tail, quantile map, out-of-fold report)
-# ==========================================================================
 def _fit_hgb_upgrades(cache: FeatureCache, cal: SeverityCalibration, tag: str, fams: Tuple[str, ...], use_gate: bool,
                       design: Sequence[Mapping[str, np.ndarray]], t_s: Sequence[np.ndarray], pix: Sequence[np.ndarray],
                       groups: Optional[Sequence], opt: Mapping, gated: Tuple[str, ...], guided: Optional[Mapping],
@@ -357,9 +350,8 @@ def _fit_hgb_upgrades(cache: FeatureCache, cal: SeverityCalibration, tag: str, f
         fold_of[val] = f
     m1_outer = [fit1(rows_of(tr)) for tr, _ in outer]
 
-    # ---------------------------------------------------------------- stacked second stage
     stack_meta, m2, m2_fold = None, None, [None] * k_outer
-    last_final, last_fold = x, [None] * k_outer            # design of the last stage (input of the classifier)
+    last_final, last_fold = x, [None] * k_outer
     if stack_on:
         st = opt["stack"]
         stack_meta = stack_spec(st, names)
@@ -402,7 +394,6 @@ def _fit_hgb_upgrades(cache: FeatureCache, cal: SeverityCalibration, tag: str, f
         for f, (tr, _) in enumerate(outer):
             last_fold[f] = x[rows_of(tr)]
 
-    # ---------------------------------------------------------------- tail classifier
     tail_meta, clf, clf_fold, tail_meta_fold = None, None, [None] * k_outer, [None] * k_outer
     if tail_cls:
         clf, tail_meta = fit_tail_classifier(last_final, y, opt["tail"], cw, seed, boost=boost)
@@ -414,7 +405,7 @@ def _fit_hgb_upgrades(cache: FeatureCache, cal: SeverityCalibration, tag: str, f
                 clf_fold[f], tail_meta_fold[f] = fit_tail_classifier(last_fold[f], y[rows_of(tr)], opt["tail"], cw, seed,
                                                                      boost=boost)
             tail_meta["input"] = "second-stage design" if stack_on else "first-stage design"
-    elif tail_on:                                            # weights only: recorded, nothing to fit here
+    elif tail_on:
         tail_meta = {"mode": "weights", "threshold": high_thr, "high_weight": high_w}
     if tail_meta is not None and tail_on and opt["tail"]["mode"] == "both":
         tail_meta["high_weight"] = high_w
@@ -428,7 +419,6 @@ def _fit_hgb_upgrades(cache: FeatureCache, cal: SeverityCalibration, tag: str, f
     if extra:
         cal.hgb_extra[tag] = extra
 
-    # ---------------------------------------------------------------- out-of-fold pipeline output
     if not (qmap_on or report):
         return
     metas, fold_models = [], []
@@ -461,7 +451,7 @@ def _fit_hgb_upgrades(cache: FeatureCache, cal: SeverityCalibration, tag: str, f
                      "guided_filter": guided})
         meta["quantile_map"] = qmap
         mapped = [None] * n_img
-        for f, (tr, val) in enumerate(outer):               # cross-fit: the map of fold f never sees fold f's output
+        for f, (tr, val) in enumerate(outer):
             cal.cv_log.append({"purpose": f"{tag}: quantile-map cross-fit (report only)", "fold": f,
                                "n_folds": k_outer, "n_train": int(len(tr)), "n_val": int(len(val)),
                                "train_groups": sorted({grp[i] for i in tr}), "val_groups": sorted({grp[i] for i in val})})
@@ -497,7 +487,6 @@ def _report_hgb_upgrades(tag: str, meta: Mapping, verbose: bool) -> None:
                      f"{q['high_precision']:.3f}")
         print(line)
     if ups and not meta.get("selected", False):
-        # the learner comparison (fit_hgb) judges the first stage only; `auto` follows it
         msg = (f"RSGAR: the gradient-boosted model of '{tag}' was fitted with the upgrades {ups} but was not selected "
                "over the logistic model (first-stage cross-validation), so severity.fusion_model 'auto' will use "
                "the logistic model and none of the upgrades; set severity.fusion_model: hgb to use them")
@@ -507,9 +496,6 @@ def _report_hgb_upgrades(tag: str, meta: Mapping, verbose: bool) -> None:
             warnings.warn(msg)
 
 
-# ==========================================================================
-# Calibration
-# ==========================================================================
 def resolve_targets(images: Sequence[np.ndarray], targets: Optional[Sequence[np.ndarray]], cfg: Mapping,
                     transmissions: Optional[Sequence[np.ndarray]] = None, target_kind: Optional[str] = None
                     ) -> Tuple[List[np.ndarray], str]:
@@ -601,7 +587,7 @@ def calibrate(images: Sequence[np.ndarray], targets: Optional[Sequence[np.ndarra
         else:
             warnings.warn(msg)
     hgb_opt = hgb_options(scfg.get("hgb"))
-    if hgb_opt["tail"].get("threshold") is None:            # default: the High-regime threshold of the partition
+    if hgb_opt["tail"].get("threshold") is None:
         hgb_opt["tail"]["threshold"] = float((scfg.get("regimes", {}) or {}).get("tau2", DEFAULT_HIGH_THR))
     bank_cfg = fbank.settings(hgb_opt["filter_bank"]) if hgb_opt["filter_bank"]["enabled"] else None
     if groups is not None and len(groups) != len(targets):
@@ -615,8 +601,6 @@ def calibrate(images: Sequence[np.ndarray], targets: Optional[Sequence[np.ndarra
         guided = {"radii": [int(r) for r in scfg.get("guided_radii", (4, 8, 16))],
                   "eps": float(scfg.get("guided_eps", 1e-3))}
     rng = np.random.default_rng(seed)
-    # fixed per-image pixel subsets: only the sampled rows of each design matrix are kept in
-    # memory (full-resolution matrices for 120 images x 65 maps would need ~2 GB per model)
     pix = [rng.choice(t.size, size=min(ppi, t.size), replace=False) for t in targets]
     t_s = [t.ravel()[ix] for t, ix in zip(targets, pix)]
     cal.fit_info = {"n_images": len(targets),
@@ -628,8 +612,6 @@ def calibrate(images: Sequence[np.ndarray], targets: Optional[Sequence[np.ndarra
     def is_full(fams) -> bool:
         return bool(hgb_opt["enabled"]) and set(fams) == set(FAMILY_NAMES)
 
-    # the in-memory cache builds one model's design at a time (as before); the streaming cache needs one pass
-    # per batch, so it builds all of them in a single pass
     batches = [[j] for j in jobs] if cache.mode == "memory" else [jobs]
     if verbose and cache.mode == "memory":
         from tqdm import tqdm
@@ -654,7 +636,7 @@ def calibrate(images: Sequence[np.ndarray], targets: Optional[Sequence[np.ndarra
                 warnings.warn("RSGAR: fewer than two source groups – gradient-boosted fusion not fitted")
                 continue
             names = None
-            if bank_cfg is not None:                          # family columns followed by the filter-bank columns
+            if bank_cfg is not None:
                 design = [{**d, **s[1]} for d, s in zip(design, sampled)]
                 names = list(cal.models[tag]["names"]) + fbank.column_names(bank_cfg)
             meta, est = fit_hgb(design, t_s, groups, logistic=cal.models[tag], options=hgb_opt, ctx_sigmas=ctx,

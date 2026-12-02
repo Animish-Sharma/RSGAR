@@ -104,21 +104,16 @@ from .preprocessing import to_float
 
 IMG_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 LAYERS = ("mixture", "transmission", "reflection")
-KNOWN_ORDER = ("sir2", "real20", "nature")                    # datasets listed first, in this order
+KNOWN_ORDER = ("sir2", "real20", "nature")
 KNOWN_COLLECTIONS = {"sir2": ("objects", "postcard", "wild")}
 SCENE_SEP = "__"
 
-# Zhang et al. (CVPR 2018), README: "real images used for test have indices: [...]"
 REAL20_TEST_INDICES = (3, 4, 9, 12, 15, 22, 23, 25, 29, 39, 46, 47, 58, 86, 87, 89, 93, 103, 107, 110)
-# Folder names inside Wildscene.zip of the 55 wild scenes of the standard 454-triplet SIR2 test set (found by
-# matching the widely used test copy against the released archive: 51 triplets are byte-identical, the four
-# of SIR2_WILD_RECROPPED are the same scenes in a different crop).  The standard copy numbers them 001..055
-# in the lexicographic order of these names.
 SIR2_WILD_TEST = ("1", "100", "101", "105", "106", "107", "108", "109", "12", "13", "14", "15", "16", "2", "27",
                   "28", "29", "3", "30", "34", "36", "37", "38", "4", "41", "42", "46s", "52s", "53s", "54", "55s",
                   "56s", "61", "70", "72", "74", "76s", "77", "79s", "80", "81", "82", "83", "85", "86s", "87",
                   "88s", "89", "9", "90", "91", "93", "94", "95", "96")
-SIR2_WILD_RECROPPED = {"106": "005", "107": "006", "108": "007", "109": "008"}   # released folder -> standard no.
+SIR2_WILD_RECROPPED = {"106": "005", "107": "006", "108": "007", "109": "008"}
 
 
 class SizeMismatch(ValueError):
@@ -166,9 +161,6 @@ class RealRecord:
         return self.mixture, self.transmission, self.reflection, self.name, self.subset
 
 
-# ==========================================================================
-# Listing
-# ==========================================================================
 def natural_key(s: str) -> Tuple:
     """Sort key: digit runs compare as numbers (``2`` < ``10``), everything else as lower-case text."""
     parts = re.split(r"(\d+)", str(s))
@@ -272,9 +264,6 @@ def count_files(root: os.PathLike = "data/real") -> Dict[str, Dict[str, int]]:
     return out
 
 
-# ==========================================================================
-# Loading
-# ==========================================================================
 def read_rgb(path: os.PathLike) -> np.ndarray:
     """Decode an image file as float32 RGB in ``[0,1]`` (``H x W x 3``).
 
@@ -349,9 +338,6 @@ def iter_real(root: os.PathLike = "data/real", subsets: Optional[Sequence[str]] 
             warnings.warn(f"skipped: {err}")
 
 
-# ==========================================================================
-# Importer (archives are untrusted data)
-# ==========================================================================
 def is_safe_member(name: str) -> bool:
     """True for an archive member name that stays inside the extraction folder: relative, forward slashes
     only, no ``..`` part, no drive letter, no NUL."""

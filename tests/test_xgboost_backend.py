@@ -68,8 +68,6 @@ def design_problem():
     return design, targets, groups
 
 
-# ==========================================================================
-# configuration
 def test_backend_record_default_and_validation():
     assert boost_backend(None) == {"backend": "sklearn"}
     assert boost_backend({}) == {"backend": "sklearn"} == boost_backend(hgb_options(None))
@@ -102,8 +100,6 @@ def test_parameter_mapping():
     assert clf["objective"] == "binary:logistic" and clf["min_child_weight"] == 5.0
 
 
-# ==========================================================================
-# the model
 @pytest.mark.parametrize("device", DEVICES)
 def test_regressor_agrees_with_scikit_learn(problem, device):
     x, y = problem
@@ -125,8 +121,8 @@ def test_staged_predictions_match_scikit_learn_semantics(problem, device):
     slow = list(m.staged_predict(x[:500]))
     assert len(slow) == 60 and np.allclose(slow[9], at[10], atol=1e-6)
     err = [np.mean((at[k] - y[:500]) ** 2) for k in (1, 10, 60)]
-    assert err[0] > err[1] > err[2]                       # boosting rounds reduce the training error
-    ref = make_hgb(PARAMS).fit(x, y)                      # the generic path filters scikit-learn's generator
+    assert err[0] > err[1] > err[2]
+    ref = make_hgb(PARAMS).fit(x, y)
     gen = staged_predictions(ref, x[:50], [3, 7])
     assert sorted(gen) == [3, 7] and np.allclose(gen[7], list(ref.staged_predict(x[:50]))[6])
     with pytest.raises(ValueError):
@@ -144,7 +140,7 @@ def test_classifier_and_tail_classifier(problem, device):
     assert pr[labels == 1, 1].mean() > 0.7 and pr[labels == 0, 1].mean() < 0.3
     assert set(np.unique(clf.predict(x))) <= {0, 1} and list(clf.classes_) == [0, 1]
     with pytest.raises(ValueError):
-        make_hgb(PARAMS, classifier=True, boost=boost).fit(x, y)            # soft targets are not labels
+        make_hgb(PARAMS, classifier=True, boost=boost).fit(x, y)
     with pytest.raises(AttributeError):
         make_hgb(PARAMS, boost=boost).fit(x, y).predict_proba(x)
     opt = hgb_options({"tail": {"enabled": True, "threshold": 0.6, "max_iter": 30, "min_samples_leaf": 20}})["tail"]
@@ -168,13 +164,11 @@ def test_pickling_keeps_predictions_and_to_cpu(problem, device, tmp_path):
     cpu_models(models)
     assert all(v.predict_device == "cpu" for v in models.values())
     assert pickle.loads(pickle.dumps(models["stage1"])).predict_device == "cpu"
-    assert np.allclose(models["stage1"].predict(x[:300]), p, atol=1e-5)      # same trees on either device
+    assert np.allclose(models["stage1"].predict(x[:300]), p, atol=1e-5)
     with pytest.raises(RuntimeError):
         fusion.XGBoostTrees(PARAMS, device="cpu").predict(x[:3])
 
 
-# ==========================================================================
-# the fusion fit and the calibration
 def test_fit_hgb_with_the_xgboost_backend(design_problem):
     design, targets, groups = design_problem
     meta_s, est_s = fit_hgb(design, targets, groups, options=SMALL_HGB)
@@ -182,7 +176,7 @@ def test_fit_hgb_with_the_xgboost_backend(design_problem):
     assert "boost_backend" not in meta_s and isinstance(est_x, fusion.XGBoostTrees)
     bb = meta_x["boost_backend"]
     assert bb["backend"] == "xgboost" and bb["device"] == "cpu" and bb["xgboost_version"] == xgb.__version__
-    assert len(meta_x["grid"]) == len(meta_s["grid"]) == 4            # 2 clean weights x 2 numbers of rounds
+    assert len(meta_x["grid"]) == len(meta_s["grid"]) == 4
     x = np.concatenate([np.stack([d[k] for k in meta_x["names"]], 1) for d in design])
     y = np.concatenate(targets)
     assert np.corrcoef(est_x.predict(x), y)[0, 1] > 0.8
